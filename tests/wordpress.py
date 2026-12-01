@@ -192,7 +192,8 @@ with sync_playwright() as playwright:
         f'<!-- wp:html --><p><a href="#tickloom-popup-{popup_id}">Fragment offer link</a></p><!-- /wp:html -->',
     )))
     destination = post_url(carrier)
-    outside = post_url(record_page('Outside loader scope', 'Public fallback page'))
+    outside_id = record_page('Outside loader scope', 'Public fallback page')
+    outside = post_url(outside_id)
     page = visitor.new_page()
     resolver_calls = []
     page.on('request', lambda request: resolver_calls.append(request) if 'resolve' in request.url and slug in request.url else None)
@@ -320,8 +321,9 @@ with sync_playwright() as playwright:
     held.route(resolve_glob, lambda route: pending.append(route))
     held.goto(destination)
     held.get_by_role('link', name='Block offer').click()
-    expect(held.get_by_role('dialog', name='Checking offer…')).to_be_visible()
-    held.get_by_role('button', name='Close').click()
+    expect(held.get_by_role('status').filter(has_text='Checking offer…')).to_be_visible()
+    expect(held.locator('dialog[open]')).to_have_count(0)
+    held.keyboard.press('Escape')
     if pending:
         request = pending[0]
         token = parse_qs(urlsplit(request.request.url).query)['request_token'][0]
@@ -331,7 +333,7 @@ with sync_playwright() as playwright:
             # Aborting may already have torn down the intercepted request.
             pass
     expect(held.locator('dialog[open]')).to_have_count(0)
-    check(True, 'A closed loading dialog cannot reopen on a late response')
+    check(True, 'Escape cancels an initial lookup and a late response cannot open a dialog')
     held.close()
 
     second_popup = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Second fixture','publish',['public_heading'=>'Second fixture offer']);"))
@@ -348,7 +350,7 @@ with sync_playwright() as playwright:
     switched.route(resolve_glob, switch_resolution)
     switched.goto(destination)
     switched.get_by_role('link', name='Block offer').click()
-    expect(switched.get_by_role('dialog', name='Checking offer…')).to_be_visible()
+    expect(switched.get_by_role('status').filter(has_text='Checking offer…')).to_be_visible()
     switched.evaluate('id => { location.hash = "tickloom-popup-" + id; }', second_popup)
     expect(switched.get_by_role('dialog', name='Second fixture offer')).to_be_visible()
     if first_request:
@@ -383,6 +385,7 @@ with sync_playwright() as playwright:
             const trigger = document.querySelector('[data-tickloom-popup]');
             const start = performance.now();
             trigger.click();
+            if (document.querySelector('.tickloom-popup-progress')?.hidden !== false) return null;
             const loading = performance.now() - start;
             return new Promise(resolve => {
                 const observer = new MutationObserver(() => {
@@ -392,7 +395,7 @@ with sync_playwright() as playwright:
                     clearTimeout(timeout);
                     resolve({loading, offer: performance.now() - start});
                 });
-                observer.observe(document.querySelector('dialog'), {childList:true, characterData:true, subtree:true});
+                observer.observe(document.querySelector('dialog'), {attributes:true, childList:true, characterData:true, subtree:true});
                 const timeout = setTimeout(() => { observer.disconnect(); resolve(null); }, 8000);
             });
         }''')
@@ -401,6 +404,52 @@ with sync_playwright() as playwright:
         page.get_by_role('button', name='Close').click()
     check(page.locator('.tickloom-popup-dialog').count() == 1 and not page.locator('dialog[open]').count(),
           'Ten repeat openings reuse a single dialog')
+
+    admin.get_by_role('link', name='Back to popups').click()
+    admin.get_by_role('link', name='Add popup').click()
+    fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    action = editor.get_attribute('action')
+    fields.update(name='Targeted popup', status='publish', public_heading='Targeted offer', close_label='Dismiss offer',
+                  device_tablet='1', device_desktop='1', include_rules=f'{carrier}\n{outside_id}',
+                  exclude_rules=str(outside_id))
+    fields.pop('device_mobile')
+    created = admin.request.post(action, form=fields, max_redirects=0)
+    assert created.status == 302, 'The real popup editor did not save its display rules'
+    targeted_id = int(parse_qs(urlsplit(created.headers['location']).query)['edit'][0])
+    target_hash = f'#tickloom-popup-{targeted_id}'
+    targeted = visitor.new_page()
+    for location, width in ((destination, 767), (outside, 1024)):
+        targeted.set_viewport_size({'width': width, 'height': 750})
+        with targeted.expect_response(lambda reply: '/resolve' in reply.url) as reply:
+            targeted.goto(location + target_hash)
+        assert reply.value.json().get('dismiss') is True
+        expect(targeted.locator('.tickloom-popup-progress')).to_be_hidden()
+        expect(targeted.locator('dialog[open]')).to_have_count(0)
+    check(True, 'The actual post context and viewport suppress a popup before a dialog opens')
+    targeted.set_viewport_size({'width': 768, 'height': 750})
+    targeted.goto(destination + target_hash)
+    expect(targeted.get_by_role('button', name='Dismiss offer')).to_be_visible()
+    targeted.set_viewport_size({'width': 767, 'height': 750})
+    expect(targeted.locator('dialog[open]')).to_have_count(0)
+    check(True, 'A custom close label is visible and a resize into an excluded viewport closes the popup')
+    admin.goto(created.headers['location'])
+    fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    action = editor.get_attribute('action')
+    saved_target = admin.request.post(action, form=dict(fields, hide_close='1', close_after='2'), max_redirects=0)
+    assert saved_target.status == 302
+    targeted.set_viewport_size({'width': 1024, 'height': 750})
+    for method in ('escape', 'backdrop', 'delay'):
+        targeted.goto(destination)
+        targeted.goto(destination + target_hash)
+        expect(targeted.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        expect(targeted.get_by_role('button', name='Dismiss offer')).to_have_count(0)
+        if method == 'escape':
+            targeted.keyboard.press('Escape')
+        elif method == 'backdrop':
+            targeted.mouse.click(1, 1)
+        expect(targeted.locator('dialog[open]')).to_have_count(0, timeout=4500)
+    check(True, 'A hidden button leaves Escape, backdrop and the configured automatic closing available')
+    targeted.close()
 
     wp('option', 'update', 'tickloom_popups_settings', json.dumps({'scope': 'selected', 'ids': [carrier], 'cleanup': False}), '--format=json')
     check(count_scripts(visitor.request.get(outside).text()) == 0 and count_scripts(visitor.request.get(destination).text()) == 2,
@@ -440,6 +489,25 @@ with sync_playwright() as playwright:
         page.keyboard.press('Escape')
         companions.append({'plugin': 'Tickloom Countdown Timers', 'version': wp('plugin','get','tickloom-countdown-timers','--field=version')})
         check(True, 'A real Countdown shortcode and the popup button work side by side')
+        admin.goto(saved_target.headers['location'])
+        expect(admin.locator('select[name=countdown_id] option[value=popups-fixture-clock]')).to_have_count(1)
+        fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+        action = editor.get_attribute('action')
+        linked = admin.request.post(action, form=dict(fields, countdown_id='popups-fixture-clock', close_after='0'), max_redirects=0)
+        assert linked.status == 302
+        wp('eval', '''$timers = get_option('easy_countdown_timers');
+              $timers['popups-fixture-clock']['deadline'] = gmdate('Y-m-d\\TH:i:s', time() + 8);
+              update_option('easy_countdown_timers', $timers, false);''')
+        page.set_viewport_size({'width': 1280, 'height': 750})
+        page.goto(destination + target_hash)
+        expect(page.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        expect(page.locator('dialog[open]')).to_have_count(0, timeout=13000)
+        page.goto(destination)
+        with page.expect_response(lambda reply: '/resolve' in reply.url) as reply:
+            page.goto(destination + target_hash)
+        assert reply.value.json().get('dismiss') is True
+        expect(page.locator('dialog[open]')).to_have_count(0)
+        check(True, 'Editing the real Tickloom timer closes an open popup at its deadline and blocks reopening')
         wp('plugin', 'deactivate', 'tickloom-countdown-timers')
 
     bars_archive = lab / 'tickloom-notification-promo-bars.zip'

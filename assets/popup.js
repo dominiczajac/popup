@@ -9,10 +9,14 @@
     const fragmentId = hash => /^#tickloom-popup-([1-9][0-9]{0,15})$/.exec(hash)?.[1];
     const text = (value, size) => typeof value === 'string' && value.length <= size;
     const http = value => text(value, 2048) && /^https?:\/\//i.test(value);
-    let dialog, heading, body, closeButton;
+    const tablet = matchMedia('(min-width: 768px)');
+    const desktop = matchMedia('(min-width: 1024px)');
+    const devices = ['mobile', 'tablet', 'desktop'];
+    const currentDevice = () => desktop.matches ? 'desktop' : tablet.matches ? 'tablet' : 'mobile';
+    let dialog, heading, body, closeButton, progress;
     let session = null;
     let pending = null;
-    let refreshTimer, expiryTimer;
+    let refreshTimer, expiryTimer, closingTimer;
     let lastHash;
 
     function el(tag, className = '', value = '') {
@@ -41,6 +45,8 @@
         const { trigger } = session;
         session = null;
         stop();
+        clearTimeout(closingTimer);
+        progress.hidden = true;
         if (dialog.open) dialog.close();
         body.replaceChildren();
         if (!restoreFocus) return;
@@ -58,6 +64,9 @@
     }
 
     function setup() {
+        progress = el('div', 'tickloom-popup-progress', labels.loading);
+        progress.setAttribute('role', 'status');
+        progress.hidden = true;
         dialog = el('dialog', 'tickloom-popup-dialog');
         dialog.setAttribute('aria-labelledby', 'tickloom-popup-heading');
         heading = el('h2', 'tickloom-popup-heading');
@@ -69,8 +78,59 @@
         body = el('div', 'tickloom-popup-body');
         dialog.append(header, body);
         dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-        dialog.addEventListener('close', () => { if (!dialog.open) close(); });
-        document.body.append(dialog);
+        dialog.addEventListener('close', () => { if (!dialog.open && session?.opened) close(); });
+        const outside = event => {
+            const rect = dialog.getBoundingClientRect();
+            return event.target === dialog && (event.clientX < rect.left || event.clientX >= rect.right
+                || event.clientY < rect.top || event.clientY >= rect.bottom);
+        };
+        let backdrop = false;
+        dialog.addEventListener('pointerdown', event => { backdrop = outside(event); });
+        dialog.addEventListener('click', event => { if (backdrop && outside(event)) close(); backdrop = false; });
+        document.body.append(progress, dialog);
+    }
+
+    function conflictingModal() {
+        return [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')]
+            .some(node => node !== dialog && node.getClientRects().length);
+    }
+
+    function show() {
+        progress.hidden = true;
+        if (dialog.open) return true;
+        if (!conflictingModal()) {
+            try {
+                dialog.showModal();
+                session.opened = true;
+                heading.focus({ preventScroll: true });
+                return true;
+            } catch {
+                // The document may no longer be active.
+            }
+        }
+        close(false);
+        return false;
+    }
+
+    function checkClosing() {
+        clearTimeout(closingTimer);
+        if (!session) return false;
+        const next = Math.min(session.delayAt, session.countdownAt);
+        if (!Number.isFinite(next)) return true;
+        const remaining = next - performance.now();
+        if (remaining <= 0) {
+            close();
+            return false;
+        }
+        closingTimer = setTimeout(checkClosing, Math.min(remaining, 2147483647));
+        return true;
+    }
+
+    function dismiss() {
+        const opened = dialog.open;
+        const fallback = !opened ? session.fallback : '';
+        close(opened);
+        if (fallback) location.assign(fallback);
     }
 
     function state(label, retry = false) {
@@ -86,6 +146,9 @@
         return offer && text(offer.heading, 320) && offer.heading.trim() && text(offer.message, 10000)
             && text(offer.ctaLabel, 240) && (offer.ctaLabel ? http(offer.ctaUrl) : offer.ctaUrl === '')
             && text(offer.coupon, 256) && typeof offer.newTab === 'boolean'
+            && (offer.closeLabel === undefined || text(offer.closeLabel, 80))
+            && (offer.hideClose === undefined || typeof offer.hideClose === 'boolean')
+            && (offer.closeAfter === undefined || (Number.isInteger(offer.closeAfter) && offer.closeAfter >= 0 && offer.closeAfter <= 86400))
             && ['simple', 'image', 'coupon'].includes(offer.preset) && ['compact', 'standard', 'wide'].includes(offer.size)
             && (offer.accent === '' || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(offer.accent))
             && (offer.image === null || (offer.image && http(offer.image.src) && text(offer.image.alt, 2048)
@@ -98,6 +161,9 @@
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement);
         heading.textContent = offer.heading;
+        closeButton.textContent = offer.closeLabel || labels.close;
+        closeButton.title = offer.closeLabel ? labels.close : '';
+        closeButton.hidden = offer.hideClose === true;
         dialog.dataset.size = offer.size;
         dialog.dataset.preset = offer.preset;
         if (offer.accent) dialog.style.setProperty('--tickloom-popup-accent', offer.accent);
@@ -170,19 +236,21 @@
     }
 
     async function refresh() {
-        if (!session || pending || document.hidden || !dialog.open || preview) return;
+        if (!session || pending || document.hidden || preview) return;
         clearTimeout(refreshTimer);
         const active = session;
-        if (!active.signature) state(labels.loading);
+        if (!active.signature && dialog.open) state(labels.loading);
         const controller = new AbortController();
         pending = controller;
-        const current = () => session === active && pending === controller && dialog.open && !document.hidden;
+        const current = () => session === active && pending === controller && !document.hidden;
         const start = performance.now();
         const timeout = setTimeout(() => controller.abort(), 8000);
         try {
             const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
             const url = endpoint(active.id);
             url.searchParams.set('request_token', token);
+            url.searchParams.set('device', currentDevice());
+            if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const response = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
                 redirect: 'error', signal: controller.signal });
             if (!response.ok) throw new Error('Resolver unavailable');
@@ -195,18 +263,40 @@
             const remaining = start + (data.validUntil - data.serverNow - 1) * 1000 - performance.now();
             clearTimeout(expiryTimer);
             if (data.state === 'unavailable' || (data.state === 'active' && remaining <= 0)) {
+                if (data.dismiss === true) {
+                    dismiss();
+                    return;
+                }
                 state(labels.unavailable);
+                show();
                 return;
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
                 || !validPresentation(data.presentation)) throw new Error('Invalid offer');
+            active.devices = data.devices ?? devices;
+            if (!Array.isArray(active.devices) || !active.devices.length || !active.devices.every(device => devices.includes(device))) {
+                throw new Error('Invalid device settings');
+            }
+            if (!active.devices.includes(currentDevice())) {
+                dismiss();
+                return;
+            }
+            const now = performance.now();
+            if (data.countdownEndsAt !== undefined && (!Number.isSafeInteger(data.countdownEndsAt)
+                || !Number.isSafeInteger(data.serverNowMs) || data.serverNowMs < 1)) throw new Error('Invalid countdown deadline');
+            active.countdownAt = data.countdownEndsAt === undefined ? Infinity : now + data.countdownEndsAt - data.serverNowMs;
+            active.shownAt ??= now;
+            active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
+            if (!checkClosing()) return;
             render(data.presentation, data.revision);
+            if (!show()) return;
             expiryTimer = setTimeout(() => state(labels.unavailable), remaining);
             if (remaining > 10000) refreshTimer = setTimeout(refresh, remaining - 8000);
         } catch {
             if (current()) {
                 clearTimeout(expiryTimer);
                 state(labels.error, true);
+                show();
             }
         } finally {
             clearTimeout(timeout);
@@ -214,20 +304,25 @@
         }
     }
 
-    function open(id, trigger) {
-        if (session?.id === id && dialog.open) return true;
-        if ([...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')]
-            .some(node => node !== dialog && node.getClientRects().length)) return false;
+    function open(id, trigger, fallback = '') {
+        if (session?.id === id) return true;
+        if (conflictingModal()) return false;
         if (!dialog) setup();
         stop();
-        session = { id, trigger, signature: '' };
+        clearTimeout(closingTimer);
+        session = { id, trigger, fallback, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
+        closeButton.hidden = false;
+        closeButton.textContent = labels.close;
+        closeButton.title = '';
         state(labels.loading);
-        if (!dialog.open) {
-            try { dialog.showModal(); } catch { session = null; return false; }
+        if (preview) {
+            render(preview, 1);
+            if (!show()) return false;
+            if (preview.closeAfter) session.delayAt = performance.now() + preview.closeAfter * 1000;
+            return checkClosing();
         }
-        heading.focus({ preventScroll: true });
-        if (preview) render(preview, 1);
-        else refresh();
+        if (!dialog.open) progress.hidden = false;
+        refresh();
         return true;
     }
 
@@ -248,7 +343,8 @@
         if (!link || link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return;
         // A second click on the current fragment does not emit hashchange.
         const id = link.dataset.tickloomPopup ?? (link.href === location.href ? fragmentId(location.hash) : null);
-        if (validId(id) && open(Number(id), link)) event.preventDefault();
+        const fallback = link.hasAttribute('data-tickloom-popup') && http(link.href) ? link.href : '';
+        if (validId(id) && open(Number(id), link, fallback)) event.preventDefault();
     });
     function fragment() {
         const hash = location.hash;
@@ -262,10 +358,23 @@
         if (document.hidden) {
             stop();
             state(labels.loading);
-        } else {
+        } else if (checkClosing()) {
             refresh();
         }
     });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && session && !dialog.open) close(false);
+    });
+    function resize() {
+        if (!session) return;
+        if (!session.devices.includes(currentDevice())) close();
+        else if (pending) {
+            stop();
+            refresh();
+        }
+    }
+    tablet.addEventListener('change', resize);
+    desktop.addEventListener('change', resize);
     addEventListener('hashchange', fragment);
     addEventListener('pagehide', () => close(false));
     fragment();

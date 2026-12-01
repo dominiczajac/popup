@@ -3,6 +3,7 @@
 use Tickloom\Popups\Config;
 use Tickloom\Popups\Repository;
 use Tickloom\Popups\Schedule;
+use Tickloom\Popups\Targeting;
 
 if ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() || 'popups_lab' !== DB_NAME ) {
     exit( 1 );
@@ -43,6 +44,15 @@ $check( ! Config::id( '9007199254740992' ) && 7 === Config::id( '7' ), 'IDs stay
 $check( '' === Config::url( 'ftp://example.invalid/a' ) && '' === Config::url( '//example.invalid/a' ), 'Unsupported and ambiguous URL schemes are rejected' );
 $check( Config::url( '/offer/#tickloom-popup-7' ) === home_url( '/offer/#tickloom-popup-7' ), 'A root-relative fragment is normalized without loss' );
 $reject( static fn() => Config::from_form( array( 'public_heading' => str_repeat( 'é', 161 ) ), array() ), 'Character limits are enforced without truncating saved text' );
+$reject( static fn() => Config::from_form( array( 'public_heading' => 'Offer', 'close_after' => '-1' ), array() ), 'The closing delay rejects invalid values' );
+$reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => 'prefix /a/../b' ), array() ), 'Display rules reject ambiguous paths' );
+$rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
+$check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
+    && Targeting::valid( $rules ), 'ID and path rules normalize and round-trip' );
+$legacy = Config::from_form( array( 'public_heading' => 'Legacy offer' ), array() );
+unset( $legacy['targeting'], $legacy['close_label'], $legacy['hide_close'], $legacy['close_after'], $legacy['countdown_id'] );
+$check( Config::valid( $legacy ) && Targeting::allows( $legacy, '', '' ) && ! Config::presentation( $legacy )['hideClose'],
+    'Old saved campaigns keep their original availability and close button' );
 
 $input = array( 'public_heading' => 'Łódź & oferta', 'message_html' => '<p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>',
     'kind' => 'coupon', 'coupon_code' => 'ŁÓDŹ-20', 'preset' => 'coupon' );

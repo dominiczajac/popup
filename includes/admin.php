@@ -94,7 +94,9 @@ final class Admin {
 
     private static function form_input(): array {
         return self::input( array( 'id', 'revision', 'name', 'status', 'kind', 'public_heading', 'message_html', 'media_id',
-            'cta_label', 'cta_url', 'new_tab', 'coupon_code', 'preset', 'size', 'accent', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused' ) );
+            'cta_label', 'cta_url', 'new_tab', 'coupon_code', 'preset', 'size', 'accent', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+            'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules',
+            'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id' ) );
     }
 
     private static function identity( array $input, string $key ): int {
@@ -186,7 +188,7 @@ final class Admin {
 
     public static function privacy(): void {
         wp_add_privacy_policy_content( 'Tickloom Popups', wpautop( esc_html__(
-            'Opening a popup sends the requested popup ID and a one-time request token to this website. The request omits cookies. Tickloom Popups does not record visits, collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
+            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. The request omits cookies. Tickloom Popups does not record visits, collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
             'tickloom-popups'
         ) ) );
     }
@@ -280,6 +282,7 @@ final class Admin {
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
             'paused' => self::$submitted ? '' : ( ! empty( $config['paused'] ) ? '1' : '' ),
             'new_tab' => self::$submitted ? '' : ( ! empty( $config['new_tab'] ) ? '1' : '' ),
+            'hide_close' => self::$submitted ? '' : ( ! empty( $config['hide_close'] ) ? '1' : '' ),
         ) + $config;
         $value = static fn( string $key, string $default = '' ): string => (string) ( $fields[ $key ] ?? $default );
         $states = self::states();
@@ -326,6 +329,32 @@ final class Admin {
                 self::field( 'accent', __( 'Accent color (HEX)', 'tickloom-popups' ), $value( 'accent' ), 7 );
                 ?>
             </tbody></table>
+            <?php self::targeting( $config ); ?>
+            <h2><?php esc_html_e( 'Closing', 'tickloom-popups' ); ?></h2>
+            <input type="hidden" name="closing_controls" value="1">
+            <table class="form-table"><tbody>
+                <?php
+                self::field( 'close_label', __( 'Close button label', 'tickloom-popups' ), $value( 'close_label' ), Config::CLOSE_LABEL_LIMIT );
+                self::checkbox( 'hide_close', __( 'Hide the close button', 'tickloom-popups' ), $value( 'hide_close' ) );
+                ?>
+                <tr><th scope="row"><label for="tickloom-popup-close-after"><?php esc_html_e( 'Close after (seconds)', 'tickloom-popups' ); ?></label></th><td>
+                    <input type="number" id="tickloom-popup-close-after" name="close_after" min="0" max="<?php echo esc_attr( (string) Config::CLOSE_LIMIT ); ?>"
+                        step="1" value="<?php echo esc_attr( $value( 'close_after', '0' ) ); ?>" aria-describedby="tickloom-popup-close-help">
+                    <p class="description" id="tickloom-popup-close-help"><?php esc_html_e( 'The delay starts when the offer appears. Use 0 to turn off this delay. Visitors can press Esc or click or tap outside the popup to close it.', 'tickloom-popups' ); ?></p>
+                </td></tr>
+                <?php
+                $timer_id = $value( 'countdown_id' );
+                $timers = array( '' => __( 'No linked timer', 'tickloom-popups' ) ) + Countdown::choices();
+                if ( '' !== $timer_id && ! isset( $timers[ $timer_id ] ) ) {
+                    $timers[ $timer_id ] = sprintf( /* translators: %s: saved timer ID. */ __( 'Unavailable timer (%s)', 'tickloom-popups' ), $timer_id );
+                }
+                self::select( 'countdown_id', __( 'Close at the end of this Tickloom timer', 'tickloom-popups' ), $timer_id, $timers );
+                ?>
+            </tbody></table>
+            <p class="description"><?php esc_html_e( 'A linked timer closes the popup at its deadline and prevents later openings. If a delay is also set, the earlier event closes it. An unavailable timer is ignored until it is available again.', 'tickloom-popups' ); ?></p>
+            <?php if ( ! Countdown::available() ) : ?>
+                <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
+            <?php endif; ?>
             <h2><?php esc_html_e( 'Schedule and status', 'tickloom-popups' ); ?></h2>
             <p><?php echo esc_html( sprintf( /* translators: %s: saved time zone. */ __( 'Time zone %s. Leave a date empty for an open start or end.', 'tickloom-popups' ), $saved_schedule['timezone'] ) ); ?></p>
             <table class="form-table"><tbody>
@@ -355,6 +384,42 @@ final class Admin {
             <p><label for="tickloom-popup-link"><?php esc_html_e( 'Direct link', 'tickloom-popups' ); ?></label>
                 <input id="tickloom-popup-link" class="large-text code" readonly value="<?php echo esc_attr( home_url( '/' ) . '#tickloom-popup-' . $id ); ?>"></p>
         <?php endif;
+    }
+
+    private static function targeting( array $config ): void {
+        $settings = Targeting::settings( $config );
+        $devices = array( 'mobile' => __( 'Mobile', 'tickloom-popups' ), 'tablet' => __( 'Tablet', 'tickloom-popups' ), 'desktop' => __( 'Desktop', 'tickloom-popups' ) );
+        ?>
+        <h2><?php esc_html_e( 'Display rules', 'tickloom-popups' ); ?></h2>
+        <input type="hidden" name="targeting_controls" value="1">
+        <table class="form-table"><tbody>
+            <tr><th scope="row" id="tickloom-popup-device-label"><?php esc_html_e( 'Devices', 'tickloom-popups' ); ?></th><td>
+                <fieldset aria-labelledby="tickloom-popup-device-label">
+                    <?php foreach ( $devices as $device => $label ) :
+                        $key = 'device_' . $device;
+                        $value = self::$submitted ? ( self::$submitted[ $key ] ?? '' ) : ( in_array( $device, $settings['devices'], true ) ? '1' : '' );
+                        ?>
+                        <label><input type="checkbox" name="<?php echo esc_attr( $key ); ?>" value="1" <?php checked( '1', $value ); ?>> <?php echo esc_html( $label ); ?></label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <p class="description"><?php esc_html_e( 'Device types use viewport width. Leaving all boxes unchecked shows the popup on all devices.', 'tickloom-popups' ); ?></p>
+            </td></tr>
+            <?php self::select( 'display_scope', __( 'Display on', 'tickloom-popups' ), self::$submitted['display_scope'] ?? $settings['display_scope'], array(
+                'site' => __( 'Entire site', 'tickloom-popups' ), 'posts' => __( 'All posts', 'tickloom-popups' ),
+                'pages' => __( 'All pages', 'tickloom-popups' ), 'homepage' => __( 'Homepage', 'tickloom-popups' ),
+            ) ); ?>
+            <?php foreach ( array( 'include_rules' => __( 'Include rules', 'tickloom-popups' ), 'exclude_rules' => __( 'Exclude rules', 'tickloom-popups' ) ) as $key => $label ) : ?>
+                <tr><th scope="row"><label for="tickloom-popup-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td>
+                    <textarea id="tickloom-popup-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>"
+                        class="large-text code" rows="3" maxlength="<?php echo esc_attr( (string) Targeting::RULE_LIMIT ); ?>"
+                        aria-describedby="tickloom-popup-rules-help"><?php
+                            echo esc_textarea( self::$submitted[ $key ] ?? Targeting::rules_text( $settings[ $key ] ) );
+                        ?></textarea>
+                </td></tr>
+            <?php endforeach; ?>
+        </tbody></table>
+        <p class="description" id="tickloom-popup-rules-help"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions take precedence.', 'tickloom-popups' ); ?></p>
+        <?php
     }
 
     private static function field( string $key, string $label, string $value, int $max, string $type = 'text', bool $required = false ): void {

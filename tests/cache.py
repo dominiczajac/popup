@@ -46,11 +46,11 @@ home = base + '/'
 checks = []
 
 
-def change(title, revision, inactive=''):
+def change(title, revision, inactive='', **rules):
     source = r"\Tickloom\Popups\Repository::save(%d,%d,'Cache fixture','publish'," % (popup,revision)
     fields = json.dumps({'public_heading':title, 'paused':'1' if inactive=='paused' else '',
                          'schedule':'range' if inactive=='ended' else 'always',
-                         'end':'2000-01-01T00:00' if inactive=='ended' else ''})
+                         'end':'2000-01-01T00:00' if inactive=='ended' else '', **rules})
     wp('eval', source + 'json_decode(' + repr(fields) + ',true));')
 
 
@@ -88,6 +88,20 @@ with sync_playwright() as playwright:
     confirm(None,'Pausing removes the offer from a repeat request to the identical URL')
     change('Updated cache offer',4,'ended')
     confirm(None,'A shortened, elapsed schedule remains unavailable behind the real HTML cache')
+    change('Cached homepage offer', 5, targeting_controls='1', display_scope='homepage', device_desktop='1')
+    test.goto(home + f'#tickloom-popup-{popup}')
+    expect(test.get_by_role('dialog', name='Cached homepage offer')).to_be_visible()
+    test.keyboard.press('Escape')
+    assert initial == context.request.get(home).body()
+    checks.append('New homepage targeting works on the original cached HTML')
+    change('Cached homepage offer', 6, targeting_controls='1', display_scope='homepage', exclude_rules='exact /')
+    test.goto(home)
+    with test.expect_response(lambda response: '/resolve' in response.url) as reply:
+        test.goto(home + f'#tickloom-popup-{popup}')
+    assert reply.value.json().get('dismiss') is True
+    expect(test.locator('dialog[open]')).to_have_count(0)
+    assert initial == context.request.get(home).body()
+    checks.append('An exact path exclusion wins on the original cached HTML')
     browser.close()
 
 assert wp('plugin','get','wp-super-cache','--field=version')=='3.1.3'

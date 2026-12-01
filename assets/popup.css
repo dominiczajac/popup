@@ -1,4 +1,17 @@
 .tickloom-popup-dialog:not([open]) { display: none !important; }
+.tickloom-popup-progress {
+    position: fixed;
+    z-index: 2147483647;
+    inset-inline-end: 1rem;
+    inset-block-end: 1rem;
+    padding: .5rem .85rem;
+    border-radius: .4rem;
+    background: #172033;
+    color: #fff;
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+.tickloom-popup-progress[hidden],
+.tickloom-popup-dialog .tickloom-popup-close[hidden] { display: none !important; }
 .tickloom-popup-dialog {
     --tickloom-popup-accent: #3858a1;
     --tickloom-popup-width: 34rem;

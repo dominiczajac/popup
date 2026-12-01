@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Popups
  * Description: Show offers and copyable coupon codes in dialogs opened from links.
- * Version: 0.1.2
+ * Version: 0.2.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -17,13 +17,15 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.1.2';
+const VERSION = '0.2.0';
 const FILE = __FILE__;
 const SLUG = 'tickloom-popups';
 const CAPABILITY = 'manage_tickloom_popups';
 const SETTINGS = 'tickloom_popups_settings';
 
 require_once __DIR__ . '/includes/schedule.php';
+require_once __DIR__ . '/includes/targeting.php';
+require_once __DIR__ . '/includes/countdown.php';
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/repository.php';
 require_once __DIR__ . '/includes/frontend.php';

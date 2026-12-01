@@ -86,9 +86,10 @@ final class Frontend {
             'manual' => __( 'Select and copy the code manually.', 'tickloom-popups' ),
         );
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-preview="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
+            null === $preview ? esc_attr( Targeting::page_token() ) : '',
             null === $preview ? '' : esc_attr( wp_json_encode( $preview ) )
         );
     }
@@ -100,6 +101,8 @@ final class Frontend {
             'permission_callback' => '__return_true',
             'args' => array(
                 'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
+                'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
+                'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
             ),
         ) );
     }
@@ -114,12 +117,14 @@ final class Frontend {
 
     public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
         $id = Config::id( $request->get_url_params()['id'] ?? null );
-        $token = $request->get_query_params()['request_token'] ?? null;
+        $query = $request->get_query_params();
+        $token = $query['request_token'] ?? null;
         if ( ! $id || ! is_string( $token ) || ! preg_match( '/^[0-9a-f]{32}$/D', $token ) ) {
             return new \WP_REST_Response( array( 'code' => 'tickloom_popups_bad_request' ), 400 );
         }
         $config = Repository::published( $id );
-        $now = time();
+        $now_ms = (int) floor( microtime( true ) * 1000 );
+        $now = intdiv( $now_ms, 1000 );
         $data = array(
             'schemaVersion' => Config::SCHEMA,
             'state' => 'unavailable',
@@ -128,11 +133,30 @@ final class Frontend {
             'serverNow' => $now,
             'validUntil' => $now + 60,
         );
-        if ( $config && 'active' === Schedule::state( $config, $now ) ) {
+        if ( $config ) {
+            $device = is_string( $query['device'] ?? null ) ? $query['device'] : '';
+            $page = is_string( $query['page_context'] ?? null ) && strlen( $query['page_context'] ) <= 3100 ? $query['page_context'] : '';
+            if ( ! Targeting::allows( $config, $device, $page ) ) {
+                $data['dismiss'] = true;
+                return new \WP_REST_Response( $data );
+            }
+            $deadline = Countdown::deadline( $config['countdown_id'] ?? '' );
+            if ( $deadline && $deadline <= $now ) {
+                $data['dismiss'] = true;
+                return new \WP_REST_Response( $data );
+            }
+            if ( 'active' !== Schedule::state( $config, $now ) ) {
+                return new \WP_REST_Response( $data );
+            }
             $data['state'] = 'active';
             $end = $config['schedule']['end'];
             if ( $end ) {
                 $data['validUntil'] = min( $data['validUntil'], $end );
+            }
+            $data['devices'] = Targeting::settings( $config )['devices'];
+            if ( $deadline ) {
+                $data['countdownEndsAt'] = $deadline * 1000;
+                $data['serverNowMs'] = $now_ms;
             }
             $data['revision'] = $config['config_revision'];
             $data['presentation'] = Config::presentation( $config );

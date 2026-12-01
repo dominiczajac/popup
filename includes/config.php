@@ -12,6 +12,8 @@ final class Config {
     public const SCHEMA = 1;
     public const PRESETS = array( 'simple', 'image', 'coupon' );
     public const SIZES = array( 'compact', 'standard', 'wide' );
+    public const CLOSE_LIMIT = 86400;
+    public const CLOSE_LABEL_LIMIT = 40;
     private const MESSAGE_LIMIT = 5000;
     private const URL_LIMIT = 2048;
 
@@ -127,6 +129,13 @@ final class Config {
         }
         $message = self::message( self::field( $input, 'message_html', self::MESSAGE_LIMIT ) );
         self::field( array( 'message_html' => $message ), 'message_html', self::MESSAGE_LIMIT );
+        $close_delay = Config::field( $input, 'close_after', 5, (string) ( $previous['close_after'] ?? 0 ) );
+        $seconds = '' === $close_delay ? 0 : filter_var( $close_delay, FILTER_VALIDATE_INT, array( 'options' => array(
+            'min_range' => 0, 'max_range' => self::CLOSE_LIMIT,
+        ) ) );
+        if ( false === $seconds ) {
+            throw new InvalidArgumentException( esc_html__( 'Enter a whole number from 0 to 86400 for automatic closing.', 'tickloom-popups' ) );
+        }
         return array(
             'schema_version' => self::SCHEMA,
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
@@ -142,6 +151,12 @@ final class Config {
             'preset' => self::choice( $input, 'preset', self::PRESETS, 'simple' ),
             'size' => self::choice( $input, 'size', self::SIZES, 'standard' ),
             'accent' => $accent,
+            'close_label' => sanitize_text_field( self::field( $input, 'close_label', self::CLOSE_LABEL_LIMIT, $previous['close_label'] ?? '' ) ),
+            'hide_close' => '1' === self::choice( $input, 'hide_close', array( '', '1' ),
+                ! isset( $input['closing_controls'] ) && ! empty( $previous['hide_close'] ) ? '1' : '' ),
+            'close_after' => $seconds,
+            'countdown_id' => Countdown::from_form( $input, $previous ),
+            'targeting' => Targeting::from_form( $input, $previous ),
             'schedule' => Schedule::from_form( $input, $previous['schedule']['timezone'] ?? wp_timezone_string() ),
         );
     }
@@ -153,7 +168,10 @@ final class Config {
             || ! is_int( $value['media_id'] ?? null ) || $value['media_id'] < 0
             || ! in_array( $value['kind'] ?? null, array( 'offer', 'coupon' ), true )
             || ! in_array( $value['preset'] ?? null, self::PRESETS, true )
-            || ! in_array( $value['size'] ?? null, self::SIZES, true ) || ! Schedule::valid( $value['schedule'] ?? null ) ) {
+            || ! in_array( $value['size'] ?? null, self::SIZES, true ) || ! Schedule::valid( $value['schedule'] ?? null )
+            || ! Targeting::valid( Targeting::settings( $value ) )
+            || ! is_bool( $value['hide_close'] ?? false ) || ! is_int( $value['close_after'] ?? 0 )
+            || ( $value['close_after'] ?? 0 ) < 0 || ( $value['close_after'] ?? 0 ) > self::CLOSE_LIMIT ) {
             return false;
         }
         try {
@@ -163,6 +181,8 @@ final class Config {
                 }
                 self::field( $value, $key, $limit );
             }
+            self::field( $value, 'close_label', self::CLOSE_LABEL_LIMIT );
+            self::field( $value, 'countdown_id', 200 );
         } catch ( InvalidArgumentException $error ) {
             return false;
         }
@@ -183,6 +203,9 @@ final class Config {
             'preset' => $value['preset'],
             'size' => $value['size'],
             'accent' => $value['accent'],
+            'closeLabel' => sanitize_text_field( $value['close_label'] ?? '' ),
+            'hideClose' => $value['hide_close'] ?? false,
+            'closeAfter' => $value['close_after'] ?? 0,
         );
     }
 }
