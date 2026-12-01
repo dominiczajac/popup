@@ -82,7 +82,7 @@ final class Targeting {
 
     public static function valid( $settings ): bool {
         if ( ! is_array( $settings ) || ! in_array( $settings['display_scope'] ?? null, self::SCOPES, true )
-            || ! is_array( $settings['devices'] ?? null ) || ! array_is_list( $settings['devices'] )
+            || ! is_array( $settings['devices'] ?? null ) || array_values( $settings['devices'] ) !== $settings['devices']
             || ! $settings['devices'] || count( $settings['devices'] ) > count( self::DEVICES ) ) {
             return false;
         }
@@ -95,11 +95,11 @@ final class Targeting {
             return false;
         }
         foreach ( array( 'include_rules', 'exclude_rules' ) as $key ) {
-            if ( ! is_array( $settings[ $key ] ?? null ) || ! array_is_list( $settings[ $key ] ) || count( $settings[ $key ] ) > 4096 ) {
+            if ( ! is_array( $settings[ $key ] ?? null ) || count( $settings[ $key ] ) > 4096 || array_values( $settings[ $key ] ) !== $settings[ $key ] ) {
                 return false;
             }
             foreach ( $settings[ $key ] as $rule ) {
-                if ( ! is_array( $rule ) || ! array_is_list( $rule ) || 2 !== count( $rule ) ) {
+                if ( ! is_array( $rule ) || array( 0, 1 ) !== array_keys( $rule ) ) {
                     return false;
                 }
                 list( $kind, $value ) = $rule;
