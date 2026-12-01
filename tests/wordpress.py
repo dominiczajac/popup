@@ -1,0 +1,397 @@
+"""Browser and native WordPress checks for the exact installer."""
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import math
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+from playwright.sync_api import Error, expect, sync_playwright
+
+lab = Path(sys.argv[1])
+engine = sys.argv[2]
+state = json.loads((lab / 'state.json').read_text())
+auth = json.loads((lab / 'auth.json').read_text())
+root = Path(__file__).resolve().parents[1]
+manifest = json.loads((root / 'dist/tickloom-popups.json').read_text())
+base = state['base']
+slug = manifest['slug']
+assert urlsplit(base).hostname == '127.0.0.1'
+assert hashlib.sha256((lab / (slug + '.zip')).read_bytes()).hexdigest() == manifest['zip_sha256']
+checks = []
+namespace = secrets.token_hex(4)
+password = secrets.token_hex(22)
+edit_user = 'popup-editor-' + namespace
+read_user = 'popup-reader-' + namespace
+resolve_glob = '**/*resolve*'
+
+
+def wp(*args):
+    cmd = ['docker', '--host=unix:///var/run/docker.sock', 'exec', state['web'], 'php', '/opt/popups-lab/wp-cli.phar',
+           '--allow-root', '--path=/var/www/html', *args]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=85)
+    if result.returncode:
+        raise RuntimeError(result.stderr.replace(auth['password'], '[REDACTED]').replace(password, '[REDACTED]')[-2500:])
+    return result.stdout.strip()
+
+
+def check(value, label):
+    assert value, label
+    checks.append(label)
+    print('PASS', label, flush=True)
+
+
+def login(page, username, secret):
+    page.goto(base + '/wp-login.php')
+    expect(page.locator('#user_login')).to_be_focused()
+    page.locator('#user_login').fill(username)
+    page.locator('#user_pass').fill(secret)
+    page.locator('#wp-submit').click()
+    page.wait_for_url('**/wp-admin/**')
+
+
+def endpoint(id):
+    return wp('eval', f'echo rest_url("tickloom-popups/v1/popups/{int(id)}/resolve");')
+
+
+def api(context, url, token='b' * 32):
+    return context.request.get(url, params={'request_token': token})
+
+
+def record_page(title, content):
+    return int(wp('post', 'create', '--post_type=page', '--post_status=publish', '--post_title=' + title,
+                  '--post_content=' + content, '--porcelain'))
+
+
+def post_url(id):
+    return wp('eval', f'echo get_permalink({int(id)});')
+
+
+def count_scripts(html):
+    return len(re.findall(r'<(?:script|link)[^>]+tickloom-popups/assets/popup\.(?:js|css)', html))
+
+
+assert wp('eval', 'echo wp_get_environment_type() . "|" . DB_NAME;') == 'local|popups_lab'
+wp('option', 'update', 'timezone_string', 'Europe/Warsaw')
+wp('plugin', 'install', f'/opt/popups-lab/{slug}.zip', '--activate')
+names = json.dumps(list(manifest['files']))
+installed = wp('eval', 'echo wp_json_encode(array_map(static fn($f) => hash_file("sha256", dirname(\\Tickloom\\Popups\\FILE)."/".$f), json_decode(' + repr(names) + ')));')
+check(json.loads(installed) == list(manifest['files'].values()), 'Exactly the files from the verified ZIP are installed')
+php_source = (root / 'tests/integration.php').read_text().removeprefix('<?php')
+native = json.loads(wp('eval', php_source))
+for label in native['checks']:
+    check(True, label)
+role = 'popup_editor_' + namespace
+wp('role', 'create', role, 'Fixture popup editor')
+wp('cap', 'add', role, 'read', 'manage_tickloom_popups')
+wp('user', 'create', edit_user, edit_user + '@example.invalid', '--role=' + role, '--user_pass=' + password)
+wp('user', 'create', read_user, read_user + '@example.invalid', '--role=subscriber', '--user_pass=' + password)
+check(wp('eval', 'wp_set_current_user(get_user_by("login",' + repr(edit_user) + ')->ID); echo current_user_can("manage_tickloom_popups") && !current_user_can("unfiltered_html") ? "yes":"no";') == 'yes',
+      'The test editor has the plugin capability without unfiltered HTML')
+
+image_id = int(wp('eval', '''
+    $image=imagecreatetruecolor(400,200);
+    imagefill($image,0,0,imagecolorallocate($image,40,80,150));
+    ob_start(); imagepng($image); $blob=ob_get_clean();
+    $file=wp_upload_bits('synthetic-popup-media.png', null, $blob);
+    $id=wp_insert_attachment(array('post_title'=>'Fixture photo','post_mime_type'=>'image/png','post_status'=>'inherit'),$file['file']);
+    require_once ABSPATH.'wp-admin/includes/image.php';
+    wp_update_attachment_metadata($id, wp_generate_attachment_metadata($id, $file['file']));
+    update_post_meta($id,'_wp_attachment_image_alt','Synthetic blue swatch');
+    echo $id;
+'''))
+timings = []
+
+with sync_playwright() as playwright:
+    browser_type = getattr(playwright, engine)
+    executable = '/usr/bin/chromium'
+    options = {'executable_path': executable} if engine == 'chromium' and os.path.isfile(executable) else {}
+    browser = browser_type.launch(**options)
+    admin = browser.new_page(viewport={'width': 1280, 'height': 850})
+    login(admin, edit_user, password)
+    admin.goto(base + '/wp-admin/admin.php?page=' + slug)
+    admin.get_by_role('link', name='Add popup').click()
+    editor = admin.locator('#tickloom-popup-editor')
+    fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    action = editor.get_attribute('action')
+    fields.update(name='PRIVATE-LÓDŹ-001', public_heading='Łódź offer', kind='coupon',
+                  coupon_code='ŁÓDŹ-25', preset='image', media_id=str(image_id), cta_label='Buy now', cta_url='/',
+                  new_tab='1', message_html='<p>Świetna <strong>oferta</strong> <a href="/terms/">Terms</a>. [synthetic_text]</p>')
+    save = admin.request.post(action, form=fields, max_redirects=0)
+    assert save.status == 302, save.text()[-350:]
+    popup_id = int(parse_qs(urlsplit(save.headers['location']).query)['edit'][0])
+    resolve_url = endpoint(popup_id)
+    visitor = browser.new_context(viewport={'width': 320, 'height': 700})
+    check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The freshly saved draft is unavailable anonymously')
+    check(visitor.request.get(resolve_url).status == 400 and api(visitor, resolve_url, 'bad').status == 400, 'The resolver requires the exact token format')
+
+    admin.goto(save.headers['location'])
+    fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    action = editor.get_attribute('action')
+    preview_url = base + '/wp-admin/admin-post.php'
+    forbidden = browser.new_page()
+    login(forbidden, read_user, password)
+    unauthorized = forbidden.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview'), max_redirects=0)
+    check(unauthorized.status == 403, 'A logged-in subscriber cannot preview private content even when given an editor nonce')
+    check(admin.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview', _wpnonce='')).status == 403, 'The preview requires its nonce')
+    check(admin.request.post(action, form=dict(fields, _wpnonce='')).status == 403, 'The editor rejects a missing nonce')
+    forbidden.close()
+
+    bad = admin.request.post(action, form=dict(fields, status='publish', public_heading=''), max_redirects=0)
+    check(bad.status == 422 and api(visitor, resolve_url).json()['state'] == 'unavailable', 'An invalid publish leaves the draft unpublished')
+    admin.get_by_label('Public heading').fill('Unsaved preview offer')
+    with admin.context.expect_page() as opened:
+        admin.get_by_role('button', name='Preview unsaved popup (new tab)').click()
+    preview = opened.value
+    preview.get_by_role('button', name='Open preview').click()
+    expect(preview.get_by_role('dialog', name='Unsaved preview offer')).to_be_visible()
+    check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The authorized preview uses the unsaved form without publishing it')
+    preview.close()
+
+    safe_fields = dict(fields, status='publish', message_html='<p>Świetna <strong>oferta</strong> <a href="/terms/">Terms</a>. [synthetic_text]</p>',
+                       public_heading='Łódź offer', cta_label='Buy now', cta_url='/', new_tab='1')
+    save = admin.request.post(action, form=safe_fields, max_redirects=0)
+    assert save.status == 302, save.text()[-350:]
+    public_response = api(visitor, resolve_url)
+    offer = public_response.json()
+    check('private' in public_response.headers['cache-control'] and 'no-store' in public_response.headers['cache-control']
+          and public_response.headers['x-content-type-options'] == 'nosniff', 'Resolver sends explicit no-store and nosniff headers')
+    projection = offer['presentation']
+    check(offer['state'] == 'active' and projection['heading'] == 'Łódź offer' and projection['coupon'] == 'ŁÓDŹ-25'
+          and '<strong>oferta</strong>' in projection['message'] and 'PRIVATE' not in public_response.text()
+          and projection['image']['alt'] == 'Synthetic blue swatch', 'Unicode, allowed HTML, CTA, and media alt round-trip without exposing the private name')
+    check(admin.request.post(action, form=safe_fields, max_redirects=0).status == 422, 'The real editor rejects a stale revision')
+
+    carrier = record_page('Offer destination', '\n'.join((
+        f'<!-- wp:tickloom/popup-button {json.dumps({"popupId": str(popup_id), "label": "Block offer", "fallbackUrl": "/"})} /-->',
+        f'[tickloom_popup_button id="{popup_id}" label="Shortcode offer" fallback_url="/"]',
+        f'<!-- wp:html --><p><a href="/" data-tickloom-popup="{popup_id}">Existing offer link</a></p><!-- /wp:html -->',
+    )))
+    destination = post_url(carrier)
+    outside = post_url(record_page('Outside loader scope', 'Public fallback page'))
+    page = visitor.new_page()
+    resolver_calls = []
+    page.on('request', lambda request: resolver_calls.append(request) if 'resolve' in request.url and slug in request.url else None)
+    response = page.goto(destination)
+    html = response.text()
+    expect(page.get_by_role('link', name='Block offer')).to_be_visible()
+    expect(page.get_by_role('link', name='Shortcode offer')).to_be_visible()
+    expect(page.get_by_role('link', name='Existing offer link')).to_be_visible()
+    check(count_scripts(html) == 2 and 'ŁÓDŹ-25' not in html and 'PRIVATE-LÓDŹ-001' not in html and not resolver_calls,
+          'Block, shortcode and existing links emit a lightweight loader without public data or idle resolver requests')
+    page.evaluate('''() => {
+        let captured = null;
+        const listener = event => { captured = event.defaultPrevented; event.preventDefault(); };
+        document.addEventListener('click', listener, { once: true });
+        document.querySelector('[data-tickloom-popup]').dispatchEvent(new MouseEvent('click', {
+            bubbles: true, cancelable: true, button: 0, ctrlKey: true
+        }));
+        window.fixtureModified = captured;
+    }''')
+    check(page.evaluate('window.fixtureModified === false') and not resolver_calls, 'Modified clicks keep the browser link behavior')
+    trigger = page.get_by_role('link', name='Block offer')
+    trigger.focus()
+    trigger.press('Enter')
+    dialog = page.get_by_role('dialog', name='Łódź offer')
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role('heading', name='Łódź offer')).to_be_focused()
+    check(len(resolver_calls) == 1 and 'cookie' not in resolver_calls[0].all_headers() and 'referer' not in resolver_calls[0].all_headers(),
+          'One explicit activation resolves the popup without cookies or a referrer')
+    check(dialog.locator('img').get_attribute('alt') == 'Synthetic blue swatch'
+          and dialog.get_by_role('link', name='Buy now').get_attribute('rel') == 'noopener noreferrer',
+          'Accessible media and a new-tab CTA render inside the dialog')
+    for width in (320, 768, 1280):
+        page.set_viewport_size({'width': width, 'height': 650})
+        page.evaluate("document.documentElement.dir='rtl'")
+        check(dialog.evaluate('(node) => node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().width <= innerWidth'),
+              f'The RTL dialog fits at {width} CSS pixels')
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('fixture denied');}}})")
+    dialog.get_by_role('button', name='Copy code').click()
+    expect(dialog.get_by_role('status')).to_have_text('Select and copy the code manually.')
+    check(page.evaluate('getSelection().toString()') == 'ŁÓDŹ-25', 'Clipboard refusal selects the actual coupon for manual copying')
+    page.evaluate("navigator.clipboard.writeText = async value => { window.fixtureCopied = value; }")
+    dialog.get_by_role('button', name='Copy code').click()
+    expect(dialog.get_by_role('status')).to_have_text('Code copied.')
+    check(page.evaluate('window.fixtureCopied') == 'ŁÓDŹ-25', 'Copy reports success after Clipboard API completion')
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
+    expect(trigger).to_be_focused()
+    check(True, 'Escape closes the modal and restores the trigger focus')
+    page.get_by_role('link', name='Existing offer link').click()
+    expect(dialog).to_be_visible()
+    dialog.get_by_role('button', name='Close').click()
+    expect(dialog).to_have_count(0)
+    check(len(resolver_calls) == 2, 'A data attribute trigger works and reopening checks the current state')
+
+    fallback = browser.new_context(java_script_enabled=False).new_page()
+    fallback.goto(destination)
+    fallback.get_by_role('link', name='Shortcode offer').click()
+    fallback.wait_for_url(base + '/')
+    check(fallback.get_by_role('dialog').count() == 0, 'A genuine fallback link works without JavaScript')
+    fallback.context.close()
+
+    blocked = visitor.new_page()
+    blocked.add_init_script('HTMLDialogElement.prototype.showModal = undefined;')
+    blocked.goto(destination)
+    blocked.get_by_role('link', name='Block offer').click()
+    blocked.wait_for_url(base + '/')
+    check(blocked.locator('.tickloom-popup-dialog').count() == 0, 'Missing dialog support keeps real navigation')
+    blocked.close()
+
+    deep = visitor.new_page()
+    deep.goto(destination + f'#tickloom-popup-{popup_id}')
+    expect(deep.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+    deep.keyboard.press('Escape')
+    deep.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+    expect(deep.locator('dialog[open]')).to_have_count(0)
+    check(True, 'The fragment opens once and a restored page does not reopen a dismissed popup')
+    deep.close()
+
+    stale = visitor.new_page()
+    stale.route(resolve_glob, lambda route: route.fulfill(json=dict(offer, requestToken='c' * 32)))
+    stale.goto(destination)
+    stale.get_by_role('link', name='Shortcode offer').click()
+    expect(stale.get_by_role('button', name='Try again')).to_be_visible()
+    check(stale.get_by_text('ŁÓDŹ-25', exact=True).count() == 0, 'A stale response with the wrong token never renders a coupon')
+    stale.close()
+
+    held = visitor.new_page()
+    pending = []
+    held.route(resolve_glob, lambda route: pending.append(route))
+    held.goto(destination)
+    held.get_by_role('link', name='Block offer').click()
+    expect(held.get_by_role('dialog', name='Checking offer…')).to_be_visible()
+    held.get_by_role('button', name='Close').click()
+    if pending:
+        request = pending[0]
+        token = parse_qs(urlsplit(request.request.url).query)['request_token'][0]
+        try:
+            request.fulfill(json=dict(offer, requestToken=token))
+        except Error:
+            # Aborting may already have torn down the intercepted request.
+            pass
+    expect(held.locator('dialog[open]')).to_have_count(0)
+    check(True, 'A closed loading dialog cannot reopen on a late response')
+    held.close()
+
+    expires = visitor.new_page()
+
+    def short_response(route):
+        token = parse_qs(urlsplit(route.request.url).query)['request_token'][0]
+        route.fulfill(json=dict(offer, requestToken=token, serverNow=200000, validUntil=200003))
+
+    expires.route(resolve_glob, short_response)
+    expires.goto(destination)
+    expires.get_by_role('link', name='Block offer').click()
+    expect(expires.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+    expect(expires.get_by_role('dialog', name='This offer is currently unavailable.')).to_be_visible(timeout=5000)
+    check(expires.get_by_text('ŁÓDŹ-25', exact=True).count() == 0 and expires.get_by_role('button', name='Close').is_visible(),
+          'Expiry removes the offer and action without closing the dialog')
+    expires.close()
+
+    page.bring_to_front()
+    for _ in range(10):
+        measurement = page.evaluate('''() => {
+            const trigger = document.querySelector('[data-tickloom-popup]');
+            const start = performance.now();
+            trigger.click();
+            const loading = performance.now() - start;
+            return new Promise(resolve => {
+                const observer = new MutationObserver(() => {
+                    const heading = document.querySelector('dialog[open] h2');
+                    if (heading?.textContent !== 'Łódź offer') return;
+                    observer.disconnect();
+                    clearTimeout(timeout);
+                    resolve({loading, offer: performance.now() - start});
+                });
+                observer.observe(document.querySelector('dialog'), {childList:true, characterData:true, subtree:true});
+                const timeout = setTimeout(() => { observer.disconnect(); resolve(null); }, 8000);
+            });
+        }''')
+        assert measurement, 'The fixture opener did not get an offer'
+        timings.append(measurement)
+        page.get_by_role('button', name='Close').click()
+    check(page.locator('.tickloom-popup-dialog').count() == 1 and not page.locator('dialog[open]').count(),
+          'Ten repeat openings reuse a single dialog')
+
+    wp('option', 'update', 'tickloom_popups_settings', json.dumps({'scope': 'selected', 'ids': [carrier], 'cleanup': False}), '--format=json')
+    check(count_scripts(visitor.request.get(outside).text()) == 0 and count_scripts(visitor.request.get(destination).text()) == 2,
+          'A selected-page loader has zero plugin assets outside scope')
+    wp('option', 'delete', 'tickloom_popups_settings')
+
+    # Preserve the HTML while changing the real published decision.
+    admin.goto(save.headers['location'])
+    new_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    pause = admin.request.post(editor.get_attribute('action'), form=dict(new_fields, paused='1'), max_redirects=0)
+    assert pause.status == 302, pause.text()[-300:]
+    cached = visitor.new_page()
+    cached.route(destination, lambda route: route.fulfill(content_type='text/html', body=html))
+    cached.goto(destination)
+    cached.get_by_role('link', name='Block offer').click()
+    expect(cached.get_by_role('dialog', name='This offer is currently unavailable.')).to_be_visible()
+    check(True, 'An already cached trigger respects a later real pause')
+    cached.close()
+    admin.goto(pause.headers['location'])
+    new_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    new_fields.pop('paused', None)
+    resume = admin.request.post(editor.get_attribute('action'), form=new_fields, max_redirects=0)
+    assert resume.status == 302, resume.text()[-300:]
+
+    companions = []
+    clock_archive = lab / 'tickloom-countdown-timers.zip'
+    if clock_archive.is_file():
+        wp('plugin', 'install', '/opt/popups-lab/tickloom-countdown-timers.zip', '--activate')
+        wp('eval', '''$c=Email_Countdown_Timer_Config::normalize(['deadline'=>'2035-12-31T23:59:59','tz'=>'UTC','alt'=>'Adjacent fixture countdown']);
+                      update_option('easy_countdown_timers',['popups-fixture-clock'=>$c],false);''')
+        clock = record_page('Adjacent countdown', '[tickloom_timer id="popups-fixture-clock"]\n\n' +
+                            f'[tickloom_popup_button id="{popup_id}" label="Offer by timer" fallback_url="/"]')
+        page.goto(post_url(clock))
+        expect(page.get_by_alt_text('Adjacent fixture countdown')).to_be_visible()
+        page.get_by_role('link', name='Offer by timer').click()
+        expect(page.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+        page.keyboard.press('Escape')
+        companions.append({'plugin': 'Tickloom Countdown Timers', 'version': wp('plugin','get','tickloom-countdown-timers','--field=version')})
+        check(True, 'A real Countdown shortcode and the popup button work side by side')
+        wp('plugin', 'deactivate', 'tickloom-countdown-timers')
+
+    bars_archive = lab / 'tickloom-notification-promo-bars.zip'
+    if bars_archive.is_file():
+        wp('plugin', 'install', '/opt/popups-lab/tickloom-notification-promo-bars.zip', '--activate')
+        bars_input = repr(destination + f'#tickloom-popup-{popup_id}')
+        wp('eval', r"\Tickloom\PromoBars\Repository::save(0,0,'Popup integration','publish',['cta_label'=>'Offer from promo bar','cta_url'=>" + bars_input + "]);")
+        page.goto(outside)
+        page.get_by_role('link', name='Offer from promo bar').click()
+        expect(page.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+        companions.append({'plugin': 'Tickloom Notification & Promo Bars', 'version': wp('plugin','get','tickloom-notification-promo-bars','--field=version')})
+        check(True, 'A real Promo Bars CTA preserves the fragment and opens the destination popup')
+        wp('plugin', 'deactivate', 'tickloom-notification-promo-bars')
+        page.keyboard.press('Escape')
+
+    wp('plugin', 'deactivate', slug)
+    disabled = visitor.request.get(destination)
+    check(count_scripts(disabled.text()) == 0, 'With the plugin disabled the page has no popup assets')
+    wp('plugin', 'activate', slug)
+    check(api(visitor, resolve_url).json()['state'] == 'active', 'Reactivation retains the published popup')
+    browser_version = browser.version
+    browser.close()
+
+debug = wp('eval', 'echo is_file(WP_CONTENT_DIR."/debug.log") ? file_get_contents(WP_CONTENT_DIR."/debug.log") : "";')
+check('/plugins/tickloom-popups/' not in debug, 'The WordPress debug log has no popup plugin warnings')
+metrics = {}
+for key in ('loading', 'offer'):
+    values = sorted(round(item[key], 2) for item in timings)
+    metrics[key] = {'p50_ms': values[len(values)//2], 'p95_ms': values[math.ceil(0.95 * len(values)) - 1]}
+check(metrics['loading']['p95_ms'] <= 100, 'The loader appears within the 100 ms fixture budget')
+check(manifest['frontend_gzip_bytes'] <= 10240, 'Frontend JS and CSS meet the 10 KiB gzip budget')
+(lab / 'verification.json').write_text(json.dumps({
+    'wordpress': state['wordpress'], 'php': state['php'], 'browser': {'engine': engine, 'version': browser_version},
+    'commit': manifest['commit'], 'zip_sha256': manifest['zip_sha256'], 'checks': checks, 'companions': companions,
+    'resolver_in_process': native['resolver_in_process'], 'browser_opening': {'samples': len(timings), **metrics},
+    'frontend_gzip_bytes': manifest['frontend_gzip_bytes'],
+}, indent=2) + '\n')

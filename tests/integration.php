@@ -1,0 +1,109 @@
+<?php
+
+use Tickloom\Popups\Config;
+use Tickloom\Popups\Repository;
+use Tickloom\Popups\Schedule;
+
+if ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() || 'popups_lab' !== DB_NAME ) {
+    exit( 1 );
+}
+
+$checks = array();
+$check = static function ( bool $ok, string $label ) use ( &$checks ): void {
+    if ( ! $ok ) {
+        WP_CLI::error( $label );
+    }
+    $checks[] = $label;
+};
+$reject = static function ( callable $call, string $label ) use ( $check ): void {
+    try {
+        $call();
+    } catch ( InvalidArgumentException | RuntimeException $error ) {
+        $check( true, $label );
+        return;
+    }
+    $check( false, $label );
+};
+$utc = new DateTimeZone( 'UTC' );
+$warsaw = new DateTimeZone( 'Europe/Warsaw' );
+$check( array() === Schedule::occurrences( '2026-03-29T02:30', $warsaw ), 'Warsaw spring gap is rejected' );
+$matches = Schedule::occurrences( '2026-10-25T02:30', $warsaw );
+$check( 2 === count( $matches ) && $matches[1] - $matches[0] === 3600, 'Warsaw fall overlap has two explicit occurrences' );
+$reject( static fn() => Schedule::from_form( array( 'schedule' => 'range', 'start' => '2026-10-25T02:30' ), 'Europe/Warsaw' ), 'Ambiguous dates require a choice' );
+$reject( static fn() => Schedule::from_form( array( 'schedule' => 'range', 'start' => '2030-01-02T00:00', 'end' => '2030-01-01T00:00' ), 'UTC' ), 'An inverted range is rejected' );
+$chosen = Schedule::from_form( array( 'schedule' => 'range', 'start' => '2026-10-25T02:30', 'start_fold' => 'second' ), 'Europe/Warsaw' );
+$check( $chosen['start'] === $matches[1] && Schedule::form_boundary( $chosen['start'], 'Europe/Warsaw' )[1] === 'second', 'Chosen offset round-trips' );
+$check( Schedule::occurrences( '2030-01-01T05:45', new DateTimeZone( 'Asia/Kathmandu' ) ) === Schedule::occurrences( '2030-01-01T00:00', $utc ), 'A fractional-zone offset is respected' );
+$time_fixture = array( 'paused' => false, 'schedule' => array( 'start' => 1000, 'end' => 2000 ) );
+$check( array_map( static fn( $now ) => Schedule::state( $time_fixture, $now ), array( 999, 1000, 1999, 2000 ) )
+    === array( 'scheduled', 'active', 'active', 'ended' ), 'The start is inclusive and the end exclusive' );
+$time_fixture['schedule']['end'] = 0;
+$check( 'active' === Schedule::state( $time_fixture, 2000 ), 'An open end stays active' );
+$check( ! Config::id( '9007199254740992' ) && 7 === Config::id( '7' ), 'IDs stay exact within browser limits' );
+$check( '' === Config::url( 'ftp://example.invalid/a' ) && '' === Config::url( '//example.invalid/a' ), 'Unsupported and ambiguous URL schemes are rejected' );
+$check( Config::url( '/offer/#tickloom-popup-7' ) === home_url( '/offer/#tickloom-popup-7' ), 'A root-relative fragment is normalized without loss' );
+$reject( static fn() => Config::from_form( array( 'public_heading' => str_repeat( 'é', 161 ) ), array() ), 'Character limits are enforced without truncating saved text' );
+
+$input = array( 'public_heading' => 'Łódź & oferta', 'message_html' => '<p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>',
+    'kind' => 'coupon', 'coupon_code' => 'ŁÓDŹ-20', 'preset' => 'coupon' );
+$ids = array();
+$call = static function ( int $id ): array {
+    $request = new WP_REST_Request( 'GET', '/tickloom-popups/v1/popups/' . $id . '/resolve' );
+    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) );
+    return rest_do_request( $request )->get_data();
+};
+try {
+    $ids[] = $id = Repository::save( 0, 0, 'PRIVATE-POPUP-NAME', 'draft', $input );
+    $check( ! isset( $call( $id )['presentation'] ), 'A draft has no public presentation' );
+    $check( ! isset( $call( $id + 900000 )['presentation'] ), 'A missing record has no public presentation' );
+    $check( ! isset( $call( 1 )['presentation'] ), 'An unrelated post has no public presentation' );
+    $reject( static fn() => Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', array( 'public_heading' => '' ) ), 'Invalid publication fails before changes' );
+    $check( 'draft' === Repository::get( $id )->post_status && 1 === Repository::config( $id )['config_revision'], 'Invalid publication retains the draft and revision' );
+    $observed = false;
+    $observe = static function ( $meta_id, $post_id, $key ) use ( $id, &$observed, $call ): void {
+        if ( $id === $post_id && Repository::META === $key ) {
+            $observed = ! isset( $call( $id )['presentation'] );
+        }
+    };
+    add_action( 'updated_post_meta', $observe, 10, 3 );
+    Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', $input );
+    remove_action( 'updated_post_meta', $observe, 10 );
+    $published = $call( $id );
+    $check( $observed && 'active' === $published['state'], 'A reader during publication sees a draft until the complete document is saved' );
+    $check( ! str_contains( wp_json_encode( $published ), 'PRIVATE-POPUP-NAME' ) && $published['presentation']['coupon'] === 'ŁÓDŹ-20', 'Only public fields enter the resolver' );
+    $check( str_contains( $published['presentation']['message'], '[tickloom_test]' ) && ! str_contains( $published['presentation']['message'], 'PRIVATE' ), 'Message remains a narrow HTML fragment without shortcode execution' );
+    $reject( static fn() => Repository::save( $id, 1, 'Another editor', 'draft', $input ), 'A stale editor cannot overwrite the published record' );
+    $ids[] = $duplicate = Repository::manage( $id, 2, 'duplicate' );
+    $check( $duplicate !== $id && 'draft' === Repository::get( $duplicate )->post_status && 1 === Repository::config( $duplicate )['config_revision'], 'Duplication produces a new draft' );
+    Repository::manage( $duplicate, 1, 'trash' );
+    $check( 'trash' === Repository::get( $duplicate )->post_status && ! isset( $call( $duplicate )['presentation'] ), 'Trash never exposes presentation' );
+    Repository::manage( $duplicate, 2, 'restore' );
+    $check( 'draft' === Repository::get( $duplicate )->post_status, 'Restore keeps publication explicit' );
+
+    $bench = array();
+    foreach ( array( 1, 100 ) as $total ) {
+        while ( count( $ids ) < $total + 1 ) {
+            $ids[] = Repository::save( 0, 0, 'Synthetic scale fixture', 'publish', array( 'public_heading' => 'Synthetic' ) );
+        }
+        $call( $id );
+        $times = $queries = array();
+        for ( $i = 0; $i < 25; ++$i ) {
+            $before = $GLOBALS['wpdb']->num_queries;
+            $started = hrtime( true );
+            $result = $call( $id );
+            $times[] = ( hrtime( true ) - $started ) / 1000000;
+            $queries[] = $GLOBALS['wpdb']->num_queries - $before;
+        }
+        sort( $times, SORT_NUMERIC );
+        $bench[ $total ] = array( 'published_popups' => $total, 'samples' => count( $times ), 'p50_ms' => round( $times[12], 3 ),
+            'p95_ms' => round( $times[23], 3 ), 'max_db_queries' => max( $queries ), 'response_gzip_bytes' => strlen( gzencode( wp_json_encode( $result ), 9 ) ) );
+    }
+    $check( $bench[1]['max_db_queries'] === $bench[100]['max_db_queries'], 'The resolver query budget stays constant with 100 published popups' );
+    Repository::save( $id, 2, 'PRIVATE-POPUP-NAME', 'publish', $input + array( 'paused' => '1' ) );
+    $check( ! isset( $call( $id )['presentation'] ), 'A paused popup does not expose public presentation' );
+} finally {
+    foreach ( $ids as $remove ) {
+        wp_delete_post( $remove, true );
+    }
+}
+echo wp_json_encode( array( 'checks' => $checks, 'resolver_in_process' => array_values( $bench ) ) );
