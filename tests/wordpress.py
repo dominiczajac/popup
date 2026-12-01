@@ -139,6 +139,8 @@ with sync_playwright() as playwright:
     login(forbidden, read_user, password)
     unauthorized = forbidden.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview'), max_redirects=0)
     check(unauthorized.status == 403, 'A logged-in subscriber cannot preview private content even when given an editor nonce')
+    check(forbidden.request.post(action, form=dict(fields, status='publish'), max_redirects=0).status == 403,
+          'A logged-in subscriber cannot publish using the editor form')
     check(admin.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview', _wpnonce='')).status == 403, 'The preview requires its nonce')
     check(admin.request.post(action, form=dict(fields, _wpnonce='')).status == 403, 'The editor rejects a missing nonce')
     forbidden.close()
@@ -201,11 +203,18 @@ with sync_playwright() as playwright:
     dialog = page.get_by_role('dialog', name='Łódź offer')
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role('heading', name='Łódź offer')).to_be_focused()
+    page.keyboard.press('Tab')
+    expect(dialog.get_by_role('button', name='Close')).to_be_focused()
+    page.keyboard.press('Shift+Tab')
+    check(dialog.evaluate('node => node.contains(document.activeElement) || document.activeElement === document.body'),
+          'Keyboard movement in the native modal does not focus underlying links')
     check(len(resolver_calls) == 1 and 'cookie' not in resolver_calls[0].all_headers() and 'referer' not in resolver_calls[0].all_headers(),
           'One explicit activation resolves the popup without cookies or a referrer')
     check(dialog.locator('img').get_attribute('alt') == 'Synthetic blue swatch'
           and dialog.get_by_role('link', name='Buy now').get_attribute('rel') == 'noopener noreferrer',
           'Accessible media and a new-tab CTA render inside the dialog')
+    expect(dialog.locator('img')).to_have_js_property('complete', True)
+    check(dialog.locator('img').evaluate('image => image.naturalWidth > 0'), 'The selected library image loads correctly')
     for width in (320, 768, 1280):
         page.set_viewport_size({'width': width, 'height': 650})
         page.evaluate("document.documentElement.dir='rtl'")
@@ -253,6 +262,27 @@ with sync_playwright() as playwright:
     check(True, 'The fragment opens once and a restored page does not reopen a dismissed popup')
     deep.close()
 
+    lifecycle = visitor.new_page()
+    lifecycle.goto(destination)
+    lifecycle.get_by_role('link', name='Block offer').click()
+    expect(lifecycle.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+    lifecycle.evaluate("""() => {
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    expect(lifecycle.get_by_role('dialog', name='Checking offer…')).to_be_visible()
+    check(lifecycle.get_by_text('ŁÓDŹ-25', exact=True).count() == 0, 'A hidden tab removes the active presentation')
+    with lifecycle.expect_response(lambda reply: '/resolve' in reply.url or 'resolve' in reply.url and 'rest_route' in reply.url):
+        lifecycle.evaluate("""() => {
+            delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+    expect(lifecycle.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+    lifecycle.evaluate("dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))")
+    expect(lifecycle.locator('dialog[open]')).to_have_count(0)
+    check(True, 'Returning to an open dialog checks the offer again and pagehide closes it')
+    lifecycle.close()
+
     stale = visitor.new_page()
     stale.route(resolve_glob, lambda route: route.fulfill(json=dict(offer, requestToken='c' * 32)))
     stale.goto(destination)
@@ -279,6 +309,34 @@ with sync_playwright() as playwright:
     expect(held.locator('dialog[open]')).to_have_count(0)
     check(True, 'A closed loading dialog cannot reopen on a late response')
     held.close()
+
+    second_popup = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Second fixture','publish',['public_heading'=>'Second fixture offer']);"))
+    switched = visitor.new_page()
+    first_request = []
+
+    def switch_resolution(route):
+        path = parse_qs(urlsplit(route.request.url).query).get('rest_route', [urlsplit(route.request.url).path])[0]
+        if f'/popups/{popup_id}/resolve' in path:
+            first_request.append(route)
+        else:
+            route.continue_()
+
+    switched.route(resolve_glob, switch_resolution)
+    switched.goto(destination)
+    switched.get_by_role('link', name='Block offer').click()
+    expect(switched.get_by_role('dialog', name='Checking offer…')).to_be_visible()
+    switched.evaluate('id => { location.hash = "tickloom-popup-" + id; }', second_popup)
+    expect(switched.get_by_role('dialog', name='Second fixture offer')).to_be_visible()
+    if first_request:
+        request = first_request[0]
+        token = parse_qs(urlsplit(request.request.url).query)['request_token'][0]
+        try:
+            request.fulfill(json=dict(offer, requestToken=token))
+        except Error:
+            pass
+    expect(switched.get_by_role('dialog', name='Second fixture offer')).to_be_visible()
+    check(switched.get_by_text('ŁÓDŹ-25', exact=True).count() == 0, 'Switching popup IDs cannot show the superseded offer')
+    switched.close()
 
     expires = visitor.new_page()
 

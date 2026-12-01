@@ -72,6 +72,11 @@
     color: #172033;
     user-select: text;
 }
+.tickloom-popup-dialog[data-preset="coupon"] .tickloom-popup-coupon {
+    padding: .8rem;
+    border-radius: .5rem;
+    background: #eef2fb;
+}
 .tickloom-popup-copy-status { width: 100%; }
 .tickloom-popup-dialog .tickloom-popup-close,
 .tickloom-popup-dialog .tickloom-popup-action,

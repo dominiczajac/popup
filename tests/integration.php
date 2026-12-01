@@ -47,6 +47,7 @@ $reject( static fn() => Config::from_form( array( 'public_heading' => str_repeat
 $input = array( 'public_heading' => 'Łódź & oferta', 'message_html' => '<p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>',
     'kind' => 'coupon', 'coupon_code' => 'ŁÓDŹ-20', 'preset' => 'coupon' );
 $ids = array();
+add_shortcode( 'tickloom_test', static fn() => 'FIXTURE EXECUTED' );
 $call = static function ( int $id ): array {
     $request = new WP_REST_Request( 'GET', '/tickloom-popups/v1/popups/' . $id . '/resolve' );
     $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) );
@@ -71,7 +72,7 @@ try {
     $published = $call( $id );
     $check( $observed && 'active' === $published['state'], 'A reader during publication sees a draft until the complete document is saved' );
     $check( ! str_contains( wp_json_encode( $published ), 'PRIVATE-POPUP-NAME' ) && $published['presentation']['coupon'] === 'ŁÓDŹ-20', 'Only public fields enter the resolver' );
-    $check( str_contains( $published['presentation']['message'], '[tickloom_test]' ) && ! str_contains( $published['presentation']['message'], 'PRIVATE' ), 'Message remains a narrow HTML fragment without shortcode execution' );
+    $check( str_contains( $published['presentation']['message'], '[tickloom_test]' ) && ! str_contains( $published['presentation']['message'], 'FIXTURE EXECUTED' ), 'Message remains a narrow HTML fragment without shortcode execution' );
     $reject( static fn() => Repository::save( $id, 1, 'Another editor', 'draft', $input ), 'A stale editor cannot overwrite the published record' );
     $ids[] = $duplicate = Repository::manage( $id, 2, 'duplicate' );
     $check( $duplicate !== $id && 'draft' === Repository::get( $duplicate )->post_status && 1 === Repository::config( $duplicate )['config_revision'], 'Duplication produces a new draft' );
@@ -102,6 +103,7 @@ try {
     Repository::save( $id, 2, 'PRIVATE-POPUP-NAME', 'publish', $input + array( 'paused' => '1' ) );
     $check( ! isset( $call( $id )['presentation'] ), 'A paused popup does not expose public presentation' );
 } finally {
+    remove_shortcode( 'tickloom_test' );
     foreach ( $ids as $remove ) {
         wp_delete_post( $remove, true );
     }

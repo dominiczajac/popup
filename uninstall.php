@@ -33,24 +33,25 @@ function tickloom_popups_remove_site_data(): void {
     delete_option( 'tickloom_popups_settings' );
 }
 
-if ( ! is_multisite() ) {
-    tickloom_popups_remove_site_data();
-    return;
-}
-
-for ( $offset = 0; ; $offset += 100 ) {
-    $sites = get_sites( array( 'fields' => 'ids', 'number' => 100, 'offset' => $offset, 'orderby' => 'id', 'order' => 'ASC' ) );
-    foreach ( $sites as $site ) {
-        if ( ! switch_to_blog( (int) $site ) ) {
-            continue;
+( static function (): void {
+    if ( ! is_multisite() ) {
+        tickloom_popups_remove_site_data();
+        return;
+    }
+    for ( $offset = 0; ; $offset += 100 ) {
+        $sites = get_sites( array( 'fields' => 'ids', 'number' => 100, 'offset' => $offset, 'orderby' => 'id', 'order' => 'ASC' ) );
+        foreach ( $sites as $site ) {
+            if ( ! switch_to_blog( (int) $site ) ) {
+                continue;
+            }
+            try {
+                tickloom_popups_remove_site_data();
+            } finally {
+                restore_current_blog();
+            }
         }
-        try {
-            tickloom_popups_remove_site_data();
-        } finally {
-            restore_current_blog();
+        if ( count( $sites ) < 100 ) {
+            break;
         }
     }
-    if ( count( $sites ) < 100 ) {
-        break;
-    }
-}
+} )();

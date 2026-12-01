@@ -122,6 +122,9 @@ def verify(lab, args):
         if check.returncode or check.stderr or check.stdout.strip() not in ('Success: Checks complete. No errors found.', '[]'):
             raise RuntimeError(f'Plugin Check reported a finding or invalid report. Inspect {output.with_suffix(".pcp.txt")}.')
         print('PASS Plugin Check 2.1.0', flush=True)
+        if args.multisite:
+            subprocess.run([sys.executable, '-u', str(ROOT / 'tests/multisite.py'), str(lab)], check=True, timeout=160)
+            shutil.copyfile(lab / 'multisite.json', ROOT / 'dist' / 'multisite.json')
     finally:
         docker('rm', '-f', '-v', web, db, check=False)
         docker('network', 'rm', namespace, check=False)
@@ -132,6 +135,7 @@ def main():
     parser.add_argument('--engine', choices=('chromium', 'firefox', 'webkit'), default='chromium')
     parser.add_argument('--minimum', action='store_true')
     parser.add_argument('--cache', action='store_true')
+    parser.add_argument('--multisite', action='store_true')
     parser.add_argument('--tools', type=Path)
     parser.add_argument('--bars', type=Path)
     parser.add_argument('--countdown', type=Path)

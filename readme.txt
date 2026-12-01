@@ -1,6 +1,7 @@
 === Tickloom Popups ===
 Tags: popup, coupon, offers, marketing
 Requires at least: 6.4
+Tested up to: 7.1
 Requires PHP: 8.1
 Stable tag: 0.1.0
 License: GPL-3.0-only

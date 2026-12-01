@@ -72,13 +72,13 @@
         document.body.append(dialog);
     }
 
-    function state(label, retry = false, focusHeading = false) {
+    function state(label, retry = false) {
         const restoreInside = body.contains(document.activeElement);
         session.signature = '';
         heading.textContent = label;
         body.replaceChildren();
         if (retry) body.append(button(labels.retry, () => refresh(), 'tickloom-popup-action'));
-        if (focusHeading || restoreInside) heading.focus({ preventScroll: true });
+        if (restoreInside) heading.focus({ preventScroll: true });
     }
 
     function validPresentation(offer) {
@@ -218,12 +218,13 @@
         if ([...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')]
             .some(node => node !== dialog && node.getClientRects().length)) return false;
         if (!dialog) setup();
-        if (!dialog.open) {
-            try { dialog.showModal(); } catch { return false; }
-        }
         stop();
         session = { id, trigger, signature: '' };
-        state(labels.loading, false, true);
+        state(labels.loading);
+        if (!dialog.open) {
+            try { dialog.showModal(); } catch { session = null; return false; }
+        }
+        heading.focus({ preventScroll: true });
         if (preview) render(preview, 1);
         else refresh();
         return true;

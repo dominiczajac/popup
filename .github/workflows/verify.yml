@@ -19,7 +19,7 @@ jobs:
         include:
           - browser: chromium
             profile: current
-            options: --cache
+            options: --cache --multisite
           - browser: webkit
             profile: current
             options: ''
