@@ -1,0 +1,142 @@
+<?php
+
+namespace Tickloom\Popups;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+final class Frontend {
+    private const API = SLUG . '/v1';
+    private const PATH = '/popups/';
+
+    public static function register(): void {
+        add_action( 'rest_api_init', array( self::class, 'routes' ) );
+        add_filter( 'rest_post_dispatch', array( self::class, 'headers' ), 10, 3 );
+        add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue' ) );
+        add_action( 'wp_footer', array( self::class, 'bootstrap' ) );
+        add_shortcode( 'tickloom_popup_button', array( self::class, 'button' ) );
+    }
+
+    public static function register_block(): void {
+        wp_register_script( SLUG . '-button', plugins_url( 'assets/block.js', FILE ),
+            array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-i18n' ), VERSION, true );
+        wp_set_script_translations( SLUG . '-button', SLUG, dirname( FILE ) . '/languages' );
+        register_block_type( dirname( FILE ) . '/blocks/popup-button', array( 'render_callback' => array( self::class, 'block' ) ) );
+    }
+
+    public static function block( array $attributes ): string {
+        return self::button( array(
+            'id' => $attributes['popupId'] ?? '',
+            'label' => $attributes['label'] ?? '',
+            'fallback_url' => $attributes['fallbackUrl'] ?? '',
+        ) );
+    }
+
+    public static function button( $attributes ): string {
+        $attributes = shortcode_atts( array( 'id' => '', 'label' => '', 'fallback_url' => '' ), (array) $attributes );
+        $id = Config::id( $attributes['id'] );
+        $url = is_string( $attributes['fallback_url'] ) ? Config::url( $attributes['fallback_url'] ) : '';
+        $label = is_string( $attributes['label'] ) && strlen( $attributes['label'] ) <= 640 ? sanitize_text_field( $attributes['label'] ) : '';
+        if ( ! $id || ! $url || '' === $label ) {
+            return '';
+        }
+        return sprintf( '<a class="tickloom-popup-trigger" href="%s" data-tickloom-popup="%d">%s</a>', esc_url( $url ), $id, esc_html( $label ) );
+    }
+
+    private static function supported(): bool {
+        if ( is_feed() || is_embed() || is_preview() || is_404() || is_trackback() || is_robots() || is_favicon() ) {
+            return false;
+        }
+        $post = is_singular() ? get_queried_object() : null;
+        if ( $post instanceof \WP_Post && ( ! is_post_publicly_viewable( $post ) || '' !== $post->post_password ) ) {
+            return false;
+        }
+        $settings = get_option( SETTINGS, array() );
+        return ( $settings['scope'] ?? 'all' ) !== 'selected'
+            || ( $post instanceof \WP_Post && in_array( $post->ID, (array) ( $settings['ids'] ?? array() ), true ) );
+    }
+
+    public static function enqueue(): void {
+        if ( self::supported() ) {
+            self::assets();
+        }
+    }
+
+    public static function assets(): void {
+        wp_enqueue_style( SLUG, plugins_url( 'assets/popup.css', FILE ), array(), VERSION );
+        wp_enqueue_script( SLUG, plugins_url( 'assets/popup.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+    }
+
+    public static function bootstrap(): void {
+        if ( self::supported() ) {
+            self::markup();
+        }
+    }
+
+    public static function markup( ?array $preview = null ): void {
+        $labels = array(
+            'loading' => __( 'Checking offer…', 'tickloom-popups' ),
+            'unavailable' => __( 'This offer is currently unavailable.', 'tickloom-popups' ),
+            'error' => __( 'The offer could not be checked. Try again or close this window.', 'tickloom-popups' ),
+            'close' => __( 'Close', 'tickloom-popups' ),
+            'retry' => __( 'Try again', 'tickloom-popups' ),
+            'copy' => __( 'Copy code', 'tickloom-popups' ),
+            'copied' => __( 'Code copied.', 'tickloom-popups' ),
+            'manual' => __( 'Select and copy the code manually.', 'tickloom-popups' ),
+        );
+        printf(
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-preview="%s"></div>',
+            esc_attr( wp_json_encode( $labels ) ),
+            null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
+            null === $preview ? '' : esc_attr( wp_json_encode( $preview ) )
+        );
+    }
+
+    public static function routes(): void {
+        register_rest_route( self::API, self::PATH . '(?P<id>[1-9][0-9]{0,18})/resolve', array(
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => array( self::class, 'resolve' ),
+            'permission_callback' => '__return_true',
+            'args' => array(
+                'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
+            ),
+        ) );
+    }
+
+    public static function headers( \WP_REST_Response $response, \WP_REST_Server $server, \WP_REST_Request $request ): \WP_REST_Response {
+        if ( str_starts_with( $request->get_route(), '/' . self::API . self::PATH ) ) {
+            $response->header( 'Cache-Control', 'private, no-store, max-age=0' );
+            $response->header( 'X-Content-Type-Options', 'nosniff' );
+        }
+        return $response;
+    }
+
+    public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
+        $id = Config::id( $request->get_url_params()['id'] ?? null );
+        $token = $request->get_query_params()['request_token'] ?? null;
+        if ( ! $id || ! is_string( $token ) || ! preg_match( '/^[0-9a-f]{32}$/D', $token ) ) {
+            return new \WP_REST_Response( array( 'code' => 'tickloom_popups_bad_request' ), 400 );
+        }
+        $config = Repository::published( $id );
+        $now = time();
+        $data = array(
+            'schemaVersion' => Config::SCHEMA,
+            'state' => 'unavailable',
+            'popupId' => $id,
+            'requestToken' => $token,
+            'serverNow' => $now,
+            'validUntil' => $now + 60,
+        );
+        if ( $config && 'active' === Schedule::state( $config, $now ) ) {
+            $data['state'] = 'active';
+            $end = $config['schedule']['end'];
+            if ( $end ) {
+                $data['validUntil'] = min( $data['validUntil'], $end );
+            }
+            $data['revision'] = $config['config_revision'];
+            $data['presentation'] = Config::presentation( $config );
+        }
+        return new \WP_REST_Response( $data );
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "apiVersion": 3,
+  "name": "tickloom/popup-button",
+  "title": "Popup button",
+  "category": "widgets",
+  "icon": "external",
+  "description": "Open a Tickloom popup from a link with a fallback destination.",
+  "textdomain": "tickloom-popups",
+  "attributes": {
+    "popupId": { "type": "string" },
+    "label": { "type": "string" },
+    "fallbackUrl": { "type": "string" }
+  },
+  "editorScript": "tickloom-popups-button",
+  "supports": { "html": false }
+}

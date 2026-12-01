@@ -1,0 +1,523 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Popups 0.1.0\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#: includes/admin.php:87 includes/config.php:27
+msgid "A field has an invalid value or exceeds its length limit."
+msgstr "Pole zawiera nieprawidłową wartość lub przekracza dozwoloną długość."
+
+#: includes/repository.php:66
+msgid ""
+"A popup is being updated or the database cannot lock edits. Reload and try "
+"again."
+msgstr ""
+"Trwa zapisywanie okna lub baza nie obsługuje blokady edycji. Odśwież stronę "
+"i spróbuj ponownie."
+
+#: includes/admin.php:326
+msgid "Accent color (HEX)"
+msgstr "Kolor akcentu (HEX)"
+
+#: includes/admin.php:232
+msgid "Actions"
+msgstr "Działania"
+
+#: tickloom-popups.php:33
+msgid "Activate Tickloom Popups separately on each site."
+msgstr "Aktywuj Tickloom Popups osobno w każdej witrynie."
+
+#: includes/admin.php:216
+msgid "Active"
+msgstr "Aktywne"
+
+#: includes/admin.php:204
+msgid "Add popup"
+msgstr "Dodaj okno"
+
+#: includes/admin.php:302
+msgid "Administrative name"
+msgstr "Nazwa administracyjna"
+
+#: includes/admin.php:400
+msgid "All public pages"
+msgstr "Wszystkie publiczne strony"
+
+#: includes/admin.php:333
+msgid "Always"
+msgstr "Zawsze"
+
+#: includes/admin.php:207
+msgid "Back to popups"
+msgstr "Wróć do listy okien"
+
+#: includes/admin.php:322
+msgid "Button address"
+msgstr "Adres przycisku"
+
+#: includes/admin.php:321 assets/block.js:9
+msgid "Button label"
+msgstr "Etykieta przycisku"
+
+#: includes/frontend.php:79
+msgid "Checking offer…"
+msgstr "Sprawdzanie oferty…"
+
+#: includes/admin.php:315
+msgid "Choose image"
+msgstr "Wybierz obraz"
+
+#: includes/config.php:35
+msgid "Choose one of the available settings."
+msgstr "Wybierz jedno z dostępnych ustawień."
+
+#: includes/frontend.php:82
+msgid "Close"
+msgstr "Zamknij"
+
+#: includes/frontend.php:85
+msgid "Code copied."
+msgstr "Skopiowano kod."
+
+#: includes/admin.php:325
+msgid "Compact"
+msgstr "Kompaktowy"
+
+#: includes/admin.php:303
+msgid "Content type"
+msgstr "Rodzaj treści"
+
+#: includes/frontend.php:84
+msgid "Copy code"
+msgstr "Kopiuj kod"
+
+#: includes/repository.php:118
+msgid "Copy of %s"
+msgstr "Kopia %s"
+
+#: includes/admin.php:303 includes/admin.php:324
+msgid "Coupon"
+msgstr "Kupon"
+
+#: includes/admin.php:320
+msgid "Coupon code"
+msgstr "Kod kuponu"
+
+#: includes/admin.php:234
+msgid "Create your first popup to see it here."
+msgstr "Utwórz pierwsze okno, aby pojawiło się na liście."
+
+#: includes/admin.php:333
+msgid "Date range"
+msgstr "Zakres dat"
+
+#: includes/admin.php:355
+msgid "Direct link"
+msgstr "Bezpośredni odnośnik"
+
+#: includes/admin.php:215
+msgid "Draft"
+msgstr "Szkic"
+
+#: includes/admin.php:255
+msgid "Duplicate"
+msgstr "Powiel"
+
+#: includes/admin.php:254
+msgid "Edit"
+msgstr "Edytuj"
+
+#: includes/admin.php:295
+msgid "Edit popup"
+msgstr "Edytuj okno"
+
+#: includes/admin.php:349
+msgid "Embed links"
+msgstr "Odnośniki do osadzania"
+
+#: includes/admin.php:336
+msgid "End"
+msgstr "Koniec"
+
+#: includes/admin.php:217
+msgid "Ended"
+msgstr "Zakończone"
+
+#: assets/block.js:17
+msgid ""
+"Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback "
+"address."
+msgstr ""
+"Podaj identyfikator okna, etykietę oraz adres zapasowy HTTP, HTTPS lub "
+"ścieżkę w tej witrynie."
+
+#: includes/admin.php:124
+msgid "Enter a private administrative name."
+msgstr "Podaj prywatną nazwę administracyjną."
+
+#: includes/config.php:106
+msgid "Enter a public heading and a code for coupon popups."
+msgstr "Podaj publiczny nagłówek, a w przypadku kuponu także kod."
+
+#: includes/config.php:121
+msgid "Enter a valid HEX accent color."
+msgstr "Podaj poprawny kolor HEX."
+
+#: includes/schedule.php:18
+msgid "Enter a valid local date and time."
+msgstr "Podaj poprawną datę i godzinę lokalną."
+
+#: includes/config.php:112
+msgid ""
+"Enter both a button label and a valid HTTP or HTTPS address, or leave both "
+"empty."
+msgstr ""
+"Podaj etykietę przycisku i poprawny adres HTTP lub HTTPS albo pozostaw oba "
+"pola puste."
+
+#: includes/admin.php:427
+msgid "Enter valid IDs of public posts or pages."
+msgstr "Podaj poprawne identyfikatory publicznych wpisów lub stron."
+
+#: assets/block.js:10
+msgid "Fallback address"
+msgstr "Adres zapasowy"
+
+#: includes/admin.php:286
+msgid "First occurrence"
+msgstr "Pierwsze wystąpienie"
+
+#: includes/admin.php:337
+msgid "If the end occurs twice"
+msgstr "Gdy godzina końca występuje dwa razy"
+
+#: includes/admin.php:335
+msgid "If the start occurs twice"
+msgstr "Gdy godzina początku występuje dwa razy"
+
+#: includes/admin.php:312
+msgid "Image ID"
+msgstr "Identyfikator obrazu"
+
+#: includes/admin.php:324
+msgid "Image and text"
+msgstr "Obraz i tekst"
+
+#: includes/admin.php:324
+msgid "Layout preset"
+msgstr "Szablon układu"
+
+#: includes/admin.php:399
+msgid "Load on"
+msgstr "Ładuj na"
+
+#: includes/admin.php:306
+msgid "Message"
+msgstr "Treść"
+
+#: includes/admin.php:256
+msgid "Move to trash"
+msgstr "Przenieś do kosza"
+
+#: includes/admin.php:295
+msgid "New popup"
+msgstr "Nowe okno"
+
+#: includes/admin.php:265
+msgid "Next page"
+msgstr "Następna strona"
+
+#: includes/admin.php:303
+msgid "Offer"
+msgstr "Oferta"
+
+#: includes/admin.php:179
+msgid "Open preview"
+msgstr "Otwórz podgląd"
+
+#: includes/admin.php:323
+msgid "Open the button link in a new tab"
+msgstr "Otwórz odnośnik przycisku w nowej karcie"
+
+#: includes/admin.php:188
+msgid ""
+"Opening a popup sends the requested popup ID and a one-time request token to"
+" this website. The request omits cookies. Tickloom Popups does not record "
+"visits, collect submissions or store visitor identifiers. Your hosting "
+"service may keep standard access logs."
+msgstr ""
+"Otwarcie okna wysyła do tej witryny jego identyfikator oraz jednorazowy "
+"token żądania. Żądanie pomija ciasteczka. Tickloom Popups nie rejestruje "
+"wizyt, nie zbiera zgłoszeń ani nie przechowuje identyfikatorów "
+"odwiedzających. Hosting może prowadzić standardowe dzienniki dostępu."
+
+#: includes/admin.php:339
+msgid "Pause this popup"
+msgstr "Wstrzymaj to okno"
+
+#: includes/admin.php:217
+msgid "Paused"
+msgstr "Wstrzymane"
+
+#: assets/block.js:8
+msgid "Popup ID"
+msgstr "Identyfikator okna"
+
+#: includes/admin.php:229
+msgid "Popup name"
+msgstr "Nazwa okna"
+
+#: includes/admin.php:293
+msgid "Popup saved."
+msgstr "Zapisano okno."
+
+#: includes/admin.php:36 includes/admin.php:393
+msgid "Popup settings"
+msgstr "Ustawienia okien"
+
+#: includes/repository.php:18
+msgid "Popups"
+msgstr "Okna"
+
+#: includes/admin.php:345
+msgid "Preview unsaved popup (new tab)"
+msgstr "Podgląd niezapisanego okna (nowa karta)"
+
+#: includes/admin.php:264
+msgid "Previous page"
+msgstr "Poprzednia strona"
+
+#: includes/admin.php:304
+msgid "Public heading"
+msgstr "Publiczny nagłówek"
+
+#: includes/admin.php:401
+msgid "Public post or page IDs, separated by commas"
+msgstr "Identyfikatory publicznych wpisów lub stron, oddzielone przecinkami"
+
+#: includes/admin.php:215
+msgid "Published"
+msgstr "Opublikowane"
+
+#: includes/admin.php:403
+msgid "Remove popup data when this plugin is deleted"
+msgstr "Usuń dane okien podczas usuwania wtyczki"
+
+#: includes/admin.php:252
+msgid "Restore as draft"
+msgstr "Przywróć jako szkic"
+
+#: includes/repository.php:96
+msgid "Restore this popup from the trash before editing it."
+msgstr "Przed edycją przywróć to okno z kosza."
+
+#: includes/admin.php:343
+msgid "Save popup"
+msgstr "Zapisz okno"
+
+#: includes/admin.php:333
+msgid "Schedule"
+msgstr "Harmonogram"
+
+#: includes/admin.php:329
+msgid "Schedule and status"
+msgstr "Harmonogram i status"
+
+#: includes/admin.php:231
+msgid "Schedule state"
+msgstr "Stan harmonogramu"
+
+#: includes/admin.php:216
+msgid "Scheduled"
+msgstr "Zaplanowane"
+
+#: includes/admin.php:286
+msgid "Second occurrence"
+msgstr "Drugie wystąpienie"
+
+#: assets/admin.js:11
+msgid "Select a public image"
+msgstr "Wybierz publiczny obraz"
+
+#: includes/config.php:117
+msgid "Select a public image from the Media Library with valid dimensions."
+msgstr ""
+"Wybierz publiczny obraz z biblioteki mediów o obsługiwanych wymiarach."
+
+#: includes/frontend.php:86
+msgid "Select and copy the code manually."
+msgstr "Zaznacz i skopiuj kod ręcznie."
+
+#: includes/admin.php:400
+msgid "Selected posts and pages"
+msgstr "Wybrane wpisy i strony"
+
+#: includes/admin.php:36
+msgid "Settings"
+msgstr "Ustawienia"
+
+#: includes/admin.php:351
+msgid "Shortcode"
+msgstr "Krótki kod"
+
+#: includes/admin.php:324
+msgid "Simple"
+msgstr "Prosty"
+
+#: includes/admin.php:325
+msgid "Size"
+msgstr "Rozmiar"
+
+#: includes/admin.php:325
+msgid "Standard"
+msgstr "Standardowy"
+
+#: includes/admin.php:334
+msgid "Start"
+msgstr "Początek"
+
+#: includes/schedule.php:56
+msgid "Start must be before end."
+msgstr "Początek musi być wcześniejszy niż koniec."
+
+#: includes/admin.php:230 includes/admin.php:338
+msgid "Status"
+msgstr "Status"
+
+#: includes/admin.php:73
+msgid "Submit the popup form to make changes."
+msgstr "Wyślij formularz okna, aby zapisać zmiany."
+
+#: includes/frontend.php:81
+msgid "The offer could not be checked. Try again or close this window."
+msgstr "Nie udało się sprawdzić oferty. Spróbuj ponownie lub zamknij okno."
+
+#: includes/repository.php:81
+msgid "The popup changed since you opened it. Reload before trying again."
+msgstr ""
+"Od otwarcia edytora zmieniono to okno. Odśwież stronę i spróbuj ponownie."
+
+#: includes/repository.php:156
+msgid "The popup configuration could not be saved."
+msgstr "Nie udało się zapisać konfiguracji okna."
+
+#: includes/repository.php:140
+msgid "The popup could not be created."
+msgstr "Nie udało się utworzyć okna."
+
+#: includes/admin.php:107 includes/admin.php:119 includes/admin.php:161
+#: includes/admin.php:199 includes/repository.php:89
+msgid "The popup reference is invalid."
+msgstr "Nieprawidłowy identyfikator okna."
+
+#: includes/repository.php:163
+msgid "The popup status could not be saved."
+msgstr "Nie udało się zapisać statusu okna."
+
+#: includes/repository.php:127
+msgid "This action is unavailable for the popup."
+msgstr "To działanie jest niedostępne dla tego okna."
+
+#: includes/schedule.php:40
+msgid "This local time does not exist. Choose another time."
+msgstr "Ta godzina nie występuje w podanej strefie. Wybierz inną."
+
+#: includes/frontend.php:80
+msgid "This offer is currently unavailable."
+msgstr "Ta oferta jest obecnie niedostępna."
+
+#: includes/schedule.php:43
+msgid "This time occurs twice. Choose the first or second occurrence."
+msgstr ""
+"Ta godzina występuje dwa razy. Wybierz pierwsze lub drugie wystąpienie."
+
+#: includes/admin.php:34 includes/admin.php:202
+msgid "Tickloom Popups"
+msgstr "Tickloom Popups"
+
+#: includes/admin.php:34
+msgid "Tickloom popups"
+msgstr "Tickloom okna"
+
+#: includes/admin.php:330
+msgid "Time zone %s. Leave a date empty for an open start or end."
+msgstr ""
+"Strefa czasowa %s. Pozostaw puste pole daty, aby pominąć ograniczenie "
+"początku lub końca."
+
+#: includes/admin.php:216
+msgid "Trash"
+msgstr "Kosz"
+
+#: includes/frontend.php:83
+msgid "Try again"
+msgstr "Spróbuj ponownie"
+
+#: includes/admin.php:286
+msgid "Unambiguous time"
+msgstr "Jednoznaczna godzina"
+
+#: includes/admin.php:217
+msgid "Unavailable"
+msgstr "Niedostępne"
+
+#: includes/admin.php:175 includes/admin.php:178
+msgid "Unsaved popup preview"
+msgstr "Podgląd niezapisanego okna"
+
+#: includes/admin.php:317
+msgid ""
+"Use a public Media Library image and set its alternative text in the "
+"library. Clear the ID to remove the image."
+msgstr ""
+"Użyj publicznego obrazu z biblioteki mediów i ustaw w niej tekst "
+"alternatywny. Wyczyść identyfikator, aby usunąć obraz."
+
+#: assets/admin.js:12
+msgid "Use image"
+msgstr "Użyj obrazu"
+
+#: includes/admin.php:350
+msgid ""
+"Use the ID in the Popup button block. Paste the direct link into a Promo "
+"Bars button or place the shortcode next to a countdown. Choose a destination"
+" that loads Popups."
+msgstr ""
+"Użyj identyfikatora w bloku Przycisk okna. Wklej bezpośredni odnośnik do "
+"przycisku Promo Bars lub umieść krótki kod obok licznika. Wybierz stronę, "
+"która ładuje Popups."
+
+#: includes/admin.php:353
+msgid "View offer"
+msgstr "Zobacz ofertę"
+
+#: includes/admin.php:407
+msgid ""
+"When you change where Popups loads, refresh the cached HTML pages affected "
+"by the change."
+msgstr ""
+"Po zmianie zakresu ładowania Popups odśwież pamięć podręczną odpowiednich "
+"stron HTML."
+
+#: includes/admin.php:325
+msgid "Wide"
+msgstr "Szeroki"
+
+#: includes/admin.php:62
+msgid "You are not allowed to manage popups."
+msgstr "Nie masz uprawnień do zarządzania oknami."
+
+#: blocks/popup-button/block.json
+msgctxt "block title"
+msgid "Popup button"
+msgstr "Przycisk okna"
+
+#: blocks/popup-button/block.json
+msgctxt "block description"
+msgid "Open a Tickloom popup from a link with a fallback destination."
+msgstr "Otwórz okno Tickloom za pomocą odnośnika z adresem zapasowym."
