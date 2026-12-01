@@ -176,6 +176,14 @@ with sync_playwright() as playwright:
     current_offer = api(visitor, resolve_url).json()
     check(refused.status == 422 and current_offer['presentation'] == projection and current_offer['revision'] == offer['revision'],
           'A message that exceeds the limit after URL expansion is rejected without changing the saved offer')
+    url_at_limit = '/' + 'x' * (2047 - len(base))
+    normalized = wp('eval', r'echo \Tickloom\Popups\Config::url(' + repr(url_at_limit) + ');')
+    check(len(normalized) == 2048 and normalized == base + url_at_limit, 'A relative CTA URL at the exact normalized limit is accepted')
+    oversized_url = dict(safe_fields, revision=str(offer['revision']), cta_url=url_at_limit + 'x')
+    refused = admin.request.post(action, form=oversized_url, max_redirects=0)
+    current_offer = api(visitor, resolve_url).json()
+    check(refused.status == 422 and current_offer['presentation'] == projection and current_offer['revision'] == offer['revision'],
+          'A CTA URL above the normalized limit is rejected without changing the saved offer')
 
     carrier = record_page('Offer destination', '\n'.join((
         f'<!-- wp:tickloom/popup-button {json.dumps({"popupId": str(popup_id), "label": "Block offer", "fallbackUrl": "/"})} /-->',

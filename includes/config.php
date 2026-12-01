@@ -13,6 +13,7 @@ final class Config {
     public const PRESETS = array( 'simple', 'image', 'coupon' );
     public const SIZES = array( 'compact', 'standard', 'wide' );
     private const MESSAGE_LIMIT = 5000;
+    private const URL_LIMIT = 2048;
 
     public static function id( $value ): int {
         if ( ! is_int( $value ) && ( ! is_string( $value ) || strlen( $value ) > 19 || ! preg_match( '/^[1-9][0-9]*$/D', $value ) ) ) {
@@ -40,15 +41,18 @@ final class Config {
 
     public static function url( string $value ): string {
         $value = trim( $value );
-        if ( '' === $value || strlen( $value ) > 2048 || preg_match( '/[\x00-\x20\x7f\\\\]/', $value ) ) {
+        if ( '' === $value || strlen( $value ) > self::URL_LIMIT || preg_match( '/[\x00-\x20\x7f\\\\]/', $value ) ) {
             return '';
         }
         if ( '/' === $value[0] && ! str_starts_with( $value, '//' ) ) {
             $value = home_url( $value );
         }
         $parts = wp_parse_url( $value );
-        return preg_match( '~^https?://~i', $value ) && is_array( $parts ) && ! empty( $parts['host'] ) && ! isset( $parts['user'] )
-            ? esc_url_raw( $value, array( 'http', 'https' ) ) : '';
+        if ( ! preg_match( '~^https?://~i', $value ) || ! is_array( $parts ) || empty( $parts['host'] ) || isset( $parts['user'] ) ) {
+            return '';
+        }
+        $url = esc_url_raw( $value, array( 'http', 'https' ) );
+        return strlen( $url ) <= self::URL_LIMIT ? $url : '';
     }
 
     public static function message( string $html ): string {
@@ -107,7 +111,7 @@ final class Config {
             throw new InvalidArgumentException( esc_html__( 'Enter a public heading and a code for coupon popups.', 'tickloom-popups' ) );
         }
         $label = sanitize_text_field( self::field( $input, 'cta_label', 120 ) );
-        $raw_url = trim( self::field( $input, 'cta_url', 2048 ) );
+        $raw_url = trim( self::field( $input, 'cta_url', self::URL_LIMIT ) );
         $url = self::url( $raw_url );
         if ( ( '' !== $raw_url && ! $url ) || ( ( '' === $label ) !== ( '' === $url ) ) ) {
             throw new InvalidArgumentException( esc_html__( 'Enter both a button label and a valid HTTP or HTTPS address, or leave both empty.', 'tickloom-popups' ) );
@@ -153,7 +157,7 @@ final class Config {
             return false;
         }
         try {
-            foreach ( array( 'public_heading' => 160, 'message_html' => self::MESSAGE_LIMIT, 'cta_label' => 120, 'cta_url' => 2048, 'coupon_code' => 128, 'accent' => 7 ) as $key => $limit ) {
+            foreach ( array( 'public_heading' => 160, 'message_html' => self::MESSAGE_LIMIT, 'cta_label' => 120, 'cta_url' => self::URL_LIMIT, 'coupon_code' => 128, 'accent' => 7 ) as $key => $limit ) {
                 if ( ! array_key_exists( $key, $value ) ) {
                     return false;
                 }
