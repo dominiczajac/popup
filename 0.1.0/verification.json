@@ -1,0 +1,283 @@
+{
+  "version": "0.1.0",
+  "commit": "a1a9a275bc8072c50ce134e58f676447312977c2",
+  "zip_sha256": "4f2789d38a8a3c0c024c521a1014b1337d06682bd694a6f35ded5ce9d903bd95",
+  "local": {
+    "current-chromium": {
+      "wordpress": "7.1.4",
+      "php": "8.4.27",
+      "browser": {
+        "engine": "chromium",
+        "version": "156.0.8078.79"
+      },
+      "commit": "a1a9a275bc8072c50ce134e58f676447312977c2",
+      "zip_sha256": "4f2789d38a8a3c0c024c521a1014b1337d06682bd694a6f35ded5ce9d903bd95",
+      "checks": [
+        "Exactly the files from the verified ZIP are installed",
+        "Warsaw spring gap is rejected",
+        "Warsaw fall overlap has two explicit occurrences",
+        "Ambiguous dates require a choice",
+        "An inverted range is rejected",
+        "Chosen offset round-trips",
+        "A fractional-zone offset is respected",
+        "The start is inclusive and the end exclusive",
+        "An open end stays active",
+        "IDs stay exact within browser limits",
+        "Unsupported and ambiguous URL schemes are rejected",
+        "A root-relative fragment is normalized without loss",
+        "Character limits are enforced without truncating saved text",
+        "A draft has no public presentation",
+        "A missing record has no public presentation",
+        "An unrelated post has no public presentation",
+        "Invalid publication fails before changes",
+        "Invalid publication retains the draft and revision",
+        "A reader during publication sees a draft until the complete document is saved",
+        "Only public fields enter the resolver",
+        "Message remains a narrow HTML fragment without shortcode execution",
+        "A stale editor cannot overwrite the published record",
+        "Duplication produces a new draft",
+        "Trash never exposes presentation",
+        "Restore keeps publication explicit",
+        "The resolver query budget stays constant with 100 published popups",
+        "A paused popup does not expose public presentation",
+        "The test editor has the plugin capability without unfiltered HTML",
+        "The freshly saved draft is unavailable anonymously",
+        "The resolver requires the exact token format",
+        "A logged-in subscriber cannot preview private content even when given an editor nonce",
+        "A logged-in subscriber cannot publish using the editor form",
+        "The preview requires its nonce",
+        "The editor rejects a missing nonce",
+        "An invalid publish leaves the draft unpublished",
+        "The authorized preview uses the unsaved form without publishing it",
+        "Resolver sends explicit no-store and nosniff headers",
+        "Unicode, allowed HTML, CTA, and media alt round-trip without exposing the private name",
+        "The real editor rejects a stale revision",
+        "Block, shortcode and existing links emit a lightweight loader without public data or idle resolver requests",
+        "Modified clicks keep the browser link behavior",
+        "Keyboard movement in the native modal does not focus underlying links",
+        "One explicit activation resolves the popup without cookies or a referrer",
+        "Accessible media and a new-tab CTA render inside the dialog",
+        "The selected library image loads correctly",
+        "The RTL dialog fits at 320 CSS pixels",
+        "The RTL dialog fits at 768 CSS pixels",
+        "The RTL dialog fits at 1280 CSS pixels",
+        "Clipboard refusal selects the actual coupon for manual copying",
+        "Copy reports success after Clipboard API completion",
+        "Escape closes the modal and restores the trigger focus",
+        "A data attribute trigger works and reopening checks the current state",
+        "A genuine fallback link works without JavaScript",
+        "Missing dialog support keeps real navigation",
+        "The fragment opens once and a restored page does not reopen a dismissed popup",
+        "A hidden tab removes the active presentation",
+        "Returning to an open dialog checks the offer again and pagehide closes it",
+        "A stale response with the wrong token never renders a coupon",
+        "A closed loading dialog cannot reopen on a late response",
+        "Switching popup IDs cannot show the superseded offer",
+        "Expiry removes the offer and action without closing the dialog",
+        "Ten repeat openings reuse a single dialog",
+        "A selected-page loader has zero plugin assets outside scope",
+        "An already cached trigger respects a later real pause",
+        "A real Countdown shortcode and the popup button work side by side",
+        "A real Promo Bars CTA preserves the fragment and opens the destination popup",
+        "With the plugin disabled the page has no popup assets",
+        "Reactivation retains the published popup",
+        "The WordPress debug log has no popup plugin warnings",
+        "The loader appears within the 100 ms fixture budget",
+        "Frontend JS and CSS meet the 10 KiB gzip budget"
+      ],
+      "companions": [
+        {
+          "plugin": "Tickloom Countdown Timers",
+          "version": "12.9.10"
+        },
+        {
+          "plugin": "Tickloom Notification & Promo Bars",
+          "version": "0.4.11"
+        }
+      ],
+      "resolver_in_process": [
+        {
+          "published_popups": 1,
+          "samples": 25,
+          "p50_ms": 0.426,
+          "p95_ms": 0.824,
+          "max_db_queries": 1,
+          "response_gzip_bytes": 332
+        },
+        {
+          "published_popups": 100,
+          "samples": 25,
+          "p50_ms": 0.625,
+          "p95_ms": 1.115,
+          "max_db_queries": 1,
+          "response_gzip_bytes": 332
+        }
+      ],
+      "browser_opening": {
+        "samples": 10,
+        "loading": {
+          "p50_ms": 3.2,
+          "p95_ms": 5.4
+        },
+        "offer": {
+          "p50_ms": 56.6,
+          "p95_ms": 81.8
+        }
+      },
+      "frontend_gzip_bytes": 4710
+    },
+    "minimum-chromium": {
+      "wordpress": "6.4",
+      "php": "8.1.27",
+      "browser": {
+        "engine": "chromium",
+        "version": "156.0.8078.79"
+      },
+      "commit": "a1a9a275bc8072c50ce134e58f676447312977c2",
+      "zip_sha256": "4f2789d38a8a3c0c024c521a1014b1337d06682bd694a6f35ded5ce9d903bd95",
+      "checks": [
+        "Exactly the files from the verified ZIP are installed",
+        "Warsaw spring gap is rejected",
+        "Warsaw fall overlap has two explicit occurrences",
+        "Ambiguous dates require a choice",
+        "An inverted range is rejected",
+        "Chosen offset round-trips",
+        "A fractional-zone offset is respected",
+        "The start is inclusive and the end exclusive",
+        "An open end stays active",
+        "IDs stay exact within browser limits",
+        "Unsupported and ambiguous URL schemes are rejected",
+        "A root-relative fragment is normalized without loss",
+        "Character limits are enforced without truncating saved text",
+        "A draft has no public presentation",
+        "A missing record has no public presentation",
+        "An unrelated post has no public presentation",
+        "Invalid publication fails before changes",
+        "Invalid publication retains the draft and revision",
+        "A reader during publication sees a draft until the complete document is saved",
+        "Only public fields enter the resolver",
+        "Message remains a narrow HTML fragment without shortcode execution",
+        "A stale editor cannot overwrite the published record",
+        "Duplication produces a new draft",
+        "Trash never exposes presentation",
+        "Restore keeps publication explicit",
+        "The resolver query budget stays constant with 100 published popups",
+        "A paused popup does not expose public presentation",
+        "The test editor has the plugin capability without unfiltered HTML",
+        "The freshly saved draft is unavailable anonymously",
+        "The resolver requires the exact token format",
+        "A logged-in subscriber cannot preview private content even when given an editor nonce",
+        "A logged-in subscriber cannot publish using the editor form",
+        "The preview requires its nonce",
+        "The editor rejects a missing nonce",
+        "An invalid publish leaves the draft unpublished",
+        "The authorized preview uses the unsaved form without publishing it",
+        "Resolver sends explicit no-store and nosniff headers",
+        "Unicode, allowed HTML, CTA, and media alt round-trip without exposing the private name",
+        "The real editor rejects a stale revision",
+        "Block, shortcode and existing links emit a lightweight loader without public data or idle resolver requests",
+        "Modified clicks keep the browser link behavior",
+        "Keyboard movement in the native modal does not focus underlying links",
+        "One explicit activation resolves the popup without cookies or a referrer",
+        "Accessible media and a new-tab CTA render inside the dialog",
+        "The selected library image loads correctly",
+        "The RTL dialog fits at 320 CSS pixels",
+        "The RTL dialog fits at 768 CSS pixels",
+        "The RTL dialog fits at 1280 CSS pixels",
+        "Clipboard refusal selects the actual coupon for manual copying",
+        "Copy reports success after Clipboard API completion",
+        "Escape closes the modal and restores the trigger focus",
+        "A data attribute trigger works and reopening checks the current state",
+        "A genuine fallback link works without JavaScript",
+        "Missing dialog support keeps real navigation",
+        "The fragment opens once and a restored page does not reopen a dismissed popup",
+        "A hidden tab removes the active presentation",
+        "Returning to an open dialog checks the offer again and pagehide closes it",
+        "A stale response with the wrong token never renders a coupon",
+        "A closed loading dialog cannot reopen on a late response",
+        "Switching popup IDs cannot show the superseded offer",
+        "Expiry removes the offer and action without closing the dialog",
+        "Ten repeat openings reuse a single dialog",
+        "A selected-page loader has zero plugin assets outside scope",
+        "An already cached trigger respects a later real pause",
+        "With the plugin disabled the page has no popup assets",
+        "Reactivation retains the published popup",
+        "The WordPress debug log has no popup plugin warnings",
+        "The loader appears within the 100 ms fixture budget",
+        "Frontend JS and CSS meet the 10 KiB gzip budget"
+      ],
+      "companions": [],
+      "resolver_in_process": [
+        {
+          "published_popups": 1,
+          "samples": 25,
+          "p50_ms": 0.569,
+          "p95_ms": 0.9,
+          "max_db_queries": 1,
+          "response_gzip_bytes": 332
+        },
+        {
+          "published_popups": 100,
+          "samples": 25,
+          "p50_ms": 1.819,
+          "p95_ms": 8.531,
+          "max_db_queries": 1,
+          "response_gzip_bytes": 331
+        }
+      ],
+      "browser_opening": {
+        "samples": 10,
+        "loading": {
+          "p50_ms": 2.2,
+          "p95_ms": 7.6
+        },
+        "offer": {
+          "p50_ms": 36.2,
+          "p95_ms": 67.9
+        }
+      },
+      "frontend_gzip_bytes": 4710
+    },
+    "cache": {
+      "commit": "a1a9a275bc8072c50ce134e58f676447312977c2",
+      "zip_sha256": "4f2789d38a8a3c0c024c521a1014b1337d06682bd694a6f35ded5ce9d903bd95",
+      "cache": "WP Super Cache 3.1.3",
+      "checks": [
+        "A verified HTML HIT does not expose a draft",
+        "Publication works with the same cached HTML and identical resolver URL",
+        "A fresh projection is sent after editing the popup",
+        "Pausing removes the offer from a repeat request to the identical URL",
+        "A shortened, elapsed schedule remains unavailable behind the real HTML cache"
+      ],
+      "cached_html_sha256": "641099da1e6e4b64814bf8dee6dbc589f6a933b5f2e159b546406e9b43e42ff9"
+    },
+    "multisite": {
+      "commit": "a1a9a275bc8072c50ce134e58f676447312977c2",
+      "zip_sha256": "4f2789d38a8a3c0c024c521a1014b1337d06682bd694a6f35ded5ce9d903bd95",
+      "checks": [
+        "Network activation rejected",
+        "Identical ID isolated across sites",
+        "Mixed clean uninstall preserves non-opted-in and unrelated data"
+      ]
+    }
+  },
+  "plugin_check": "PASS",
+  "hosted_ci": "https://github.com/dominiczajac/popup/actions/runs/46620536768",
+  "previous_runs": [
+    {
+      "status": "FAIL",
+      "detail": "Initial browser fixture read the form named property as a URL; tests now read the action attribute."
+    },
+    {
+      "status": "FAIL",
+      "ci": "https://github.com/dominiczajac/popup/actions/runs/46619854998",
+      "detail": "Plugin Check required the tested-version header and scoped uninstall variables; both were fixed."
+    }
+  ],
+  "not_tested": [
+    "Manual screen reader",
+    "Physical phone",
+    "Commercial optimizers or CDN settings",
+    "Upgrade from an already published version"
+  ]
+}
