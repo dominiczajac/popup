@@ -1,5 +1,5 @@
 # Tickloom Popups installers
 
-[Latest tested installer – 0.1.2](0.1.2/)
+[Latest tested installer – 0.2.0](0.2.0/)
 
 [Draft pull request and source](https://github.com/dominiczajac/popup/pull/1)
