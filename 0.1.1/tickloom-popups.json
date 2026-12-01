@@ -1,0 +1,30 @@
+{
+  "slug": "tickloom-popups",
+  "version": "0.1.1",
+  "commit": "41b949ce62135264157623e997a0bc33624bfd37",
+  "dirty_source": false,
+  "python": "3.12.14",
+  "zlib": "1.3.2",
+  "zip_sha256": "01f083ae8f9baffcba7fcff8bb3ba36338a87afc5fc8e8818ff0155b54449633",
+  "files": {
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "assets/admin.js": "6fd33b044d422dc660de75a8272ec955cfd8b2fa5396fb4ebeb0aa488e407d0c",
+    "assets/block.js": "7970b0ceabe61731e3538f6254bf897d91522ceb790a4dc5c6e24c4e0982b365",
+    "assets/popup.css": "1adeb538ea91d9e4cd43d27272283c265566dd9793712edc593795c08ffd7f4e",
+    "assets/popup.js": "94117db86ddae3f5818cb03ad36a3d04c3051d1c4f1bb680ebd873b80ee4b274",
+    "blocks/popup-button/block.json": "2aad92e515ead7f0f2fde2d23898c9a7dcf5d16d29d7b0401d0f51418f3ad707",
+    "includes/admin.php": "95cf6b93ee191bad13d72467b9e0df4ab562b1af8cb3b901e50f39002af93b2f",
+    "includes/config.php": "c13ed9203f934b09e3d0b11e605760208e964a50e427013c672c5d6c5c2ed453",
+    "includes/frontend.php": "fb3e64fed592b9c4e23730bb629d3a1f8c634c8b2d832cc51add97662fddd54f",
+    "includes/repository.php": "16a8df9e25309bb2b5933c7a945b7e2b76a173488da21599227d94f4277e58eb",
+    "includes/schedule.php": "9fced004792a95bbd08d7843f8cb88ebf3be7bf7d11f037a8a9cd5963080d4ea",
+    "languages/tickloom-popups-pl_PL-tickloom-popups-admin.json": "726925d6c3349a87d7ac4f6dc3c286ff54408d43dd8d1e639ff0ea5bfa32e78d",
+    "languages/tickloom-popups-pl_PL-tickloom-popups-button.json": "b6d6a975687a1591a23a46b461de799cf59743491016b71f71f324204108f0a3",
+    "languages/tickloom-popups-pl_PL.mo": "6fab1834a2f6c79607ea4708c382f7ef698b9dd7fdd578ec26d4276d81279630",
+    "languages/tickloom-popups-pl_PL.po": "5236b2714d02de3f8991076dcbc4267a980c90781ee6e550c7856cf2ab2115d4",
+    "readme.txt": "e9b5adbb144738a2b27a05128f1ea5d2e10913caefb2e6bb0043249e6f32f48a",
+    "tickloom-popups.php": "c9019e619b62719d7cf209aaaf029907824e0ae106c361c4a0fa3b464b2d52ae",
+    "uninstall.php": "ad1e8ec0ec813bc9d09fe1c61c5b216d5e41bde076616aea8bb020e900049615"
+  },
+  "frontend_gzip_bytes": 4774
+}
