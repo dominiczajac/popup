@@ -6,6 +6,7 @@
     const preview = root.dataset.preview ? JSON.parse(root.dataset.preview) : null;
     const idPattern = /^[1-9][0-9]{0,15}$/;
     const validId = id => idPattern.test(id) && Number.isSafeInteger(Number(id));
+    const fragmentId = hash => /^#tickloom-popup-([1-9][0-9]{0,15})$/.exec(hash)?.[1];
     const text = (value, size) => typeof value === 'string' && value.length <= size;
     const http = value => text(value, 2048) && /^https?:\/\//i.test(value);
     let dialog, heading, body, closeButton;
@@ -243,16 +244,17 @@
     if (!root.dataset.resolver || !window.crypto?.getRandomValues || !window.AbortController || !window.fetch) return;
     document.addEventListener('click', event => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const link = event.target.closest?.('a[href][data-tickloom-popup]');
+        const link = event.target.closest?.('a[href]');
         if (!link || link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return;
-        const id = link.dataset.tickloomPopup;
+        // A second click on the current fragment does not emit hashchange.
+        const id = link.dataset.tickloomPopup ?? (link.href === location.href ? fragmentId(location.hash) : null);
         if (validId(id) && open(Number(id), link)) event.preventDefault();
     });
     function fragment() {
         const hash = location.hash;
         if (hash === lastHash) return;
         lastHash = hash;
-        const id = /^#tickloom-popup-([1-9][0-9]{0,15})$/.exec(hash)?.[1];
+        const id = fragmentId(hash);
         if (id && validId(id)) open(Number(id), document.activeElement);
     }
     document.addEventListener('visibilitychange', () => {

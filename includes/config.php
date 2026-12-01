@@ -12,6 +12,7 @@ final class Config {
     public const SCHEMA = 1;
     public const PRESETS = array( 'simple', 'image', 'coupon' );
     public const SIZES = array( 'compact', 'standard', 'wide' );
+    private const MESSAGE_LIMIT = 5000;
 
     public static function id( $value ): int {
         if ( ! is_int( $value ) && ( ! is_string( $value ) || strlen( $value ) > 19 || ! preg_match( '/^[1-9][0-9]*$/D', $value ) ) ) {
@@ -120,13 +121,15 @@ final class Config {
         if ( '' !== $accent && ! sanitize_hex_color( $accent ) ) {
             throw new InvalidArgumentException( esc_html__( 'Enter a valid HEX accent color.', 'tickloom-popups' ) );
         }
+        $message = self::message( self::field( $input, 'message_html', self::MESSAGE_LIMIT ) );
+        self::field( array( 'message_html' => $message ), 'message_html', self::MESSAGE_LIMIT );
         return array(
             'schema_version' => self::SCHEMA,
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
             'paused' => '1' === self::choice( $input, 'paused', array( '', '1' ), '' ),
             'kind' => $kind,
             'public_heading' => $heading,
-            'message_html' => self::message( self::field( $input, 'message_html', 5000 ) ),
+            'message_html' => $message,
             'media_id' => $media,
             'cta_label' => $label,
             'cta_url' => $url,
@@ -150,7 +153,7 @@ final class Config {
             return false;
         }
         try {
-            foreach ( array( 'public_heading' => 160, 'message_html' => 5000, 'cta_label' => 120, 'cta_url' => 2048, 'coupon_code' => 128, 'accent' => 7 ) as $key => $limit ) {
+            foreach ( array( 'public_heading' => 160, 'message_html' => self::MESSAGE_LIMIT, 'cta_label' => 120, 'cta_url' => 2048, 'coupon_code' => 128, 'accent' => 7 ) as $key => $limit ) {
                 if ( ! array_key_exists( $key, $value ) ) {
                     return false;
                 }

@@ -169,11 +169,19 @@ with sync_playwright() as playwright:
           and '<strong>oferta</strong>' in projection['message'] and 'PRIVATE' not in public_response.text()
           and projection['image']['alt'] == 'Synthetic blue swatch', 'Unicode, allowed HTML, CTA, and media alt round-trip without exposing the private name')
     check(admin.request.post(action, form=safe_fields, max_redirects=0).status == 422, 'The real editor rejects a stale revision')
+    message = '<p><a href="/terms/">Terms</a>' + 'x' * 4966 + '</p>'
+    assert len(message) <= 5000
+    oversized = dict(safe_fields, revision=str(offer['revision']), message_html=message)
+    refused = admin.request.post(action, form=oversized, max_redirects=0)
+    current_offer = api(visitor, resolve_url).json()
+    check(refused.status == 422 and current_offer['presentation'] == projection and current_offer['revision'] == offer['revision'],
+          'A message that exceeds the limit after URL expansion is rejected without changing the saved offer')
 
     carrier = record_page('Offer destination', '\n'.join((
         f'<!-- wp:tickloom/popup-button {json.dumps({"popupId": str(popup_id), "label": "Block offer", "fallbackUrl": "/"})} /-->',
         f'[tickloom_popup_button id="{popup_id}" label="Shortcode offer" fallback_url="/"]',
         f'<!-- wp:html --><p><a href="/" data-tickloom-popup="{popup_id}">Existing offer link</a></p><!-- /wp:html -->',
+        f'<!-- wp:html --><p><a href="#tickloom-popup-{popup_id}">Fragment offer link</a></p><!-- /wp:html -->',
     )))
     destination = post_url(carrier)
     outside = post_url(record_page('Outside loader scope', 'Public fallback page'))
@@ -237,6 +245,14 @@ with sync_playwright() as playwright:
     dialog.get_by_role('button', name='Close').click()
     expect(dialog).to_have_count(0)
     check(len(resolver_calls) == 2, 'A data attribute trigger works and reopening checks the current state')
+    fragment_link = page.get_by_role('link', name='Fragment offer link')
+    for _ in range(2):
+        fragment_link.click()
+        expect(dialog).to_be_visible()
+        dialog.get_by_role('button', name='Close').click()
+        expect(dialog).to_have_count(0)
+    expect(fragment_link).to_be_focused()
+    check(len(resolver_calls) == 4, 'Clicking an unchanged fragment reopens the popup and restores the link focus')
 
     fallback = browser.new_context(java_script_enabled=False).new_page()
     fallback.goto(destination)
@@ -428,6 +444,10 @@ with sync_playwright() as playwright:
         expect(page.get_by_role('dialog', name='Łódź offer')).to_be_visible()
         companions.append({'plugin': 'Tickloom Notification & Promo Bars', 'version': wp('plugin','get','tickloom-notification-promo-bars','--field=version')})
         check(True, 'A real Promo Bars CTA preserves the fragment and opens the destination popup')
+        page.keyboard.press('Escape')
+        page.get_by_role('link', name='Offer from promo bar').click()
+        expect(page.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+        check(True, 'The real Promo Bars CTA reopens the popup on its destination page')
         wp('plugin', 'deactivate', 'tickloom-notification-promo-bars')
         page.keyboard.press('Escape')
 
