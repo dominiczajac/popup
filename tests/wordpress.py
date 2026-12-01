@@ -420,7 +420,7 @@ with sync_playwright() as playwright:
     targeted = visitor.new_page()
     for location, width in ((destination, 767), (outside, 1024)):
         targeted.set_viewport_size({'width': width, 'height': 750})
-        with targeted.expect_response(lambda reply: '/resolve' in reply.url) as reply:
+        with targeted.expect_response(resolve_glob) as reply:
             targeted.goto(location + target_hash)
         assert reply.value.json().get('dismiss') is True
         expect(targeted.locator('.tickloom-popup-progress')).to_be_hidden()
@@ -503,7 +503,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_role('dialog', name='Targeted offer')).to_be_visible()
         expect(page.locator('dialog[open]')).to_have_count(0, timeout=13000)
         page.goto(destination)
-        with page.expect_response(lambda reply: '/resolve' in reply.url) as reply:
+        with page.expect_response(resolve_glob) as reply:
             page.goto(destination + target_hash)
         assert reply.value.json().get('dismiss') is True
         expect(page.locator('dialog[open]')).to_have_count(0)

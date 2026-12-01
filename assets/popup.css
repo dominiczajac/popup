@@ -109,6 +109,9 @@ a.tickloom-popup-trigger {
 }
 .tickloom-popup-dialog .tickloom-popup-close {
     flex: 0 0 auto;
+    max-inline-size: 48%;
+    white-space: normal;
+    overflow-wrap: anywhere;
     background: #f0f3f9;
     color: #172033;
 }
