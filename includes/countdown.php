@@ -39,11 +39,11 @@ final class Countdown {
         return '' === $id ? 0 : self::timestamp( $id, self::timers()[ $id ] ?? null );
     }
 
-    public static function choices(): array {
+    public static function choices( string $selected ): array {
         $choices = array();
         foreach ( self::timers() as $id => $timer ) {
             $id = (string) $id;
-            if ( ! empty( $timer['archived'] ) || ! self::timestamp( $id, $timer ) ) {
+            if ( ( ! empty( $timer['archived'] ) && $id !== $selected ) || ! self::timestamp( $id, $timer ) ) {
                 continue;
             }
             $name = $timer['campaign_name'] ?? '';

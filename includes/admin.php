@@ -344,7 +344,7 @@ final class Admin {
                 </td></tr>
                 <?php
                 $timer_id = $value( 'countdown_id' );
-                $timers = array( '' => __( 'No linked timer', 'tickloom-popups' ) ) + Countdown::choices();
+                $timers = array( '' => __( 'No linked timer', 'tickloom-popups' ) ) + Countdown::choices( $timer_id );
                 if ( '' !== $timer_id && ! isset( $timers[ $timer_id ] ) ) {
                     $timers[ $timer_id ] = sprintf( /* translators: %s: saved timer ID. */ __( 'Unavailable timer (%s)', 'tickloom-popups' ), $timer_id );
                 }

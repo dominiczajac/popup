@@ -119,7 +119,7 @@
         if (!Number.isFinite(next)) return true;
         const remaining = next - performance.now();
         if (remaining <= 0) {
-            close();
+            close(dialog.open);
             return false;
         }
         closingTimer = setTimeout(checkClosing, Math.min(remaining, 2147483647));
@@ -284,7 +284,8 @@
             const now = performance.now();
             if (data.countdownEndsAt !== undefined && (!Number.isSafeInteger(data.countdownEndsAt)
                 || !Number.isSafeInteger(data.serverNowMs) || data.serverNowMs < 1)) throw new Error('Invalid countdown deadline');
-            active.countdownAt = data.countdownEndsAt === undefined ? Infinity : now + data.countdownEndsAt - data.serverNowMs;
+            // Count time spent in transit so a delayed result cannot revive an expired offer.
+            active.countdownAt = data.countdownEndsAt === undefined ? Infinity : start + data.countdownEndsAt - data.serverNowMs;
             active.shownAt ??= now;
             active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
             if (!checkClosing()) return;

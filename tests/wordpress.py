@@ -379,6 +379,23 @@ with sync_playwright() as playwright:
           'Expiry removes the offer and action without closing the dialog')
     expires.close()
 
+    delayed = visitor.new_page()
+
+    def delayed_countdown(route):
+        token = parse_qs(urlsplit(route.request.url).query)['request_token'][0]
+        time.sleep(1.2)
+        route.fulfill(json=dict(offer, requestToken=token, serverNow=200000, validUntil=200060,
+                                serverNowMs=200000000, countdownEndsAt=200001000))
+
+    delayed.route(resolve_glob, delayed_countdown)
+    delayed.goto(destination)
+    with delayed.expect_response(resolve_glob):
+        delayed.get_by_role('link', name='Block offer').click()
+    expect(delayed.locator('.tickloom-popup-progress')).to_be_hidden()
+    expect(delayed.locator('dialog[open]')).to_have_count(0)
+    check(True, 'A response delivered after the linked deadline cannot reopen an expired offer')
+    delayed.close()
+
     page.bring_to_front()
     for _ in range(10):
         measurement = page.evaluate('''() => {
