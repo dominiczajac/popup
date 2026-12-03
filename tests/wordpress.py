@@ -724,10 +724,10 @@ with sync_playwright() as playwright:
     expect(stale_automatic.locator('.tickloom-popup-progress')).to_be_hidden()
     stale_automatic.close()
 
-    second_exit = int(wp('eval', r"echo TickloomPopupsRepository::save(0,0,'Second exit fixture','publish',"
+    second_exit = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Second exit fixture','publish',"
                          r"['exit_intent'=>'1','message_html'=>'<h2>Next exit candidate</h2>',"
                          "'targeting_controls'=>'1','include_rules'=>'" + str(automatic_page_id) + "']);"))
-    wp('eval', r"TickloomPopupsRepository::save(" + str(automatic_id)
+    wp('eval', r"\Tickloom\Popups\Repository::save(" + str(automatic_id)
        + r",2,'Automatic popup fixture','publish',['exit_intent'=>'1','open_after'=>'0','message_html'=>'<h2>First exit candidate</h2>']);")
     exit_fallback = visitor.new_page()
 
