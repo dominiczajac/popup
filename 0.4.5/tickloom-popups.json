@@ -1,0 +1,32 @@
+{
+  "slug": "tickloom-popups",
+  "version": "0.4.5",
+  "commit": "0fb9348017662c848142ed2994b7d180a33ea01e",
+  "dirty_source": false,
+  "python": "3.12.14",
+  "zlib": "1.3.2",
+  "zip_sha256": "5841cdd7d632b5d2a6e93ed4771598eaaea298edd9db2ab01b8d47630d4bbfb3",
+  "files": {
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "assets/admin.css": "3831fed3b1cf1a17633733c284545881472f4eaf911769580b04bcbffb5dd839",
+    "assets/admin.js": "3e34d0b30ba626e2b8121acbd1817151a99d68f891e3888935b257bb1fd0a848",
+    "assets/block.js": "7970b0ceabe61731e3538f6254bf897d91522ceb790a4dc5c6e24c4e0982b365",
+    "assets/popup.css": "7977305175b41d6cf9368ea14abf4ba2592225aa376c26e8b46861294215a163",
+    "assets/popup.js": "e9fa3598dc7b1ca4e578cb3c15c433e3e57ccd71a511d4adafe57ddbfc30c545",
+    "blocks/popup-button/block.json": "2aad92e515ead7f0f2fde2d23898c9a7dcf5d16d29d7b0401d0f51418f3ad707",
+    "includes/admin.php": "08064c7521de5fe7506b3387f7238f9f073f1a6a86705a937829646a1bcabe3a",
+    "includes/config.php": "70a92bdc7bfdad23e21c24c21add09e5355fb60e262e1a4d5100b7f5d08a08c9",
+    "includes/countdown.php": "4501053554ec580f531b0660211441326aee3710b69fcd1d4c5f025ee8883732",
+    "includes/frontend.php": "591f9d945b1fd47faecda2f424f2c1ef9bd5001479f6c4db1f6dc2f428e207de",
+    "includes/repository.php": "158a929bdd07619a8e07ad1b4354a1e67247559d91314e98554e45de472fb877",
+    "includes/schedule.php": "9fced004792a95bbd08d7843f8cb88ebf3be7bf7d11f037a8a9cd5963080d4ea",
+    "includes/targeting.php": "1ccdc2650897aaa1701d2768c542803502a44a20ee7b46acea76f1d8c1677cb3",
+    "languages/tickloom-popups-pl_PL-tickloom-popups-button.json": "b6d6a975687a1591a23a46b461de799cf59743491016b71f71f324204108f0a3",
+    "languages/tickloom-popups-pl_PL.mo": "7f36f10fb321313d17b4545f520eda1d9f1f549f17999a28ea972a176572fbfe",
+    "languages/tickloom-popups-pl_PL.po": "688a5c81ea976bd977a2460b81ed7525c6ef9f0718e0b09da21be26f2b1d5ea6",
+    "readme.txt": "d8513b3658c1305f593e6988e493f58b27d2ab7c7b3a4a388504ef05c171de7c",
+    "tickloom-popups.php": "490c6b2faa2963d3ae578b6be0f479a4be9e82c3ca83999de50ede61035e0c45",
+    "uninstall.php": "ad1e8ec0ec813bc9d09fe1c61c5b216d5e41bde076616aea8bb020e900049615"
+  },
+  "frontend_gzip_bytes": 7741
+}

@@ -1,6 +1,8 @@
 # Tickloom Popups installers
 
-[Latest tested installer – 0.4.4](0.4.4/)
+[Latest tested installer – 0.4.5](0.4.5/)
+
+[Previous installer – 0.4.4](0.4.4/)
 
 [Previous installer – 0.4.3](0.4.3/)
 
