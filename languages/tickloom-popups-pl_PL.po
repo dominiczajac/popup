@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-3.0-only.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Popups 0.4.3\n"
+"Project-Id-Version: Tickloom Popups 0.4.4\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -126,7 +126,7 @@ msgstr "Etykieta przycisku"
 msgid "Choose %s"
 msgstr "Wybierz kolor (%s)"
 
-#: includes/countdown.php:118
+#: includes/countdown.php:127
 msgid "Choose an available Tickloom timer."
 msgstr "Wybierz dostępny licznik Tickloom."
 
@@ -180,7 +180,7 @@ msgstr "Kopia %s"
 msgid "Corner radius (px)"
 msgstr "Zaokrąglenie narożników (px)"
 
-#: includes/countdown.php:109
+#: includes/countdown.php:118
 msgid "Countdown timer"
 msgstr "Licznik odliczania"
 

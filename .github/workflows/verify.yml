@@ -44,7 +44,11 @@ jobs:
           "$RUNNER_TEMP/popups-venv/bin/python" -m playwright install --with-deps "${{ matrix.browser }}"
       - name: Verify the exact installer
         run: |
-          "$RUNNER_TEMP/popups-venv/bin/python" scripts/verify.py --engine "${{ matrix.browser }}" ${{ matrix.options }}
+          countdown="$RUNNER_TEMP/tickloom-countdown-timers-12.9.10.zip"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            --output "$countdown" https://downloads.wordpress.org/plugin/tickloom-countdown-timers.12.9.10.zip
+          printf '%s  %s\n' 488762a5e581db6e606d5813b32428a928f63473cf2d9d7a4fd9f77ca0e36013 "$countdown" | sha256sum --check
+          "$RUNNER_TEMP/popups-venv/bin/python" scripts/verify.py --engine "${{ matrix.browser }}" ${{ matrix.options }} --countdown "$countdown"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

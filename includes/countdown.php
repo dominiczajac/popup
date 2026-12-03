@@ -103,11 +103,20 @@ final class Countdown {
         if ( $width < 1 || $height < 1 ) {
             return '';
         }
+        $frame = '\\Email_Countdown_Timer_Frame';
+        // The companion's transparent frame supports instant digit updates in reduced-motion mode.
+        $transparent = is_callable( array( $frame, 'transparent_url' ) );
+        $url = $transparent ? $frame::transparent_url( $id ) : $frame::url( $id );
+        $style = "aspect-ratio:$width/$height";
+        $background = $transparent ? sanitize_hex_color( $config['bg'] ?? '' ) : '';
+        if ( $background ) {
+            $style .= ';background-color:' . $background;
+        }
         return sprintf(
-            '<iframe class="tickloom-popup-timer" src="%s" title="%s" width="%d" height="%d" style="aspect-ratio:%d/%d" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1"></iframe>',
-            esc_url( wp_make_link_relative( \Email_Countdown_Timer_Frame::url( $id ) ) ),
+            '<iframe class="tickloom-popup-timer" src="%s" title="%s" width="%d" height="%d" style="%s" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1"></iframe>',
+            esc_url( wp_make_link_relative( $url ) ),
             esc_attr__( 'Countdown timer', 'tickloom-popups' ),
-            $width, $height, $width, $height
+            $width, $height, esc_attr( $style )
         );
     }
 

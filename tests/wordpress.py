@@ -603,7 +603,7 @@ with sync_playwright() as playwright:
     clock_archive = lab / 'tickloom-countdown-timers.zip'
     if clock_archive.is_file():
         wp('plugin', 'install', '/opt/popups-lab/tickloom-countdown-timers.zip', '--activate')
-        wp('eval', '''$c=Email_Countdown_Timer_Config::normalize(['deadline'=>'2035-12-31T23:59:59','tz'=>'UTC','alt'=>'Adjacent fixture countdown']);
+        wp('eval', '''$c=Email_Countdown_Timer_Config::normalize(['deadline'=>'2035-12-31T23:59:59','tz'=>'UTC','alt'=>'Adjacent fixture countdown','bg'=>'#f6dce1']);
                       update_option('easy_countdown_timers',['popups-fixture-clock'=>$c],false);''')
         clock = record_page('Adjacent countdown', '[tickloom_timer id="popups-fixture-clock"]\n\n' +
                             f'[tickloom_popup_button id="{popup_id}" label="Offer by timer" fallback_url="/"]')
@@ -632,6 +632,18 @@ with sync_playwright() as playwright:
         check(live_timer.evaluate('canvas => canvas.toDataURL()') != before,
               'A Tickloom shortcode inside the actual popup renders a ticking countdown')
         inline.close()
+
+        reduced_browser = browser.new_context(viewport={'width': 320, 'height': 700}, reduced_motion='reduce')
+        reduced_popup = reduced_browser.new_page()
+        reduced_popup.goto(destination + f'#tickloom-popup-{inline_id}')
+        reduced_timer = reduced_popup.frame_locator('dialog[open] iframe.tickloom-popup-timer').locator('#ect-frame-canvas')
+        expect(reduced_timer).to_be_visible()
+        first_reading = reduced_timer.get_attribute('data-remaining')
+        expect(reduced_timer).not_to_have_attribute('data-remaining', first_reading, timeout=4500)
+        next_reading = reduced_timer.get_attribute('data-remaining')
+        check(int(next_reading) < int(first_reading), 'An embedded countdown keeps ticking with reduced motion enabled')
+        expect(reduced_popup.locator('dialog[open] iframe.tickloom-popup-timer')).to_have_css('background-color', 'rgb(246, 220, 225)')
+        reduced_browser.close()
 
         admin.goto(embedded_save.headers['location'])
         admin.locator('#tickloom_popup_message-html').click()
