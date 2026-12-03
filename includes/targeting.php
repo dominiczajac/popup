@@ -105,7 +105,7 @@ final class Targeting {
             return false;
         }
         $legacy = $settings['legacy_page_ids'] ?? null;
-        if ( null !== $legacy && ( ! is_array( $legacy ) || ! array_is_list( $legacy )
+        if ( null !== $legacy && ( ! is_array( $legacy ) || array_values( $legacy ) !== $legacy
             || array_filter( $legacy, static fn( $id ) => ! is_int( $id ) || $id < 1 ) ) ) {
             return false;
         }
