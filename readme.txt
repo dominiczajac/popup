@@ -27,6 +27,10 @@ Choose where each popup can open by device and by page or post. Customize or hid
 
 == Frequently Asked Questions ==
 
+= Can I show a countdown inside a popup? =
+
+Paste the Website Shortcode from Tickloom Countdown Timers into the popup’s content. The Tickloom and legacy countdown shortcodes render a live timer in the popup and its preview. Other shortcode tags appear as text.
+
 = How do I open an offer from Promo Bars or alongside a countdown? =
 
 Paste a public page address ending in #tickloom-popup-123 into the Promo Bars button URL, replacing 123 with the popup ID. Place the Popup button block or shortcode next to a Countdown Timers block. To use the timer's deadline as an upper limit, select it under Appearance in the popup editor.
@@ -61,6 +65,7 @@ The browser sends the requested popup ID, an ephemeral request token, the page c
 
 = 0.4.1 =
 * Use the pause checkbox to control visibility when saving. Previously saved drafts start paused in the editor.
+* Add the image picker to the content editor toolbar and display Tickloom timer shortcodes inside popups.
 
 = 0.4.0 =
 * Open popups after a configurable delay or when the mouse leaves at the top of the viewport.

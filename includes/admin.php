@@ -133,14 +133,15 @@ final class Admin {
                 throw new InvalidArgumentException( esc_html__( 'The popup reference is invalid.', 'tickloom-popups' ) );
             }
             $revision = self::identity( self::$submitted, 'revision' );
-            $name = sanitize_text_field( Config::field( self::$submitted, 'name', 160 ) );
-            if ( '' === $name ) {
-                throw new InvalidArgumentException( esc_html__( 'Enter a popup name.', 'tickloom-popups' ) );
-            }
             // An editor opened before the update may still submit the old status field.
             $legacy_status = Config::choice( self::$submitted, 'status', array( '', 'draft', 'publish' ), '' );
             if ( 'draft' === $legacy_status || ( '' === $legacy_status && ! isset( self::$submitted['paused'] ) ) ) {
                 self::$submitted['paused'] = '1';
+            }
+            self::$submitted['paused'] ??= '';
+            $name = sanitize_text_field( Config::field( self::$submitted, 'name', 160 ) );
+            if ( '' === $name ) {
+                throw new InvalidArgumentException( esc_html__( 'Enter a popup name.', 'tickloom-popups' ) );
             }
             $id = Repository::save( $id, $revision, $name, 'publish', self::$submitted );
         } catch ( InvalidArgumentException | RuntimeException $error ) {
@@ -184,7 +185,7 @@ final class Admin {
         }
         nocache_headers();
         header( 'X-Robots-Tag: noindex' );
-        header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-ancestors 'self'; base-uri 'none'" );
+        header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'" );
         Frontend::assets();
         ?>
         <!doctype html>
@@ -326,25 +327,7 @@ final class Admin {
                     <?php self::field( 'name', __( 'Popup name', 'tickloom-popups' ), $value( 'name' ), 160, 'text', true ); ?>
                     <p class="description"><?php esc_html_e( 'The name appears only in the administration area.', 'tickloom-popups' ); ?></p>
                     <p><label for="tickloom_popup_message"><?php esc_html_e( 'Content', 'tickloom-popups' ); ?></label></p>
-                    <?php if ( current_user_can( 'upload_files' ) ) : ?>
-                        <p><button class="button" type="button" data-tickloom-image
-                            data-title="<?php esc_attr_e( 'Select a public image', 'tickloom-popups' ); ?>"
-                            data-insert="<?php esc_attr_e( 'Insert image', 'tickloom-popups' ); ?>">
-                            <span class="dashicons dashicons-format-image" aria-hidden="true"></span> <?php esc_html_e( 'Add image', 'tickloom-popups' ); ?>
-                        </button></p>
-                    <?php endif; ?>
-                    <?php wp_editor( Config::message( $value( 'message_html' ) ), 'tickloom_popup_message', array(
-                        'textarea_name' => 'message_html', 'textarea_rows' => 7, 'media_buttons' => false,
-                        'tinymce' => array(
-                            'toolbar1' => 'formatselect,bold,italic,bullist,numlist,link,unlink,undo,redo',
-                            'toolbar2' => '', 'block_formats' => 'Paragraph=p;Heading 2=h2;Heading 3=h3;Heading 4=h4;Quote=blockquote',
-                            'valid_elements' => 'p,br,strong,b,em,i,h2,h3,h4,blockquote,ul,ol,li,a[href],img[class|src|alt|width|height]',
-                        ),
-                        'quicktags' => array( 'buttons' => 'strong,em,link,ul,ol,li,block,close' ),
-                    ) ); ?>
-                    <?php if ( current_user_can( 'upload_files' ) ) : ?>
-                        <p class="description"><?php esc_html_e( 'Use Add image to insert a public image from the Media Library.', 'tickloom-popups' ); ?></p>
-                    <?php endif; ?>
+                    <?php self::content_editor( $value( 'message_html' ) ); ?>
                 </section>
                 <?php self::appearance( $value ); ?>
                 <section class="tickloom-popup-admin-card">
@@ -383,6 +366,53 @@ final class Admin {
                 <?php endif; ?>
             </aside>
         </div>
+        <?php
+    }
+
+    private static function content_editor( string $message ): void {
+        $media = current_user_can( 'upload_files' );
+        $core_priority = $media ? has_action( 'media_buttons', 'media_buttons' ) : false;
+        if ( false !== $core_priority ) {
+            remove_action( 'media_buttons', 'media_buttons', $core_priority );
+        }
+        if ( $media ) {
+            add_action( 'media_buttons', array( self::class, 'image_button' ) );
+        }
+        try {
+            wp_editor( Config::message( $message ), 'tickloom_popup_message', array(
+                'textarea_name' => 'message_html', 'textarea_rows' => 7, 'media_buttons' => $media,
+                'tinymce' => array(
+                    'toolbar1' => 'formatselect,bold,italic,bullist,numlist,link,unlink,undo,redo',
+                    'toolbar2' => '', 'block_formats' => 'Paragraph=p;Heading 2=h2;Heading 3=h3;Heading 4=h4;Quote=blockquote',
+                    'valid_elements' => 'p,br,strong,b,em,i,h2,h3,h4,blockquote,ul,ol,li,a[href],img[class|src|alt|width|height]',
+                ),
+                'quicktags' => array( 'buttons' => 'strong,em,link,ul,ol,li,block,close' ),
+            ) );
+        } finally {
+            if ( $media ) {
+                remove_action( 'media_buttons', array( self::class, 'image_button' ) );
+            }
+            if ( false !== $core_priority ) {
+                add_action( 'media_buttons', 'media_buttons', $core_priority );
+            }
+        }
+        if ( Countdown::available() ) {
+            ?>
+            <p class="description"><?php esc_html_e( 'Paste a Tickloom Countdown Timers shortcode into the content to show a live timer.', 'tickloom-popups' ); ?></p>
+            <?php
+        }
+    }
+
+    public static function image_button( string $editor_id ): void {
+        if ( 'tickloom_popup_message' !== $editor_id ) {
+            return;
+        }
+        ?>
+        <button class="button" type="button" data-tickloom-image
+            data-title="<?php esc_attr_e( 'Select a public image', 'tickloom-popups' ); ?>"
+            data-insert="<?php esc_attr_e( 'Insert image', 'tickloom-popups' ); ?>">
+            <span class="dashicons dashicons-format-image" aria-hidden="true"></span> <?php esc_html_e( 'Add image', 'tickloom-popups' ); ?>
+        </button>
         <?php
     }
 

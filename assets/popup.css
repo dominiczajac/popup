@@ -111,3 +111,11 @@ a.tickloom-popup-trigger {
 }
 .tickloom-popup-dialog :is(a, button):focus-visible,
 a.tickloom-popup-trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.tickloom-popup-dialog .tickloom-popup-timer {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 0;
+    pointer-events: none;
+}

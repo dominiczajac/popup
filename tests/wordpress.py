@@ -223,7 +223,10 @@ with sync_playwright() as playwright:
     uploader = browser.new_page(viewport={'width': 1280, 'height': 850})
     login(uploader, auth['username'], auth['password'])
     uploader.goto(base + '/wp-admin/admin.php?page=' + slug + '&edit=0')
-    uploader.get_by_role('button', name='Add image').click()
+    editor_tools = uploader.locator('#wp-tickloom_popup_message-media-buttons')
+    expect(editor_tools.get_by_role('button', name='Add image')).to_be_visible()
+    expect(uploader.locator('[data-tickloom-image]')).to_have_count(1)
+    editor_tools.get_by_role('button', name='Add image').click()
     uploader.locator('.media-router .media-menu-item', has_text='Media Library').click()
     uploader.locator(f'.attachment[data-id="{image_id}"]').click()
     uploader.get_by_role('button', name='Insert image', exact=True).click()
@@ -577,6 +580,36 @@ with sync_playwright() as playwright:
         page.keyboard.press('Escape')
         companions.append({'plugin': 'Tickloom Countdown Timers', 'version': wp('plugin','get','tickloom-countdown-timers','--field=version')})
         check(True, 'A real Countdown shortcode and the popup button work side by side')
+        admin.goto(base + '/wp-admin/admin.php?page=' + slug + '&edit=0')
+        timer_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+        timer_fields.update(name='Timer content fixture',
+                            message_html='<h2>Embedded countdown</h2><p>[tickloom_timer id="popups-fixture-clock"]</p>')
+        embedded_save = admin.request.post(editor.get_attribute('action'), form=timer_fields, max_redirects=0)
+        assert embedded_save.status == 302
+        inline_id = int(parse_qs(urlsplit(embedded_save.headers['location']).query)['edit'][0])
+        inline = visitor.new_page()
+        inline.goto(destination + f'#tickloom-popup-{inline_id}')
+        live_timer = inline.frame_locator('dialog[open] iframe.tickloom-popup-timer').locator('#ect-frame-canvas')
+        expect(live_timer).to_be_visible()
+        before = live_timer.evaluate('canvas => canvas.toDataURL()')
+        deadline = time.monotonic() + 4
+        while live_timer.evaluate('canvas => canvas.toDataURL()') == before and time.monotonic() < deadline:
+            inline.wait_for_timeout(250)
+        check(live_timer.evaluate('canvas => canvas.toDataURL()') != before,
+              'A Tickloom shortcode inside the actual popup renders a ticking countdown')
+        inline.close()
+
+        admin.goto(embedded_save.headers['location'])
+        admin.locator('#tickloom_popup_message-html').click()
+        admin.locator('#tickloom_popup_message').fill('<h2>Timer preview</h2><p>[ecd_timer id="popups-fixture-clock"]</p>')
+        with admin.context.expect_page() as timer_preview:
+            admin.get_by_role('button', name='Preview unsaved popup (new tab)').click()
+        draft_timer = timer_preview.value
+        draft_timer.get_by_role('button', name='Open preview').click()
+        expect(draft_timer.frame_locator('dialog[open] iframe.tickloom-popup-timer').locator('#ect-frame-canvas')).to_be_visible()
+        draft_timer.close()
+        check(True, 'The authenticated preview renders the legacy Tickloom shortcode under its frame policy')
+
         admin.goto(saved_target.headers['location'])
         expect(admin.locator('select[name=countdown_id] option[value=popups-fixture-clock]')).to_have_count(1)
         fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
@@ -691,15 +724,55 @@ with sync_playwright() as playwright:
     expect(stale_automatic.locator('.tickloom-popup-progress')).to_be_hidden()
     stale_automatic.close()
 
+    second_exit = int(wp('eval', r"echo TickloomPopupsRepository::save(0,0,'Second exit fixture','publish',"
+                         r"['exit_intent'=>'1','message_html'=>'<h2>Next exit candidate</h2>',"
+                         "'targeting_controls'=>'1','include_rules'=>'" + str(automatic_page_id) + "']);"))
+    wp('eval', r"TickloomPopupsRepository::save(" + str(automatic_id)
+       + r",2,'Automatic popup fixture','publish',['exit_intent'=>'1','open_after'=>'0','message_html'=>'<h2>First exit candidate</h2>']);")
+    exit_fallback = visitor.new_page()
+
+    def resolves_popup(request, candidate_id):
+        url = urlsplit(request.url)
+        path = parse_qs(url.query).get('rest_route', [url.path])[0]
+        return path.endswith(f'/popups/{candidate_id}/resolve')
+
+    def expire_first_exit(route):
+        if not triggered(route.request, 'exit') or not resolves_popup(route.request, automatic_id):
+            route.continue_()
+            return
+        response = route.fetch()
+        data = response.json()
+        now_ms = data['serverNow'] * 1000
+        data.update(serverNowMs=now_ms, countdownEndsAt=now_ms + 1)
+        time.sleep(0.1)
+        route.fulfill(response=response, json=data)
+
+    exit_fallback.route(resolve_glob, expire_first_exit)
+    exit_fallback.goto(automatic_url)
+    with exit_fallback.expect_request(lambda request: triggered(request, 'exit') and resolves_popup(request, second_exit)):
+        exit_fallback.evaluate(top_exit)
+    expect(exit_fallback.get_by_role('dialog', name='Next exit candidate')).to_be_visible()
+    exit_fallback.close()
+    check(True, 'An exit candidate that expires in transit falls through to the next active popup')
+
     legacy_id = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Old draft fixture','draft',['message_html'=>'<h2>Old draft</h2>']);"))
     admin.goto(base + f'/wp-admin/admin.php?page={slug}&edit={legacy_id}')
     expect(pause_popup).to_be_checked()
-    admin.get_by_role('button', name='Save popup').click()
+    old_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    old_fields.pop('paused')
+    old_fields.update(status='publish', background='wrong')
+    old_error = admin.request.post(editor.get_attribute('action'), form=old_fields, max_redirects=0)
+    pause_markup = re.search(r'<input type="checkbox" name="paused"[^>]*>', old_error.text())
+    check(old_error.status == 422 and pause_markup and 'checked=' not in pause_markup.group(),
+          'An invalid save from an old editor keeps its explicit request to activate the draft')
+    with admin.expect_navigation(wait_until='domcontentloaded'):
+        admin.get_by_role('button', name='Save popup').click()
     expect(admin.get_by_text('Popup saved.', exact=True)).to_be_visible()
     legacy_url = endpoint(legacy_id)
     check(api(visitor, legacy_url).json()['state'] == 'unavailable', 'Saving an old draft preserves its visibility through Pause')
     pause_popup.uncheck()
-    admin.get_by_role('button', name='Save popup').click()
+    with admin.expect_navigation(wait_until='domcontentloaded'):
+        admin.get_by_role('button', name='Save popup').click()
     expect(admin.get_by_text('Popup saved.', exact=True)).to_be_visible()
     check(api(visitor, legacy_url).json()['state'] == 'active', 'Unchecking Pause activates an old draft with the same popup ID')
 

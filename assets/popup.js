@@ -338,7 +338,7 @@
             active.shownAt ??= now;
             active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
             if (!checkClosing()) {
-                if (active.source) scheduleAutomatic();
+                if (active.source) finishAutomatic(active);
                 return;
             }
             render(data.presentation, data.revision);

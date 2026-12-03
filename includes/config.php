@@ -273,7 +273,7 @@ final class Config {
 
     public static function presentation( array $value ): array {
         return array(
-            'message' => self::message( $value['message_html'] ),
+            'message' => Countdown::render_shortcodes( self::message( $value['message_html'] ) ),
             'sizeMode' => $value['size_mode'],
             'width' => $value['width'],
             'height' => $value['height'],
