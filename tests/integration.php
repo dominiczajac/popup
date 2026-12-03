@@ -107,6 +107,8 @@ try {
     $check( $long_message === $call( $long_popup )['presentation']['message']
         && str_contains( $call( $long_popup, true )['presentation']['message'], 'older popup script' ),
         'Long Unicode content is complete in the lightbox and the old client receives a short refresh message' );
+    wp_delete_post( $long_popup, true );
+    array_pop( $ids );
 
 
     $bench = array();
