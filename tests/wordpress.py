@@ -287,6 +287,8 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width': 1280, 'height': 720})
     check(dialog.evaluate('node => Math.round(node.getBoundingClientRect().width) === 450'),
           'Auto sizing uses the 400 px image plus two 24 px padding edges and a 1 px border')
+    check(dialog.locator('.tickloom-popup-controls').bounding_box()['height'] >= 44,
+          'The close control has its own row when an image is accompanied by text')
     check(dialog.evaluate('''node => {
         const color = (element, prop, pseudo) => getComputedStyle(element, pseudo)[prop];
         const close = node.querySelector('.tickloom-popup-close');

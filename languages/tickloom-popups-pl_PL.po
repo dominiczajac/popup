@@ -401,7 +401,7 @@ msgstr "Wstrzymaj ten popup"
 msgid "Paused"
 msgstr "Wstrzymane"
 
-#: includes/frontend.php:79 includes/frontend.php:165
+#: includes/frontend.php:79 includes/frontend.php:176
 msgid "Popup"
 msgstr "Popup"
 
@@ -580,6 +580,14 @@ msgstr "To działanie jest niedostępne dla tego okna."
 #: includes/schedule.php:40
 msgid "This local time does not exist. Choose another time."
 msgstr "Ta godzina nie występuje w podanej strefie. Wybierz inną."
+
+#: includes/frontend.php:124
+msgid ""
+"This page is using an older popup script. Refresh the page to load the full "
+"popup."
+msgstr ""
+"Ta strona używa starszego skryptu popupa. Odśwież stronę, aby wczytać pełną "
+"treść."
 
 #: includes/frontend.php:81
 msgid "This popup is currently unavailable."

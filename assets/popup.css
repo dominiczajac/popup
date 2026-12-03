@@ -63,7 +63,7 @@
     padding-inline: .5rem;
     pointer-events: none;
 }
-.tickloom-popup-dialog[data-image] .tickloom-popup-controls { height: 0; }
+.tickloom-popup-dialog[data-image-only] .tickloom-popup-controls { height: 0; }
 .tickloom-popup-dialog .tickloom-popup-heading {
     margin: var(--tickloom-popup-inset) var(--tickloom-popup-inset) 0;
     color: inherit;

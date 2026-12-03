@@ -114,6 +114,16 @@ final class Frontend {
         return $response;
     }
 
+    private static function legacy_message( string $message ): string {
+        $limit = 10000;
+        // The original client measures String.length, which counts supplementary characters twice.
+        if ( strlen( $message ) <= $limit
+            || preg_match_all( '/./us', $message ) + preg_match_all( '/[\x{10000}-\x{10FFFF}]/u', $message ) <= $limit ) {
+            return $message;
+        }
+        return '<p>' . esc_html__( 'This page is using an older popup script. Refresh the page to load the full popup.', 'tickloom-popups' ) . '</p>';
+    }
+
     public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
         $id = Config::id( $request->get_url_params()['id'] ?? null );
         $query = $request->get_query_params();
@@ -160,7 +170,8 @@ final class Frontend {
             $data['revision'] = $config['config_revision'];
             $data['presentation'] = Config::presentation( $config );
             if ( 'lightbox' !== ( $query['view'] ?? '' ) ) {
-                // Older cached pages still use the original v1 client. Give it the same content and inert legacy fields.
+                // Older cached pages still use the original v1 client. Give it compatible content and inert legacy fields.
+                $data['presentation']['message'] = self::legacy_message( $data['presentation']['message'] );
                 $data['presentation'] += array(
                     'heading' => __( 'Popup', 'tickloom-popups' ), 'image' => null, 'ctaLabel' => '', 'ctaUrl' => '',
                     'newTab' => false, 'coupon' => '', 'preset' => 'simple', 'size' => 'standard', 'accent' => '',

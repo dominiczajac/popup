@@ -70,9 +70,9 @@ $check( $legacy && 7 === $legacy['config_revision'] && 768 === $legacy['width'] 
 $input = array( 'message_html' => '<h2>Łódź &amp; oferta</h2><p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>' );
 $ids = array();
 add_shortcode( 'tickloom_test', static fn() => 'FIXTURE EXECUTED' );
-$call = static function ( int $id ): array {
+$call = static function ( int $id, bool $old_client = false ): array {
     $request = new WP_REST_Request( 'GET', '/tickloom-popups/v1/popups/' . $id . '/resolve' );
-    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ), 'view' => 'lightbox' ) );
+    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) + ( $old_client ? array() : array( 'view' => 'lightbox' ) ) );
     return rest_do_request( $request )->get_data();
 };
 try {
@@ -102,6 +102,12 @@ try {
     $check( 'trash' === Repository::get( $duplicate )->post_status && ! isset( $call( $duplicate )['presentation'] ), 'Trash never exposes presentation' );
     Repository::manage( $duplicate, 2, 'restore' );
     $check( 'draft' === Repository::get( $duplicate )->post_status, 'Restore keeps publication explicit' );
+    $long_message = '<p>' . str_repeat( '🙂', 6000 ) . '</p>';
+    $ids[] = $long_popup = Repository::save( 0, 0, 'Long message fixture', 'publish', array( 'message_html' => $long_message ) );
+    $check( $long_message === $call( $long_popup )['presentation']['message']
+        && str_contains( $call( $long_popup, true )['presentation']['message'], 'older popup script' ),
+        'Long Unicode content is complete in the lightbox and the old client receives a short refresh message' );
+
 
     $bench = array();
     foreach ( array( 1, 100 ) as $total ) {

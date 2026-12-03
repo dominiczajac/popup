@@ -146,6 +146,7 @@
         dialog.removeAttribute('style');
         delete dialog.dataset.size;
         delete dialog.dataset.image;
+        delete dialog.dataset.imageOnly;
         dialog.removeAttribute('aria-label');
         dialog.setAttribute('aria-labelledby', heading.id);
         heading.hidden = false;
@@ -195,6 +196,7 @@
         message.innerHTML = offer.message;
         const image = message.querySelector('img[src][width][height]');
         dialog.toggleAttribute('data-image', Boolean(image));
+        dialog.toggleAttribute('data-image-only', Boolean(image) && !message.textContent.trim());
         if (image) {
             dialog.style.setProperty('--tickloom-popup-image-width', image.width + 'px');
             dialog.style.setProperty('--tickloom-popup-image-ratio', image.width / image.height);
