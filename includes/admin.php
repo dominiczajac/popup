@@ -137,8 +137,12 @@ final class Admin {
             if ( '' === $name ) {
                 throw new InvalidArgumentException( esc_html__( 'Enter a popup name.', 'tickloom-popups' ) );
             }
-            $status = Config::choice( self::$submitted, 'status', array( 'draft', 'publish' ), 'draft' );
-            $id = Repository::save( $id, $revision, $name, $status, self::$submitted );
+            // An editor opened before the update may still submit the old status field.
+            $legacy_status = Config::choice( self::$submitted, 'status', array( '', 'draft', 'publish' ), '' );
+            if ( 'draft' === $legacy_status || ( '' === $legacy_status && ! isset( self::$submitted['paused'] ) ) ) {
+                self::$submitted['paused'] = '1';
+            }
+            $id = Repository::save( $id, $revision, $name, 'publish', self::$submitted );
         } catch ( InvalidArgumentException | RuntimeException $error ) {
             status_header( 422 );
             self::$error = $error->getMessage();
@@ -233,8 +237,7 @@ final class Admin {
     }
 
     private static function states(): array {
-        return array( 'draft' => __( 'Draft', 'tickloom-popups' ), 'publish' => __( 'Published', 'tickloom-popups' ),
-            'trash' => __( 'Trash', 'tickloom-popups' ), 'active' => __( 'Active', 'tickloom-popups' ), 'scheduled' => __( 'Scheduled', 'tickloom-popups' ),
+        return array( 'trash' => __( 'Trash', 'tickloom-popups' ), 'active' => __( 'Active', 'tickloom-popups' ), 'scheduled' => __( 'Scheduled', 'tickloom-popups' ),
             'ended' => __( 'Ended', 'tickloom-popups' ), 'paused' => __( 'Paused', 'tickloom-popups' ), 'unavailable' => __( 'Unavailable', 'tickloom-popups' ) );
     }
 
@@ -249,17 +252,19 @@ final class Admin {
         <table class="widefat striped"><thead><tr>
             <th scope="col"><?php esc_html_e( 'Popup name', 'tickloom-popups' ); ?></th>
             <th scope="col"><?php esc_html_e( 'Status', 'tickloom-popups' ); ?></th>
-            <th scope="col"><?php esc_html_e( 'Schedule state', 'tickloom-popups' ); ?></th>
             <th scope="col"><?php esc_html_e( 'Actions', 'tickloom-popups' ); ?></th>
         </tr></thead><tbody>
-        <?php if ( ! $query->posts ) : ?><tr><td colspan="4"><?php esc_html_e( 'Create your first popup to see it here.', 'tickloom-popups' ); ?></td></tr><?php endif; ?>
+        <?php if ( ! $query->posts ) : ?><tr><td colspan="3"><?php esc_html_e( 'Create your first popup to see it here.', 'tickloom-popups' ); ?></td></tr><?php endif; ?>
         <?php foreach ( $query->posts as $post ) :
             $config = Repository::config( $post->ID );
-            $state = $config && 'publish' === $post->post_status ? Schedule::state( $config, $now ) : 'unavailable';
+            $state = match ( $post->post_status ) {
+                'trash' => 'trash',
+                'draft' => 'paused',
+                default => $config ? Schedule::state( $config, $now ) : 'unavailable',
+            };
             ?>
             <tr data-popup-id="<?php echo esc_attr( (string) $post->ID ); ?>">
                 <th scope="row"><?php echo esc_html( $post->post_title ); ?></th>
-                <td><?php echo esc_html( $states[ $post->post_status ] ); ?></td>
                 <td><?php echo esc_html( $states[ $state ] ); ?></td>
                 <td><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                     <input type="hidden" name="action" value="tickloom_popups_manage">
@@ -270,7 +275,7 @@ final class Admin {
                     printf( '<input type="hidden" name="_wpnonce" value="%s">', esc_attr( wp_create_nonce( 'tickloom_popups_manage' ) ) );
                     if ( 'trash' === $post->post_status ) :
                         ?>
-                        <button class="button button-small" name="operation" value="restore"><?php esc_html_e( 'Restore as draft', 'tickloom-popups' ); ?></button>
+                        <button class="button button-small" name="operation" value="restore"><?php esc_html_e( 'Restore paused', 'tickloom-popups' ); ?></button>
                     <?php else : ?>
                         <a class="button button-small" href="<?php echo esc_url( self::url( array( 'edit' => $post->ID ) ) ); ?>"><?php esc_html_e( 'Edit', 'tickloom-popups' ); ?></a>
                         <button class="button button-small" name="operation" value="duplicate"><?php esc_html_e( 'Duplicate', 'tickloom-popups' ); ?></button>
@@ -295,10 +300,10 @@ final class Admin {
         list( $start, $start_fold ) = Schedule::form_boundary( $schedule['start'], $schedule['timezone'] );
         list( $end, $end_fold ) = Schedule::form_boundary( $schedule['end'], $schedule['timezone'] );
         $fields = self::$submitted + array(
-            'name' => $post->post_title ?? '', 'status' => $post->post_status ?? 'publish', 'schedule' => $schedule['mode'],
+            'name' => $post->post_title ?? '', 'schedule' => $schedule['mode'],
             'start' => $start, 'end' => $end, 'start_fold' => $start_fold, 'end_fold' => $end_fold,
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
-            'paused' => self::$submitted ? '' : ( ! empty( $config['paused'] ) ? '1' : '' ),
+            'paused' => ! empty( $config['paused'] ) || 'draft' === ( $post->post_status ?? '' ) ? '1' : '',
             'exit_intent' => self::$submitted ? '' : ( ! empty( $config['exit_intent'] ) ? '1' : '' ),
             'hide_close' => self::$submitted ? '' : ( ! empty( $config['hide_close'] ) ? '1' : '' ),
         ) + $config;
@@ -473,7 +478,6 @@ final class Admin {
     }
 
     private static function schedule( callable $value, string $timezone ): void {
-        $states = self::states();
         $fold = array( '' => __( 'Unambiguous time', 'tickloom-popups' ), 'first' => __( 'First occurrence', 'tickloom-popups' ), 'second' => __( 'Second occurrence', 'tickloom-popups' ) );
         ?>
         <section class="tickloom-popup-admin-card">
@@ -481,7 +485,6 @@ final class Admin {
             <div class="tickloom-popup-fields">
                 <?php
                 self::select( 'schedule', __( 'Schedule', 'tickloom-popups' ), $value( 'schedule' ), array( 'always' => __( 'Always', 'tickloom-popups' ), 'range' => __( 'One date range', 'tickloom-popups' ) ) );
-                self::select( 'status', __( 'Popup status', 'tickloom-popups' ), $value( 'status' ), array_intersect_key( $states, array( 'draft' => true, 'publish' => true ) ) );
                 ?>
             </div>
             <p class="description"><?php echo esc_html( sprintf( /* translators: %s: saved time zone. */ __( 'Date range time zone: %s', 'tickloom-popups' ), $timezone ) ); ?></p>
@@ -494,6 +497,7 @@ final class Admin {
                 ?>
             </div>
             <p class="description"><?php esc_html_e( 'Leave a date empty for an open start or end.', 'tickloom-popups' ); ?></p>
+            <input type="hidden" name="paused" value="">
             <?php self::checkbox( 'paused', __( 'Pause this popup', 'tickloom-popups' ), $value( 'paused' ) ); ?>
         </section>
         <?php

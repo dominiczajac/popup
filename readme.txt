@@ -21,7 +21,7 @@ Choose where each popup can open by device and by page or post. Customize or hid
 
 1. Install and activate Tickloom Popups. In multisite, activate it separately on each site.
 2. Open Tickloom Popups, select Add popup and enter a popup name.
-3. Write the content or choose Add image to insert an image. Set the appearance and display rules, then save to publish. Choose Draft under Schedule and status to keep a popup private.
+3. Write the content or choose Add image to insert an image. Set the appearance and display rules, then save. Use Pause this popup under Schedule and status to stop it from appearing.
 4. Under Opening, enable a delay or exit intent for automatic display. For manual opening, use a Popup button block or copy the shortcode from Embed codes.
 5. Visit a page that matches the display rules. Use Preview unsaved popup in the editor to inspect unpublished content and appearance privately.
 
@@ -60,7 +60,7 @@ The browser sends the requested popup ID, an ephemeral request token, the page c
 == Changelog ==
 
 = 0.4.1 =
-* Select Published by default for new popups and retain the saved status when editing.
+* Use the pause checkbox to control visibility when saving. Previously saved drafts start paused in the editor.
 
 = 0.4.0 =
 * Open popups after a configurable delay or when the mouse leaves at the top of the viewport.

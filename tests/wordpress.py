@@ -131,8 +131,10 @@ with sync_playwright() as playwright:
     admin.goto(base + '/wp-admin/admin.php?page=' + slug)
     admin.get_by_role('link', name='Add popup').click()
     editor = admin.locator('#tickloom-popup-editor')
-    expect(editor.get_by_label('Popup status')).to_have_value('publish')
-    editor.get_by_label('Popup status').select_option('draft')
+    expect(editor.locator('select[name="status"]')).to_have_count(0)
+    pause_popup = editor.get_by_label('Pause this popup')
+    expect(pause_popup).not_to_be_checked()
+    pause_popup.check()
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
     for removed in ('kind', 'public_heading', 'media_id', 'coupon_code', 'cta_label', 'cta_url', 'new_tab', 'preset'):
@@ -161,11 +163,11 @@ with sync_playwright() as playwright:
     popup_id = int(parse_qs(urlsplit(save.headers['location']).query)['edit'][0])
     resolve_url = endpoint(popup_id)
     visitor = browser.new_context(viewport={'width': 320, 'height': 700})
-    check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The freshly saved draft is unavailable anonymously')
+    check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'A new popup saved with Pause checked is unavailable anonymously')
     check(visitor.request.get(resolve_url).status == 400 and api(visitor, resolve_url, 'bad').status == 400, 'The resolver requires the exact token format')
 
     admin.goto(save.headers['location'])
-    expect(editor.get_by_label('Popup status')).to_have_value('draft')
+    expect(pause_popup).to_be_checked()
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
     preview_url = base + '/wp-admin/admin-post.php'
@@ -173,14 +175,14 @@ with sync_playwright() as playwright:
     login(forbidden, read_user, password)
     unauthorized = forbidden.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview'), max_redirects=0)
     check(unauthorized.status == 403, 'A logged-in subscriber cannot preview private content even when given an editor nonce')
-    check(forbidden.request.post(action, form=dict(fields, status='publish'), max_redirects=0).status == 403,
+    check(forbidden.request.post(action, form=dict(fields, paused=''), max_redirects=0).status == 403,
           'A logged-in subscriber cannot publish using the editor form')
     check(admin.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview', _wpnonce='')).status == 403, 'The preview requires its nonce')
     check(admin.request.post(action, form=dict(fields, _wpnonce='')).status == 403, 'The editor rejects a missing nonce')
     forbidden.close()
 
-    bad = admin.request.post(action, form=dict(fields, status='publish', background='wrong'), max_redirects=0)
-    check(bad.status == 422 and api(visitor, resolve_url).json()['state'] == 'unavailable', 'An invalid publish leaves the draft unpublished')
+    bad = admin.request.post(action, form=dict(fields, paused='', background='wrong'), max_redirects=0)
+    check(bad.status == 422 and api(visitor, resolve_url).json()['state'] == 'unavailable', 'An invalid save leaves the popup paused')
     admin.locator('#tickloom_popup_message-html').click()
     admin.locator('#tickloom_popup_message').fill('<h2>Unsaved preview offer</h2>')
     with admin.context.expect_page() as opened:
@@ -191,7 +193,7 @@ with sync_playwright() as playwright:
     check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The authorized preview uses the unsaved form without publishing it')
     preview.close()
 
-    safe_fields = dict(fields, status='publish', message_html=message_html)
+    safe_fields = dict(fields, paused='', message_html=message_html)
     save = admin.request.post(action, form=safe_fields, max_redirects=0)
     assert save.status == 302, save.text()[-350:]
     public_response = api(visitor, resolve_url)
@@ -228,16 +230,16 @@ with sync_playwright() as playwright:
     uploader.locator('#tickloom_popup_message-tmce').click()
     expect(uploader.frame_locator('#tickloom_popup_message_ifr').locator(f'img.wp-image-{image_id}')).to_be_visible()
     uploader.get_by_label('Popup name').fill('Image-only fixture')
-    expect(uploader.get_by_label('Popup status')).to_have_value('publish')
+    expect(uploader.get_by_label('Pause this popup')).not_to_be_checked()
     uploader.get_by_role('button', name='Save popup').click()
     uploader.wait_for_url('**&saved=1')
-    expect(uploader.get_by_label('Popup status')).to_have_value('publish')
+    expect(uploader.get_by_label('Pause this popup')).not_to_be_checked()
     image_popup_id = int(parse_qs(urlsplit(uploader.url).query)['edit'][0])
     image_only = visitor.new_page()
     image_only.set_viewport_size({'width': 1280, 'height': 720})
     image_only.goto(base + f'/#tickloom-popup-{image_popup_id}')
     expect(image_only.get_by_role('dialog', name='Popup').get_by_role('img', name='Synthetic blue swatch')).to_be_visible()
-    check(True, 'Save popup publishes a new image-only lightbox with the default status')
+    check(True, 'Save popup activates a new image-only lightbox with the default unchecked pause')
     image_only.close()
     uploader.close()
 
@@ -489,7 +491,7 @@ with sync_playwright() as playwright:
     admin.get_by_role('link', name='Add popup').click()
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
-    fields.update(name='Targeted popup', status='publish', message_html='<h2>Targeted offer</h2>', close_label='Dismiss offer',
+    fields.update(name='Targeted popup', message_html='<h2>Targeted offer</h2>', close_label='Dismiss offer',
                   size_mode='fixed', width='520', height='280', padding='0',
                   device_tablet='1', device_desktop='1', include_rules=f'{carrier}\n{outside_id}',
                   exclude_rules=str(outside_id))
@@ -556,7 +558,7 @@ with sync_playwright() as playwright:
     cached.close()
     admin.goto(pause.headers['location'])
     new_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
-    new_fields.pop('paused', None)
+    new_fields['paused'] = ''
     resume = admin.request.post(editor.get_attribute('action'), form=new_fields, max_redirects=0)
     assert resume.status == 302, resume.text()[-300:]
 
@@ -688,6 +690,18 @@ with sync_playwright() as playwright:
     expect(stale_automatic.locator('dialog[open]')).to_have_count(0)
     expect(stale_automatic.locator('.tickloom-popup-progress')).to_be_hidden()
     stale_automatic.close()
+
+    legacy_id = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Old draft fixture','draft',['message_html'=>'<h2>Old draft</h2>']);"))
+    admin.goto(base + f'/wp-admin/admin.php?page={slug}&edit={legacy_id}')
+    expect(pause_popup).to_be_checked()
+    admin.get_by_role('button', name='Save popup').click()
+    expect(admin.get_by_text('Popup saved.', exact=True)).to_be_visible()
+    legacy_url = endpoint(legacy_id)
+    check(api(visitor, legacy_url).json()['state'] == 'unavailable', 'Saving an old draft preserves its visibility through Pause')
+    pause_popup.uncheck()
+    admin.get_by_role('button', name='Save popup').click()
+    expect(admin.get_by_text('Popup saved.', exact=True)).to_be_visible()
+    check(api(visitor, legacy_url).json()['state'] == 'active', 'Unchecking Pause activates an old draft with the same popup ID')
 
     wp('plugin', 'deactivate', slug)
     disabled = visitor.request.get(destination)
