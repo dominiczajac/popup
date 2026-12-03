@@ -2,7 +2,7 @@
 
 A lightbox opens from a click, an exact popup fragment, a delay or mouse exit intent. It is an independent plugin. A private post stores the administrative name and publication status. A single versioned post-meta array stores the popup configuration and its revision. Protected editor actions serialize changes with a database lock. The public query reads one ID and observes publication and complete configuration in a single lookup.
 
-The HTML loader contains localized controls, a same-origin REST template and the signed WordPress page context. The resolver checks each popup's device and page rules before sending its presentation. The browser uses viewport widths of 768 and 1024 pixels and opens a native dialog after the first response. The opaque request token correlates a response with its request. The browser does not use storage for visitors.
+The HTML loader contains localized controls, a same-origin REST template and the signed WordPress page context. The resolver checks each popup's device and page rules before sending its presentation. The browser uses viewport widths of 768 and 1024 pixels and opens a native dialog after the first response. The opaque request token correlates a response with its request. The browser uses storage only when an automatic display limit applies.
 
 Schedules use an inclusive start and exclusive end in UTC. The stored editing time zone preserves the local interpretation after changes to WordPress settings. Ambiguous times require an explicit occurrence.
 
@@ -17,7 +17,7 @@ The content editor stores a bounded HTML fragment. The resolver revalidates Medi
 
 A private post-meta marker indexes popups configured for automatic opening. The HTML loader lists eligible IDs and their trigger settings, without content. The resolver reads the current saved configuration before opening, so a pause, expiry or disabled trigger takes effect behind full-page caching. Refresh HTML caches after adding or changing triggers or widening display rules to load the new hints. Pages with no automatic candidates make no automatic frontend requests.
 
-Timed triggers measure elapsed time from navigation and wait for a visible page. Exit intent listens for a mouse leaving the top edge of the viewport. The browser shows at most one automatic popup per page visit and uses no storage to enforce this limit.
+Timed triggers measure elapsed time from navigation and wait for a visible page. Exit intent listens for a mouse leaving the top edge of the viewport. The browser shows at most one automatic popup per page visit. An optional frequency limit checks the current resolver settings and stores only automatic opening timestamps in browser local storage. A site-scoped Web Lock serializes the check and reservation across tabs where supported. The browser releases the reservation if the dialog was not shown. Capped automatic openings are suppressed when storage is unavailable.
 
 ## Page cache
 

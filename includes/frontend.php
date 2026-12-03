@@ -86,12 +86,13 @@ final class Frontend {
         $page = null === $preview ? Targeting::page_token() : '';
         $automatic = null === $preview ? Repository::automatic( $page ) : array();
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
             esc_attr( $page ),
             null === $preview ? '' : esc_attr( wp_json_encode( $preview ) ),
-            $automatic ? esc_attr( wp_json_encode( $automatic ) ) : ''
+            $automatic ? esc_attr( wp_json_encode( $automatic ) ) : '',
+            null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : ''
         );
     }
 

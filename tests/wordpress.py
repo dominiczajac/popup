@@ -776,6 +776,68 @@ with sync_playwright() as playwright:
     expect(admin.get_by_text('Popup saved.', exact=True)).to_be_visible()
     check(api(visitor, legacy_url).json()['state'] == 'active', 'Unchecking Pause activates an old draft with the same popup ID')
 
+    capped_page_id = record_page('Frequency limit destination', 'Frequency limit fixture')
+    capped_url = post_url(capped_page_id)
+    admin.get_by_role('link', name='Add popup').click()
+    expect(editor.get_by_label('Automatic display limit')).to_have_value('0')
+    capped_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    capped_fields.update(name='Capped popup fixture', message_html='<h2>Capped popup</h2>', open_after='1',
+                         view_limit='2', view_period='week', include_rules=str(capped_page_id))
+    capped_save = admin.request.post(editor.get_attribute('action'), form=capped_fields, max_redirects=0)
+    assert capped_save.status == 302, capped_save.text()[-350:]
+    capped_id = int(parse_qs(urlsplit(capped_save.headers['location']).query)['edit'][0])
+    admin.goto(capped_save.headers['location'])
+    expect(editor.get_by_label('Automatic display limit')).to_have_value('2')
+    expect(editor.get_by_label('Limit period')).to_have_value('week')
+
+    capped_browser = browser.new_context()
+    for _ in range(2):
+        capped = capped_browser.new_page()
+        capped.goto(capped_url)
+        expect(capped.get_by_role('dialog', name='Capped popup')).to_be_visible(timeout=5000)
+        capped.close()
+
+    capped = capped_browser.new_page()
+    with capped.expect_response(lambda reply: triggered(reply.request, 'delay')):
+        capped.goto(capped_url)
+    capped.wait_for_load_state('networkidle')
+    expect(capped.locator('dialog[open]')).to_have_count(0)
+    key = capped.evaluate("""() => 'tickloom-popups:views:' + document.getElementById('tickloom-popup-root').dataset.frequencyScope""")
+    history = capped.evaluate('key => JSON.parse(localStorage.getItem(key))', key)
+    check(list(history) == [str(capped_id)] and len(history[str(capped_id)]) == 2,
+          'The limit persists across pages and counts only the automatic dialogs that opened')
+
+    capped.goto(capped_url + f'#tickloom-popup-{capped_id}')
+    expect(capped.get_by_role('dialog', name='Capped popup')).to_be_visible()
+    check(capped.evaluate('key => JSON.parse(localStorage.getItem(key))', key) == history,
+          'Manual links can open at the limit and do not spend an automatic view')
+    capped.evaluate("""([key, id]) => localStorage.setItem(key,
+        JSON.stringify({[id]: [Date.now() - 604801000, Date.now() - 604801000]}))""", [key, str(capped_id)])
+    capped.close()
+    capped = capped_browser.new_page()
+    capped.goto(capped_url)
+    expect(capped.get_by_role('dialog', name='Capped popup')).to_be_visible(timeout=5000)
+    check(True, 'Openings older than the rolling week no longer count toward the limit')
+    capped_browser.close()
+
+    blocked_storage = browser.new_context()
+    blocked_storage.add_init_script("""() => {
+        const save = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+            if (key.startsWith('tickloom-popups:views:')) throw new DOMException('Test quota exceeded', 'QuotaExceededError');
+            return save.call(this, key, value);
+        };
+    }""")
+    capped = blocked_storage.new_page()
+    with capped.expect_response(lambda reply: triggered(reply.request, 'delay')):
+        capped.goto(capped_url)
+    capped.wait_for_load_state('networkidle')
+    expect(capped.locator('dialog[open]')).to_have_count(0)
+    capped.goto(capped_url + f'#tickloom-popup-{capped_id}')
+    expect(capped.get_by_role('dialog', name='Capped popup')).to_be_visible()
+    check(True, 'Unavailable local storage suppresses capped automatic displays and manual links remain usable')
+    blocked_storage.close()
+
     wp('plugin', 'deactivate', slug)
     disabled = visitor.request.get(destination)
     check(count_scripts(disabled.text()) == 0, 'With the plugin disabled the page has no popup assets')

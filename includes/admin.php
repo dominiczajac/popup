@@ -105,7 +105,7 @@ final class Admin {
         return self::input( array_merge(
             array( 'id', 'revision', 'name', 'status', 'message_html', 'size_mode', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules',
-                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'exit_intent' ),
+                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'exit_intent', 'view_limit', 'view_period' ),
             array_keys( Config::COLORS ),
             array_keys( Config::DIMENSIONS )
         ) );
@@ -205,7 +205,7 @@ final class Admin {
 
     public static function privacy(): void {
         wp_add_privacy_policy_content( 'Tickloom Popups', wpautop( esc_html__(
-            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type and, for timed openings, the elapsed time in seconds. The request omits cookies. Tickloom Popups does not record visits, collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
+            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type and, for timed openings, the elapsed time in seconds. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
             'tickloom-popups'
         ) ) );
     }
@@ -341,6 +341,17 @@ final class Admin {
                     </div>
                     <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Use 0 to turn it off. Exit intent detects a mouse leaving through the top of the browser viewport.', 'tickloom-popups' ); ?></p>
                     <p class="description"><?php esc_html_e( 'If both are enabled, the first trigger to show the popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
+                    <div class="tickloom-popup-fields">
+                        <?php
+                        self::number( 'view_limit', __( 'Automatic display limit', 'tickloom-popups' ), $value, Config::VIEW_LIMIT );
+                        self::select( 'view_period', __( 'Limit period', 'tickloom-popups' ), $value( 'view_period', 'week' ), array(
+                            'day' => __( 'Day', 'tickloom-popups' ),
+                            'week' => __( 'Week', 'tickloom-popups' ),
+                            'month' => __( 'Month', 'tickloom-popups' ),
+                        ) );
+                        ?>
+                    </div>
+                    <p class="description"><?php esc_html_e( 'Use 0 for no extra limit. The limit counts automatic openings in this browser over the previous 24 hours, 7 days or 30 days. Manual opening is separate.', 'tickloom-popups' ); ?></p>
                 </section>
                 <?php self::targeting( $config ); ?>
                 <?php self::schedule( $value, $schedule['timezone'] ); ?>

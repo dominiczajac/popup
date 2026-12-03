@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -39,6 +39,10 @@ Paste a public page address ending in #tickloom-popup-123 into the Promo Bars bu
 
 Set the delay in seconds under Opening. A value of 0 disables timed opening. Exit intent detects a mouse leaving through the top of the browser viewport on a visible page. Both settings can be enabled together. At most one popup opens automatically during a page visit. Schedules, display rules and linked timer deadlines still apply. The plugin does not interrupt an active form field or another modal.
 
+= How do I limit automatic displays? =
+
+Under Opening, set Automatic display limit and choose Day, Week or Month. The limit applies per popup and browser over a rolling period of 24 hours, 7 days or 30 days. An opening counts when the modal is shown. Manual openings and the admin preview are separate. Use 0 for no extra limit. Automatic openings with a limit require browser local storage.
+
 = How do I set display rules and closing behavior? =
 
 Choose Mobile, Tablet, or Desktop under Display rules. The breakpoints are 768 and 1024 pixels. Select Entire site, All posts, All pages or Homepage and add optional include and exclude rules by post or page ID, exact path or path prefix. Exclusions take precedence. These rules narrow the locations covered by the plugin-wide Load on setting.
@@ -59,9 +63,12 @@ Saved headings and Media Library images appear in the content editor. Existing p
 
 = What does the plugin store? =
 
-The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type and, for timed openings, the elapsed time in seconds. The plugin does not track visits or keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
+The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type and, for timed openings, the elapsed time in seconds. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
 == Changelog ==
+
+= 0.4.2 =
+* Limit automatic openings per popup and browser over a rolling day, week or month.
 
 = 0.4.1 =
 * Use the pause checkbox to control visibility when saving. Previously saved drafts start paused in the editor.

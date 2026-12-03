@@ -25,7 +25,9 @@ final class Config {
     );
     public const CLOSE_LIMIT = 86400;
     public const OPEN_LIMIT = 86400;
-    private const OPEN_DEFAULTS = array( 'open_after' => 0, 'exit_intent' => false );
+    public const VIEW_LIMIT = 100;
+    public const VIEW_PERIODS = array( 'day' => 86400, 'week' => 604800, 'month' => 2592000 );
+    private const OPEN_DEFAULTS = array( 'open_after' => 0, 'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week' );
     public const CLOSE_LABEL_LIMIT = 40;
     public const MESSAGE_LIMIT = 10000;
     private const URL_LIMIT = 2048;
@@ -191,6 +193,8 @@ final class Config {
                 ! isset( $input['closing_controls'] ) && ! empty( $previous['hide_close'] ) ? '1' : '' ),
             'close_after' => self::integer( $input, 'close_after', 0, self::CLOSE_LIMIT, 0, $previous['close_after'] ?? null ),
             'open_after' => self::integer( $input, 'open_after', 0, self::OPEN_LIMIT, 0, $previous['open_after'] ?? null ),
+            'view_limit' => self::integer( $input, 'view_limit', 0, self::VIEW_LIMIT, 0, $previous['view_limit'] ?? null ),
+            'view_period' => self::choice( $input, 'view_period', array_keys( self::VIEW_PERIODS ), $previous['view_period'] ?? 'week' ),
             'exit_intent' => '1' === self::choice( $input, 'exit_intent', array( '', '1' ),
                 ! isset( $input['opening_controls'] ) && ! empty( $previous['exit_intent'] ) ? '1' : '' ),
             'countdown_id' => Countdown::from_form( $input, $previous ),
@@ -232,6 +236,8 @@ final class Config {
             || ! Targeting::valid( Targeting::settings( $value ) )
             || ! is_int( $value['open_after'] ) || $value['open_after'] < 0 || $value['open_after'] > self::OPEN_LIMIT
             || ! is_bool( $value['exit_intent'] )
+            || ! is_int( $value['view_limit'] ) || $value['view_limit'] < 0 || $value['view_limit'] > self::VIEW_LIMIT
+            || ! in_array( $value['view_period'], array_keys( self::VIEW_PERIODS ), true )
             || ! is_bool( $value['hide_close'] ?? false ) || ! is_int( $value['close_after'] ?? 0 )
             || ( $value['close_after'] ?? 0 ) < 0 || ( $value['close_after'] ?? 0 ) > self::CLOSE_LIMIT ) {
             return false;
@@ -272,7 +278,7 @@ final class Config {
     }
 
     public static function presentation( array $value ): array {
-        return array(
+        $presentation = array(
             'message' => Countdown::render_shortcodes( self::message( $value['message_html'] ) ),
             'sizeMode' => $value['size_mode'],
             'width' => $value['width'],
@@ -289,5 +295,9 @@ final class Config {
             'hideClose' => $value['hide_close'] ?? false,
             'closeAfter' => $value['close_after'] ?? 0,
         );
+        if ( ! empty( $value['view_limit'] ) ) {
+            $presentation['frequency'] = array( 'limit' => $value['view_limit'], 'seconds' => self::VIEW_PERIODS[ $value['view_period'] ] );
+        }
+        return $presentation;
     }
 }

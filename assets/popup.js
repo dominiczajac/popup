@@ -166,7 +166,9 @@
     function validPresentation(offer) {
         const bounded = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
         const hex = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
-        return offer && text(offer.message, 24000) && text(offer.closeLabel, 80) && typeof offer.hideClose === 'boolean'
+        const cap = offer?.frequency;
+        return offer && (cap === undefined || (cap && bounded(cap.limit, 1, 100) && [86400, 604800, 2592000].includes(cap.seconds)))
+            && text(offer.message, 24000) && text(offer.closeLabel, 80) && typeof offer.hideClose === 'boolean'
             && ['auto', 'fixed'].includes(offer.sizeMode) && bounded(offer.width, 160, 2560)
             && bounded(offer.height, 0, 2560) && bounded(offer.padding, 0, 160) && bounded(offer.backdropOpacity, 0, 100)
             && bounded(offer.closeAfter, 0, 86400)
@@ -257,6 +259,58 @@
         scheduleAutomatic();
     }
 
+    function recentViews(raw, now) {
+        let saved;
+        try {
+            saved = JSON.parse(raw || '{}');
+        } catch {
+            return {};
+        }
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        const cutoff = now - 2592000000;
+        const history = {};
+        for (const [id, timestamps] of Object.entries(saved)) {
+            if (!validId(id) || !Array.isArray(timestamps)) continue;
+            const recent = timestamps.filter(date => Number.isSafeInteger(date) && date > cutoff && date <= now);
+            if (recent.length) history[id] = recent.slice(-100);
+        }
+        return history;
+    }
+
+    function showWithinLimit(id, { limit, seconds }, signal, display) {
+        const key = 'tickloom-popups:views:' + (root.dataset.frequencyScope || '/');
+        const attempt = () => {
+            if (signal.aborted || document.hidden) return false;
+            const now = Date.now();
+            let storage, previous;
+            try {
+                storage = window.localStorage;
+                const raw = storage.getItem(key);
+                const history = recentViews(raw, now);
+                previous = JSON.stringify(history);
+                const views = history[id] || [];
+                if (views.filter(date => date > now - seconds * 1000).length >= limit) {
+                    if (raw !== previous) storage.setItem(key, previous);
+                    return false;
+                }
+                history[id] = [...views.slice(-99), now];
+                // Reserve a view so a storage failure cannot allow unlimited automatic displays.
+                storage.setItem(key, JSON.stringify(history));
+            } catch {
+                return false;
+            }
+            let shown = false;
+            try {
+                shown = display();
+                return shown;
+            } finally {
+                if (!shown) storage.setItem(key, previous);
+            }
+        };
+        // One lock per site's history covers simultaneous trigger attempts in separate tabs.
+        return navigator.locks?.request ? navigator.locks.request(key, { signal }, attempt) : attempt();
+    }
+
     function endpoint(id) {
         const source = new URL(root.dataset.resolver, location.href);
         const url = new URL(location.origin);
@@ -300,7 +354,8 @@
                 || ![data.serverNow, data.validUntil].every(Number.isSafeInteger) || data.serverNow < 1
                 || data.validUntil <= data.serverNow || data.validUntil > data.serverNow + 60) throw new Error('Invalid resolver response');
             // The server truncates to seconds. Reserve that second and the full round-trip.
-            const remaining = start + (data.validUntil - data.serverNow - 1) * 1000 - performance.now();
+            const expiresAt = start + (data.validUntil - data.serverNow - 1) * 1000;
+            const remaining = expiresAt - performance.now();
             clearTimeout(expiryTimer);
             if (data.state === 'unavailable' || (data.state === 'active' && remaining <= 0)) {
                 if (active.source) {
@@ -326,28 +381,31 @@
                 else dismiss();
                 return;
             }
-            if (active.source && !active.opened && (editingField() || conflictingModal())) {
-                finishAutomatic(active);
-                return;
-            }
-            const now = performance.now();
             if (data.countdownEndsAt !== undefined && (!Number.isSafeInteger(data.countdownEndsAt)
                 || !Number.isSafeInteger(data.serverNowMs) || data.serverNowMs < 1)) throw new Error('Invalid countdown deadline');
             // Count time spent in transit so a delayed result cannot revive an expired offer.
             active.countdownAt = data.countdownEndsAt === undefined ? Infinity : start + data.countdownEndsAt - data.serverNowMs;
-            active.shownAt ??= now;
-            active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
-            if (!checkClosing()) {
-                if (active.source) finishAutomatic(active);
+            const present = () => {
+                if (!current() || controller.signal.aborted || performance.now() >= expiresAt) return false;
+                if (active.source && !active.opened && (editingField() || conflictingModal()
+                    || !active.devices.includes(currentDevice()))) return false;
+                active.shownAt ??= performance.now();
+                active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
+                if (!checkClosing()) return false;
+                render(data.presentation, data.revision);
+                return show();
+            };
+            const frequency = data.presentation.frequency;
+            const shown = active.source && !active.opened && frequency
+                ? await showWithinLimit(active.id, frequency, controller.signal, present) : present();
+            if (!shown) {
+                if (active.source && (session === active || !session)) finishAutomatic(active);
                 return;
             }
-            render(data.presentation, data.revision);
-            if (!show()) {
-                if (active.source) scheduleAutomatic();
-                return;
-            }
-            expiryTimer = setTimeout(() => active.source ? close() : state(labels.unavailable), remaining);
-            if (remaining > 10000) refreshTimer = setTimeout(refresh, remaining - 8000);
+            if (!current()) return;
+            const available = expiresAt - performance.now();
+            expiryTimer = setTimeout(() => active.source ? close() : state(labels.unavailable), available);
+            if (available > 10000) refreshTimer = setTimeout(refresh, available - 8000);
         } catch {
             if (current()) {
                 clearTimeout(expiryTimer);

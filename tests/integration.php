@@ -60,6 +60,14 @@ $previous = Config::from_form( array(), $opening );
 $cleared = Config::from_form( array( 'opening_controls' => '1', 'open_after' => '0' ), $opening );
 $check( 12 === $previous['open_after'] && $previous['exit_intent'] && 0 === $cleared['open_after'] && ! $cleared['exit_intent'],
     'An older editor preserves trigger settings and the opening controls can disable both' );
+$cap = Config::from_form( array( 'view_limit' => '5', 'view_period' => 'week' ), array() );
+$check( Config::valid( $cap ) && array( 'limit' => 5, 'seconds' => 604800 ) === Config::presentation( $cap )['frequency'],
+    'The opening frequency limit round-trips as a count and a rolling period' );
+$without_cap = Config::from_form( array( 'view_limit' => '0' ), $cap );
+$check( ! isset( Config::presentation( $without_cap )['frequency'] ) && 'week' === $without_cap['view_period'],
+    'Zero removes the frequency limit and keeps a previously chosen period' );
+$reject( static fn() => Config::from_form( array( 'view_limit' => '101' ), array() ), 'Frequency limits above 100 are rejected' );
+$reject( static fn() => Config::from_form( array( 'view_period' => 'year' ), array() ), 'Unsupported limit periods are rejected' );
 $reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => 'prefix /a/../b' ), array() ), 'Display rules reject ambiguous paths' );
 $rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
 $check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
