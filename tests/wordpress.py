@@ -185,11 +185,13 @@ with sync_playwright() as playwright:
     check(bad.status == 422 and api(visitor, resolve_url).json()['state'] == 'unavailable', 'An invalid save leaves the popup paused')
     admin.locator('#tickloom_popup_message-html').click()
     admin.locator('#tickloom_popup_message').fill('<h2>Unsaved preview offer</h2>')
+    editor.get_by_label('Corner radius (px)').fill('27')
     with admin.context.expect_page() as opened:
         admin.get_by_role('button', name='Preview unsaved popup (new tab)').click()
     preview = opened.value
     preview.get_by_role('button', name='Open preview').click()
     expect(preview.get_by_role('dialog', name='Unsaved preview offer')).to_be_visible()
+    expect(preview.get_by_role('dialog')).to_have_css('border-radius', '27px')
     check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The authorized preview uses the unsaved form without publishing it')
     preview.close()
 
@@ -543,8 +545,40 @@ with sync_playwright() as playwright:
     targeted.close()
 
     wp('option', 'update', 'tickloom_popups_settings', json.dumps({'scope': 'selected', 'ids': [carrier], 'cleanup': False}), '--format=json')
-    check(count_scripts(visitor.request.get(outside).text()) == 0 and count_scripts(visitor.request.get(destination).text()) == 2,
-          'A selected-page loader has zero plugin assets outside scope')
+    legacy_scope_id = int(wp('eval', r'''
+        $id = \Tickloom\Popups\Repository::save(0, 0, 'Legacy global scope', 'publish', ['message_html'=>'<h2>Old global scope</h2>']);
+        $config = get_post_meta($id, '_tickloom_popups_config', true);
+        unset($config['targeting']['legacy_page_ids'], $config['scroll_after'], $config['border_radius']);
+        update_post_meta($id, '_tickloom_popups_config', $config);
+        echo $id;
+    '''))
+    legacy_hash = f'#tickloom-popup-{legacy_scope_id}'
+    legacy_page = visitor.new_page()
+    legacy_page.goto(destination + legacy_hash)
+    expect(legacy_page.get_by_role('dialog', name='Old global scope')).to_have_css('border-radius', '12px')
+    with legacy_page.expect_response(resolve_glob) as reply:
+        legacy_page.goto(outside + legacy_hash)
+    assert reply.value.json().get('dismiss') is True
+    settings_admin = browser.new_page()
+    login(settings_admin, auth['username'], auth['password'])
+    settings_admin.goto(base + f'/wp-admin/admin.php?page={slug}-settings')
+    expect(settings_admin.get_by_text('Set display rules in each popup editor.')).to_be_visible()
+    expect(settings_admin.locator('[name="scope"], [name="ids"]')).to_have_count(0)
+    settings_admin.get_by_role('button', name='Save Changes').click()
+    assert json.loads(wp('option', 'get', 'tickloom_popups_settings', '--format=json'))['ids'] == [carrier]
+    settings_admin.close()
+    admin.goto(base + f'/wp-admin/admin.php?page={slug}&edit={legacy_scope_id}')
+    remove_legacy = editor.get_by_label('Use only the display rules above')
+    expect(remove_legacy).not_to_be_checked()
+    remove_legacy.check()
+    legacy_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    saved_legacy = admin.request.post(editor.get_attribute('action'), form=legacy_fields, max_redirects=0)
+    assert saved_legacy.status == 302, saved_legacy.text()[-300:]
+    legacy_page.goto(outside)
+    legacy_page.goto(outside + legacy_hash)
+    expect(legacy_page.get_by_role('dialog', name='Old global scope')).to_be_visible()
+    check(True, 'Global display settings are removed and existing popup restrictions can be cleared per popup')
+    legacy_page.close()
     wp('option', 'delete', 'tickloom_popups_settings')
 
     # Preserve the HTML while changing the real published decision.
@@ -672,6 +706,36 @@ with sync_playwright() as playwright:
 
     def triggered(request, source):
         return 'resolve' in request.url and parse_qs(urlsplit(request.url).query).get('trigger') == [source]
+
+    scroll_page_id = record_page('Scroll destination', '<p>Room to scroll down this test page.</p>' * 90)
+    scroll_url = post_url(scroll_page_id)
+    admin.get_by_role('link', name='Add popup').click()
+    scroll_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    scroll_fields.update(name='Scroll fixture', message_html='<h2>Scroll offer</h2>', scroll_after='650',
+                         border_radius='33', include_rules=str(scroll_page_id))
+    scroll_save = admin.request.post(editor.get_attribute('action'), form=scroll_fields, max_redirects=0)
+    assert scroll_save.status == 302, scroll_save.text()[-350:]
+    admin.goto(scroll_save.headers['location'])
+    expect(editor.get_by_label('Open after scrolling (px)')).to_have_value('650')
+    expect(editor.get_by_label('Corner radius (px)')).to_have_value('33')
+    scrolling = visitor.new_page()
+    scrolling.goto(scroll_url)
+    scroll_requests = []
+    scrolling.on('request', lambda request: scroll_requests.append(request) if triggered(request, 'scroll') else None)
+    scrolling.evaluate('window.scrollTo({top: 649, behavior: "instant"})')
+    scrolling.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    assert not scroll_requests
+    expect(scrolling.locator('dialog[open]')).to_have_count(0)
+    with scrolling.expect_request(lambda request: triggered(request, 'scroll')) as scroll_request:
+        scrolling.evaluate('window.scrollTo({top: 650, behavior: "instant"})')
+    assert parse_qs(urlsplit(scroll_request.value.url).query)['distance'] == ['650']
+    expect(scrolling.get_by_role('dialog', name='Scroll offer')).to_have_css('border-radius', '33px')
+    scrolling.keyboard.press('Escape')
+    scrolling.evaluate('window.scrollTo({top: 1000, behavior: "instant"})')
+    scrolling.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    expect(scrolling.locator('dialog[open]')).to_have_count(0)
+    check(len(scroll_requests) == 1, 'Scrolling opens once at the saved pixel threshold with the chosen corner radius')
+    scrolling.close()
 
     timed = visitor.new_page()
     with timed.expect_request(lambda request: triggered(request, 'delay')) as timed_request:

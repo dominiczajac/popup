@@ -104,8 +104,9 @@ final class Admin {
     private static function form_input(): array {
         return self::input( array_merge(
             array( 'id', 'revision', 'name', 'status', 'message_html', 'size_mode', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
-                'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules',
-                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'exit_intent', 'view_limit', 'view_period' ),
+                'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
+                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
+                'exit_intent', 'view_limit', 'view_period' ),
             array_keys( Config::COLORS ),
             array_keys( Config::DIMENSIONS )
         ) );
@@ -205,7 +206,7 @@ final class Admin {
 
     public static function privacy(): void {
         wp_add_privacy_policy_content( 'Tickloom Popups', wpautop( esc_html__(
-            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type and, for timed openings, the elapsed time in seconds. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
+            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
             'tickloom-popups'
         ) ) );
     }
@@ -336,11 +337,12 @@ final class Admin {
                     <div class="tickloom-popup-fields">
                         <?php
                         self::number( 'open_after', __( 'Open after (seconds)', 'tickloom-popups' ), $value, Config::OPEN_LIMIT );
-                        self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) );
+                        self::number( 'scroll_after', __( 'Open after scrolling (px)', 'tickloom-popups' ), $value, Config::SCROLL_LIMIT );
                         ?>
                     </div>
-                    <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Use 0 to turn it off. Exit intent detects a mouse leaving through the top of the browser viewport.', 'tickloom-popups' ); ?></p>
-                    <p class="description"><?php esc_html_e( 'If both are enabled, the first trigger to show the popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Scroll distance is measured from the top of the page. Enter 0 to disable either trigger.', 'tickloom-popups' ); ?></p>
+                    <?php self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) ); ?>
+                    <p class="description"><?php esc_html_e( 'Exit intent detects a mouse leaving through the top of the browser viewport. The first trigger to show a popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
                     <div class="tickloom-popup-fields">
                         <?php
                         self::number( 'view_limit', __( 'Automatic display limit', 'tickloom-popups' ), $value, Config::VIEW_LIMIT );
@@ -459,7 +461,12 @@ final class Admin {
                     ?>
                 </div>
                 <p class="description"><?php esc_html_e( 'Auto uses the image width or fits the text. Custom dimensions include padding and border. Set height to 0 to fit the content. The popup adapts to smaller screens.', 'tickloom-popups' ); ?></p>
-                <?php self::number( 'padding', __( 'Padding (px)', 'tickloom-popups' ), $value ); ?>
+                <div class="tickloom-popup-fields">
+                    <?php
+                    self::number( 'padding', __( 'Padding (px)', 'tickloom-popups' ), $value );
+                    self::number( 'border_radius', __( 'Corner radius (px)', 'tickloom-popups' ), $value );
+                    ?>
+                </div>
             </div>
             <h3><?php esc_html_e( 'Close button', 'tickloom-popups' ); ?></h3>
             <input type="hidden" name="closing_controls" value="1">
@@ -505,6 +512,16 @@ final class Admin {
                 </label></p>
             <?php endforeach; ?>
             <p class="description" id="tickloom-popup-rules-help"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions take precedence.', 'tickloom-popups' ); ?></p>
+            <?php if ( null !== $settings['legacy_page_ids'] ) : ?>
+                <p class="description"><?php
+                    echo esc_html( $settings['legacy_page_ids'] ? sprintf(
+                        /* translators: %s: comma-separated post and page IDs. */
+                        __( 'This popup is also limited to your previously selected IDs: %s.', 'tickloom-popups' ),
+                        implode( ', ', $settings['legacy_page_ids'] )
+                    ) : __( 'Your previous global setting selected no pages, so it blocks this popup.', 'tickloom-popups' ) );
+                ?></p>
+                <?php self::checkbox( 'remove_legacy_page_limit', __( 'Use only the display rules above', 'tickloom-popups' ), self::$submitted['remove_legacy_page_limit'] ?? '' ); ?>
+            <?php endif; ?>
             <fieldset class="tickloom-popup-devices">
                 <legend><?php esc_html_e( 'Devices', 'tickloom-popups' ); ?></legend>
                 <?php foreach ( $devices as $device => $label ) :
@@ -603,18 +620,11 @@ final class Admin {
             <form class="tickloom-popup-admin-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'tickloom_popups_settings' ); ?>
                 <input type="hidden" name="action" value="tickloom_popups_settings">
-                <div class="tickloom-popup-fields">
-                    <?php
-                    self::select( 'scope', __( 'Load on', 'tickloom-popups' ), $settings['scope'] ?? 'all',
-                        array( 'all' => __( 'All public pages', 'tickloom-popups' ), 'selected' => __( 'Selected posts and pages', 'tickloom-popups' ) ) );
-                    self::field( 'ids', __( 'Public post or page IDs, separated by commas', 'tickloom-popups' ), implode( ', ', (array) ( $settings['ids'] ?? array() ) ), 4000 );
-                    if ( current_user_can( 'manage_options' ) ) {
-                        self::checkbox( 'cleanup', __( 'Remove popup data when this plugin is deleted', 'tickloom-popups' ), ! empty( $settings['cleanup'] ) ? '1' : '' );
-                    }
-                    ?>
-                </div>
-                <p><?php esc_html_e( 'When you change where Popups loads, refresh the cached HTML pages affected by the change.', 'tickloom-popups' ); ?></p>
-                <?php submit_button(); ?>
+                <p><?php esc_html_e( 'Set display rules in each popup editor.', 'tickloom-popups' ); ?></p>
+                <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                    <?php self::checkbox( 'cleanup', __( 'Remove popup data when this plugin is deleted', 'tickloom-popups' ), ! empty( $settings['cleanup'] ) ? '1' : '' ); ?>
+                    <?php submit_button(); ?>
+                <?php endif; ?>
             </form>
         </div>
         <?php
@@ -623,24 +633,14 @@ final class Admin {
     public static function save_settings(): void {
         self::post();
         check_admin_referer( 'tickloom_popups_settings' );
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You do not have permission to manage popups.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
+        }
         try {
-            $input = self::input( array( 'scope', 'ids', 'cleanup' ) );
-            $scope = Config::choice( $input, 'scope', array( 'all', 'selected' ), 'all' );
-            $raw = trim( Config::field( $input, 'ids', 4000 ) );
-            $ids = array();
-            if ( 'selected' === $scope && '' !== $raw ) {
-                foreach ( explode( ',', $raw ) as $value ) {
-                    $id = Config::id( trim( $value ) );
-                    $post = $id ? get_post( $id ) : null;
-                    if ( ! $post || ! is_post_publicly_viewable( $post ) || '' !== $post->post_password || ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
-                        throw new InvalidArgumentException( esc_html__( 'Enter valid IDs of public posts or pages.', 'tickloom-popups' ) );
-                    }
-                    $ids[] = $id;
-                }
-            }
-            $previous = get_option( SETTINGS, array() );
-            $cleanup = current_user_can( 'manage_options' ) ? '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' ) : true === ( $previous['cleanup'] ?? false );
-            update_option( SETTINGS, array( 'scope' => $scope, 'ids' => array_values( array_unique( $ids ) ), 'cleanup' => $cleanup ), false );
+            $input = self::input( array( 'cleanup' ) );
+            $settings = (array) get_option( SETTINGS, array() );
+            $settings['cleanup'] = '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' );
+            update_option( SETTINGS, $settings, false );
         } catch ( InvalidArgumentException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
         }

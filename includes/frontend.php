@@ -52,9 +52,7 @@ final class Frontend {
         if ( $post instanceof \WP_Post && ( ! is_post_publicly_viewable( $post ) || '' !== $post->post_password ) ) {
             return false;
         }
-        $settings = get_option( SETTINGS, array() );
-        return ( $settings['scope'] ?? 'all' ) !== 'selected'
-            || ( $post instanceof \WP_Post && in_array( $post->ID, (array) ( $settings['ids'] ?? array() ), true ) );
+        return true;
     }
 
     public static function enqueue(): void {
@@ -105,8 +103,9 @@ final class Frontend {
                 'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                 'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
                 'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
-                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit' ) ),
+                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'scroll' ) ),
                 'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
+                'distance' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::SCROLL_LIMIT ),
                 'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
             ),
         ) );
@@ -154,6 +153,7 @@ final class Frontend {
             $enabled = match ( $query['trigger'] ?? '' ) {
                 'delay' => $config['open_after'] > 0 && (int) ( $query['elapsed'] ?? 0 ) >= $config['open_after'],
                 'exit' => $config['exit_intent'],
+                'scroll' => $config['scroll_after'] > 0 && (int) ( $query['distance'] ?? 0 ) >= $config['scroll_after'],
                 default => true,
             };
             if ( ! $enabled || ! Targeting::allows( $config, $device, $page ) ) {

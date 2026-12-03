@@ -16,7 +16,8 @@
     const candidates = JSON.parse(root.dataset.automatic || '[]');
     const delayed = candidates.filter(item => item.after > 0).sort((a, b) => a.after - b.after || a.id - b.id);
     const exits = candidates.filter(item => item.exit);
-    const attempted = { delay: new Set(), exit: new Set() };
+    const scrolled = candidates.filter(item => item.scroll > 0).sort((a, b) => a.scroll - b.scroll || a.id - b.id);
+    const attempted = { delay: new Set(), exit: new Set(), scroll: new Set() };
     let automaticDone = false;
     let automaticTimer;
     let dialog, heading, body, closeButton, progress;
@@ -116,6 +117,7 @@
                 dialog.showModal();
                 session.opened = true;
                 automaticDone = true;
+                removeEventListener('scroll', onScroll);
                 focusContent();
                 return true;
             } catch {
@@ -171,6 +173,7 @@
             && text(offer.message, 24000) && text(offer.closeLabel, 80) && typeof offer.hideClose === 'boolean'
             && ['auto', 'fixed'].includes(offer.sizeMode) && bounded(offer.width, 160, 2560)
             && bounded(offer.height, 0, 2560) && bounded(offer.padding, 0, 160) && bounded(offer.backdropOpacity, 0, 100)
+            && (offer.borderRadius === undefined || bounded(offer.borderRadius, 0, 100))
             && bounded(offer.closeAfter, 0, 86400)
             && [offer.background, offer.foreground, offer.backdrop, offer.border, offer.closeBackground, offer.closeColor].every(hex);
     }
@@ -200,6 +203,8 @@
             'close-color': offer.closeColor,
         };
         for (const [name, value] of Object.entries(properties)) dialog.style.setProperty('--tickloom-popup-' + name, value);
+        if (offer.borderRadius === undefined) dialog.style.removeProperty('--tickloom-popup-radius');
+        else dialog.style.setProperty('--tickloom-popup-radius', offer.borderRadius + 'px');
         const message = el('div', 'tickloom-popup-message');
         // The resolver and the authenticated preview use the same narrow server allowlist.
         message.innerHTML = offer.message;
@@ -244,18 +249,27 @@
 
     function tryAutomatic(source) {
         if (!canTryAutomatic()) return;
-        const list = source === 'exit' ? exits : delayed;
-        const next = list.find(item => eligible(item, source) && (source === 'exit' || item.after * 1000 <= performance.now()));
+        const distance = source === 'scroll' ? Math.min(99999, Math.max(0, Math.floor(window.scrollY))) : 0;
+        if (source === 'scroll' && distance < scrolled[0].scroll) return;
+        const list = source === 'exit' ? exits : source === 'scroll' ? scrolled : delayed;
+        const next = list.find(item => (
+            source === 'scroll' ? item.scroll <= distance : source === 'exit' || item.after * 1000 <= performance.now()
+        ) && eligible(item, source));
         if (next) {
             attempted[source].add(next.id);
-            if (!editingField() && open(next.id, document.activeElement, '', source)) return;
+            if (!editingField() && open(next.id, document.activeElement, '', source, distance)) return;
         }
         if (source === 'delay') scheduleAutomatic();
+        if (source === 'scroll' && attempted.scroll.size === scrolled.length) removeEventListener('scroll', onScroll);
+    }
+
+    function onScroll() {
+        tryAutomatic('scroll');
     }
 
     function finishAutomatic(active) {
         close(active.opened);
-        if (active.source === 'exit') tryAutomatic('exit');
+        if (active.source !== 'delay') tryAutomatic(active.source);
         scheduleAutomatic();
     }
 
@@ -343,6 +357,7 @@
             if (active.source) {
                 url.searchParams.set('trigger', active.source);
                 if (active.source === 'delay') url.searchParams.set('elapsed', Math.min(86400, Math.floor(start / 1000)));
+                if (active.source === 'scroll') url.searchParams.set('distance', active.distance);
             }
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const response = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
@@ -422,15 +437,18 @@
         }
     }
 
-    function open(id, trigger, fallback = '', source = '') {
+    function open(id, trigger, fallback = '', source = '', distance = 0) {
         if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
         stop();
         clearTimeout(closingTimer);
         clearTimeout(automaticTimer);
-        if (!source) automaticDone = true;
-        session = { id, trigger, fallback, source, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
+        if (!source) {
+            automaticDone = true;
+            removeEventListener('scroll', onScroll);
+        }
+        session = { id, trigger, fallback, source, distance, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
         closeButton.hidden = false;
         closeButton.textContent = '×';
         closeButton.setAttribute('aria-label', labels.close);
@@ -504,6 +522,7 @@
         close(false);
     });
     if (delayed.length) addEventListener('pageshow', scheduleAutomatic);
+    if (scrolled.length) addEventListener('scroll', onScroll, { passive: true });
     if (exits.length) {
         document.addEventListener('pointerout', event => {
             if (event.pointerType === 'mouse' && event.relatedTarget === null && event.clientY <= 10

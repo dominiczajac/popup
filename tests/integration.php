@@ -54,6 +54,10 @@ $untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" s
 $check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
 $reject( static fn() => Config::from_form( array( 'open_after' => '-1' ), array() ), 'Timed opening rejects negative values' );
 $reject( static fn() => Config::from_form( array( 'open_after' => '86401' ), array() ), 'Timed opening rejects values beyond the allowed range' );
+$reject( static fn() => Config::from_form( array( 'scroll_after' => '-1' ), array() ), 'Scroll opening rejects negative distances' );
+$reject( static fn() => Config::from_form( array( 'border_radius' => '101' ), array() ), 'Corner radius is bounded' );
+$rounded = Config::from_form( array( 'border_radius' => '0' ), array() );
+$check( 0 === Config::presentation( $rounded )['borderRadius'], 'Zero corner radius gives square corners' );
 $opening = Config::from_form( array( 'open_after' => '12', 'exit_intent' => '1' ), array() );
 $check( 12 === $opening['open_after'] && $opening['exit_intent'] && Config::valid( $opening ), 'Both opening triggers can be enabled individually per popup' );
 $previous = Config::from_form( array(), $opening );
@@ -131,7 +135,7 @@ try {
     $ids[] = $automatic_id = Repository::save( 0, 0, 'Automatic fixture', 'draft', $automatic );
     $check( ! in_array( $automatic_id, array_column( Repository::automatic( '' ), 'id' ), true ), 'Drafts are absent from automatic discovery' );
     Repository::save( $automatic_id, 1, 'Automatic fixture', 'publish', $automatic );
-    $check( array( 'id' => $automatic_id, 'after' => 12, 'exit' => true, 'devices' => Targeting::DEVICES ) === Repository::automatic( '' )[0],
+    $check( array( 'id' => $automatic_id, 'after' => 12, 'exit' => true, 'scroll' => 0, 'devices' => Targeting::DEVICES ) === Repository::automatic( '' )[0],
         'Only the public ID and trigger settings enter automatic discovery' );
     $check( true === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 11 ) )['dismiss']
         && 'active' === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 12 ) )['state']
@@ -144,6 +148,18 @@ try {
         && true === $call( $automatic_id, false, array( 'trigger' => 'exit' ) )['dismiss'],
         'Disabling automatic opening removes the hint and rejects a cached trigger while keeping manual opening' );
     wp_delete_post( $automatic_id, true );
+    array_pop( $ids );
+
+    $ids[] = $scroll_id = Repository::save( 0, 0, 'Scroll fixture', 'publish', array( 'scroll_after' => '600' ) );
+    $check( 600 === Repository::automatic( '' )[0]['scroll']
+        && true === $call( $scroll_id, false, array( 'trigger' => 'scroll', 'distance' => 599 ) )['dismiss']
+        && 'active' === $call( $scroll_id, false, array( 'trigger' => 'scroll', 'distance' => 600 ) )['state'],
+        'The resolver enforces the saved threshold for a scroll-only popup' );
+    Repository::save( $scroll_id, 1, 'Scroll fixture', 'publish', array( 'scroll_after' => '0' ) );
+    $check( ! Repository::automatic( '' ) && 'active' === $call( $scroll_id )['state']
+        && true === $call( $scroll_id, false, array( 'trigger' => 'scroll', 'distance' => 600 ) )['dismiss'],
+        'Turning off scroll removes its automatic hint and rejects requests from stale pages' );
+    wp_delete_post( $scroll_id, true );
     array_pop( $ids );
 
     $bench = array();

@@ -21,13 +21,18 @@ final class Config {
         'width' => array( 160, 2560, 544 ),
         'height' => array( 0, 2560, 0 ),
         'padding' => array( 0, 160, 20 ),
+        'border_radius' => array( 0, 100, 12 ),
         'backdrop_opacity' => array( 0, 100, 74 ),
     );
     public const CLOSE_LIMIT = 86400;
     public const OPEN_LIMIT = 86400;
+    public const SCROLL_LIMIT = 99999;
     public const VIEW_LIMIT = 100;
     public const VIEW_PERIODS = array( 'day' => 86400, 'week' => 604800, 'month' => 2592000 );
-    private const OPEN_DEFAULTS = array( 'open_after' => 0, 'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week' );
+    private const ADDED_DEFAULTS = array(
+        'open_after' => 0, 'scroll_after' => 0, 'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
+        'border_radius' => self::DIMENSIONS['border_radius'][2],
+    );
     public const CLOSE_LABEL_LIMIT = 40;
     public const MESSAGE_LIMIT = 10000;
     private const URL_LIMIT = 2048;
@@ -193,6 +198,7 @@ final class Config {
                 ! isset( $input['closing_controls'] ) && ! empty( $previous['hide_close'] ) ? '1' : '' ),
             'close_after' => self::integer( $input, 'close_after', 0, self::CLOSE_LIMIT, 0, $previous['close_after'] ?? null ),
             'open_after' => self::integer( $input, 'open_after', 0, self::OPEN_LIMIT, 0, $previous['open_after'] ?? null ),
+            'scroll_after' => self::integer( $input, 'scroll_after', 0, self::SCROLL_LIMIT, 0, $previous['scroll_after'] ?? null ),
             'view_limit' => self::integer( $input, 'view_limit', 0, self::VIEW_LIMIT, 0, $previous['view_limit'] ?? null ),
             'view_period' => self::choice( $input, 'view_period', array_keys( self::VIEW_PERIODS ), $previous['view_period'] ?? 'week' ),
             'exit_intent' => '1' === self::choice( $input, 'exit_intent', array( '', '1' ),
@@ -221,20 +227,25 @@ final class Config {
                 'config_revision', 'paused', 'schedule', 'targeting', 'close_label', 'hide_close', 'close_after', 'countdown_id',
             ) ) ) + self::COLORS + array_map( static fn( array $limits ): int => $limits[2], self::DIMENSIONS );
         }
-        return self::valid( $value ) ? $value + self::OPEN_DEFAULTS : array();
+        if ( ! self::valid( $value ) ) {
+            return array();
+        }
+        $value['targeting'] = Targeting::settings( $value );
+        return $value + self::ADDED_DEFAULTS;
     }
 
     public static function valid( $value ): bool {
         if ( ! is_array( $value ) ) {
             return false;
         }
-        $value += self::OPEN_DEFAULTS;
+        $value += self::ADDED_DEFAULTS;
         if ( self::SCHEMA !== ( $value['schema_version'] ?? null )
             || ! is_int( $value['config_revision'] ?? null ) || $value['config_revision'] < 1
             || ! is_bool( $value['paused'] ?? null ) || ! Schedule::valid( $value['schedule'] ?? null )
             || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
             || ! Targeting::valid( Targeting::settings( $value ) )
             || ! is_int( $value['open_after'] ) || $value['open_after'] < 0 || $value['open_after'] > self::OPEN_LIMIT
+            || ! is_int( $value['scroll_after'] ) || $value['scroll_after'] < 0 || $value['scroll_after'] > self::SCROLL_LIMIT
             || ! is_bool( $value['exit_intent'] )
             || ! is_int( $value['view_limit'] ) || $value['view_limit'] < 0 || $value['view_limit'] > self::VIEW_LIMIT
             || ! in_array( $value['view_period'], array_keys( self::VIEW_PERIODS ), true )
@@ -284,6 +295,7 @@ final class Config {
             'width' => $value['width'],
             'height' => $value['height'],
             'padding' => $value['padding'],
+            'borderRadius' => $value['border_radius'] ?? self::DIMENSIONS['border_radius'][2],
             'backdropOpacity' => $value['backdrop_opacity'],
             'background' => $value['background'],
             'foreground' => self::foreground( $value['background'] ),

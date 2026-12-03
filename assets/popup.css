@@ -26,7 +26,7 @@
     margin: auto;
     padding: 0;
     border: 1px solid var(--tickloom-popup-border, #dcdcde);
-    border-radius: .75rem;
+    border-radius: var(--tickloom-popup-radius, .75rem);
     background: var(--tickloom-popup-background, #fff);
     color: var(--tickloom-popup-foreground, #172033);
     font: 1rem/1.55 system-ui, sans-serif;
@@ -60,7 +60,7 @@
     z-index: 1;
     display: flex;
     justify-content: flex-end;
-    padding-inline: .5rem;
+    padding-inline: max(.5rem, calc(var(--tickloom-popup-radius, 0px) / 3));
     pointer-events: none;
 }
 .tickloom-popup-dialog[data-image-only] .tickloom-popup-controls { height: 0; }
@@ -102,7 +102,7 @@ a.tickloom-popup-trigger {
 .tickloom-popup-dialog .tickloom-popup-close {
     min-width: 44px;
     max-inline-size: 80%;
-    margin-block-start: .5rem;
+    margin-block-start: max(.5rem, calc(var(--tickloom-popup-radius, 0px) / 5));
     white-space: normal;
     overflow-wrap: anywhere;
     background: var(--tickloom-popup-close-background, #f0f3f9);

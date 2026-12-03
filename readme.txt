@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -37,7 +37,7 @@ Paste a public page address ending in #tickloom-popup-123 into the Promo Bars bu
 
 = How do automatic triggers work? =
 
-Set the delay in seconds under Opening. A value of 0 disables timed opening. Exit intent detects a mouse leaving through the top of the browser viewport on a visible page. Both settings can be enabled together. At most one popup opens automatically during a page visit. Schedules, display rules and linked timer deadlines still apply. The plugin does not interrupt an active form field or another modal.
+Under Opening, set the delay in seconds or the scroll distance in pixels from the top of the page. Enter 0 to disable either trigger. Exit intent detects a mouse leaving through the top of the browser viewport on a visible page. Triggers can work together. The first to display a popup wins, with at most one automatic opening during a page visit. Schedules, display rules, automatic display limits and linked timer deadlines still apply. The plugin does not interrupt an active form field or another modal.
 
 = How do I limit automatic displays? =
 
@@ -45,7 +45,7 @@ Under Opening, set Automatic display limit and choose Day, Week or Month. The li
 
 = How do I set display rules and closing behavior? =
 
-Choose Mobile, Tablet, or Desktop under Display rules. The breakpoints are 768 and 1024 pixels. Select Entire site, All posts, All pages or Homepage and add optional include and exclude rules by post or page ID, exact path or path prefix. Exclusions take precedence. These rules narrow the locations covered by the plugin-wide Load on setting.
+Choose Mobile, Tablet, or Desktop in the popup's Display rules. The breakpoints are 768 and 1024 pixels. Select Entire site, All posts, All pages or Homepage and add optional include and exclude rules by post or page ID, exact path or path prefix. Exclusions take precedence. For a popup that inherited the previous global list of selected pages, the editor shows the restriction and lets you remove it per popup.
 
 The closing delay starts when the popup appears. A linked timer closes an open popup at its deadline and prevents later openings. When both are set, the earlier event takes priority. If the timer becomes unavailable, the popup uses its own schedule and closing delay. Visitors can press Esc or click or tap the backdrop, including when the close button is hidden.
 
@@ -55,7 +55,7 @@ The button is a real link to its fallback destination. The link still works when
 
 = How do I configure page caching? =
 
-Keep page cache enabled. Bypass caching for the REST resolver under /wp-json/tickloom-popups/v1/popups/ or the corresponding rest_route query parameter. Keep the Popups script and stylesheet available on destinations. Refresh cached HTML after upgrading, changing Load on or automatic opening settings, or adding an embedded trigger. Cached markup only provides trigger hints. The resolver checks current eligibility again before opening.
+Keep page cache enabled. Bypass caching for the REST resolver under /wp-json/tickloom-popups/v1/popups/ or the corresponding rest_route query parameter. Keep the Popups script and stylesheet available on destinations. Refresh cached HTML after upgrading, changing display rules or automatic opening settings, or adding an embedded trigger. Cached markup only provides trigger hints. The resolver checks current eligibility again before opening.
 
 = What happens to a popup I created in an earlier version? =
 
@@ -63,9 +63,14 @@ Saved headings and Media Library images appear in the content editor. Existing p
 
 = What does the plugin store? =
 
-The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type and, for timed openings, the elapsed time in seconds. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
+The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
 == Changelog ==
+
+= 0.4.3 =
+* Open a popup after the visitor scrolls a configurable distance from the top of the page.
+* Set the popup corner radius in pixels, including 0 for square corners.
+* Manage display rules in each popup editor.
 
 = 0.4.2 =
 * Limit automatic openings per popup and browser over a rolling day, week or month.

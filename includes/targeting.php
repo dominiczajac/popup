@@ -18,12 +18,20 @@ final class Targeting {
     );
 
     public static function settings( array $config ): array {
-        return $config['targeting'] ?? self::DEFAULTS;
+        $targeting = $config['targeting'] ?? self::DEFAULTS;
+        if ( is_array( $targeting ) && ! array_key_exists( 'legacy_page_ids', $targeting ) ) {
+            $legacy = isset( $config['config_revision'] ) ? get_option( SETTINGS, array() ) : array();
+            $targeting['legacy_page_ids'] = 'selected' === ( $legacy['scope'] ?? '' )
+                ? array_values( array_filter( (array) ( $legacy['ids'] ?? array() ), 'is_int' ) )
+                : null;
+        }
+        return $targeting;
     }
 
     public static function from_form( array $input, array $previous ): array {
+        $settings = self::settings( $previous );
         if ( ! isset( $input['targeting_controls'] ) ) {
-            return self::settings( $previous );
+            return $settings;
         }
         $devices = array();
         foreach ( self::DEVICES as $device ) {
@@ -36,6 +44,8 @@ final class Targeting {
             'display_scope' => Config::choice( $input, 'display_scope', self::SCOPES, 'site' ),
             'include_rules' => self::rules( $input, 'include_rules' ),
             'exclude_rules' => self::rules( $input, 'exclude_rules' ),
+            'legacy_page_ids' => '1' === Config::choice( $input, 'remove_legacy_page_limit', array( '', '1' ), '' )
+                ? null : $settings['legacy_page_ids'],
         );
     }
 
@@ -92,6 +102,11 @@ final class Targeting {
             }
         }
         if ( count( array_unique( $settings['devices'] ) ) !== count( $settings['devices'] ) ) {
+            return false;
+        }
+        $legacy = $settings['legacy_page_ids'] ?? null;
+        if ( null !== $legacy && ( ! is_array( $legacy ) || ! array_is_list( $legacy )
+            || array_filter( $legacy, static fn( $id ) => ! is_int( $id ) || $id < 1 ) ) ) {
             return false;
         }
         foreach ( array( 'include_rules', 'exclude_rules' ) as $key ) {
@@ -158,7 +173,8 @@ final class Targeting {
         $include = $settings['include_rules'];
         $exclude = $settings['exclude_rules'];
         $scope = $settings['display_scope'];
-        if ( 'site' === $scope && ! $include && ! $exclude ) {
+        $legacy = $settings['legacy_page_ids'] ?? null;
+        if ( 'site' === $scope && ! $include && ! $exclude && null === $legacy ) {
             return true;
         }
         $page = self::page( $token );
@@ -166,6 +182,9 @@ final class Targeting {
             return false;
         }
         list( $id, $type, $home, $path ) = $page;
+        if ( null !== $legacy && ! in_array( $id, $legacy, true ) ) {
+            return false;
+        }
         $matches_scope = match ( $scope ) {
             'site' => ! $include,
             'posts' => 'post' === $type,

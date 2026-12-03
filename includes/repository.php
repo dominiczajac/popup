@@ -78,13 +78,13 @@ final class Repository {
         $candidates = array();
         foreach ( $ids as $id ) {
             $config = self::config( (int) $id );
-            if ( ! $config || ( ! $config['open_after'] && ! $config['exit_intent'] ) ) {
+            if ( ! $config || ! self::has_automatic_trigger( $config ) ) {
                 continue;
             }
             $settings = Targeting::settings( $config );
             if ( Targeting::allows_page( $settings, $page ) ) {
                 $candidates[] = array( 'id' => (int) $id, 'after' => $config['open_after'],
-                    'exit' => $config['exit_intent'], 'devices' => $settings['devices'] );
+                    'exit' => $config['exit_intent'], 'scroll' => $config['scroll_after'], 'devices' => $settings['devices'] );
             }
         }
         return $candidates;
@@ -184,7 +184,7 @@ final class Repository {
     }
 
     private static function write( int $id, array $config ): void {
-        $automatic = $config['open_after'] > 0 || $config['exit_intent'];
+        $automatic = self::has_automatic_trigger( $config );
         // A leftover marker after a failed write is harmless: discovery checks the saved configuration.
         if ( ( $automatic && ! metadata_exists( 'post', $id, self::AUTOMATIC_META )
                 && ! add_post_meta( $id, self::AUTOMATIC_META, '1', true ) )
@@ -194,6 +194,10 @@ final class Repository {
         if ( ! $automatic && metadata_exists( 'post', $id, self::AUTOMATIC_META ) ) {
             delete_post_meta( $id, self::AUTOMATIC_META );
         }
+    }
+
+    private static function has_automatic_trigger( array $config ): bool {
+        return $config['open_after'] > 0 || $config['scroll_after'] > 0 || $config['exit_intent'];
     }
 
     private static function update_post( int $id, string $title, string $status ): void {
