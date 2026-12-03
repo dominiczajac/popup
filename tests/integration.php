@@ -56,6 +56,15 @@ $check( 100 === $previous_button['closeBackgroundOpacity'] && 0 === $previous_bu
     'Older popups retain a solid button background and no visible border' );
 $reject( static fn() => Config::from_form( array( 'close_background_opacity' => '101' ), array() ), 'Button background opacity is bounded' );
 $reject( static fn() => Config::from_form( array( 'close_border_width' => '13' ), array() ), 'Close button border width is bounded' );
+$styles = Config::from_form( array( 'custom_css' => "background-color: #123;\r\nborder-radius: 19px;\nborder-radius: 23px;" ), array() );
+$check( Config::valid( $styles ) && array( 'background-color' => '#123', 'border-radius' => '23px', 'color' => '#ffffff' )
+    === Config::presentation( $styles )['customCss'], 'The final supported declaration wins and a custom background keeps automatic contrast' );
+$check( $styles['custom_css'] === Config::from_form( array(), $styles )['custom_css']
+    && ! isset( Config::presentation( Config::from_form( array( 'custom_css' => '' ), $styles ) )['customCss'] ),
+    'An older editor preserves custom CSS and an empty editor value removes its overrides' );
+$reject( static fn() => Config::from_form( array( 'custom_css' => 'body { color: #123; }' ), array() ), 'Custom CSS rejects selectors' );
+$reject( static fn() => Config::from_form( array( 'custom_css' => 'background-color: url(/image)' ), array() ), 'Custom CSS rejects URL values' );
+$reject( static fn() => Config::from_form( array( 'custom_css' => 'position: fixed' ), array() ), 'Custom CSS rejects positioning rules' );
 $untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" srcset="https://example.invalid/photo.png 2x" alt="Example"></p>' );
 $check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
 $reject( static fn() => Config::from_form( array( 'open_after' => '-1' ), array() ), 'Timed opening rejects negative values' );

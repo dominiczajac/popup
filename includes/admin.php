@@ -43,6 +43,23 @@ final class Admin {
             }
             wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
             if ( null !== self::edit_id() ) {
+                $css_editor = wp_enqueue_code_editor( array(
+                    'type' => 'text/css',
+                    'codemirror' => array(
+                        'lint' => false,
+                        'mode' => array( 'name' => 'css', 'inline' => true ),
+                        'screenReaderLabel' => __( 'Popup style declarations', 'tickloom-popups' ),
+                    ),
+                ) );
+                if ( $css_editor ) {
+                    wp_add_inline_script( 'code-editor',
+                        'document.addEventListener("DOMContentLoaded", function () {'
+                        . ' const field = document.getElementById("tickloom-popup-css");'
+                        . ' if (field) wp.codeEditor.initialize(field, ' . wp_json_encode( $css_editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ')'
+                        . '.codemirror.getInputField().setAttribute("aria-describedby", "tickloom-popup-css-help");'
+                        . ' }, {once: true});'
+                    );
+                }
                 $dependencies = array();
                 if ( current_user_can( 'upload_files' ) ) {
                     wp_enqueue_media();
@@ -110,7 +127,7 @@ final class Admin {
 
     private static function form_input(): array {
         return self::input( array_merge(
-            array( 'id', 'revision', 'name', 'status', 'message_html', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+            array( 'id', 'revision', 'name', 'status', 'message_html', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
                 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
@@ -311,6 +328,7 @@ final class Admin {
         list( $end, $end_fold ) = Schedule::form_boundary( $schedule['end'], $schedule['timezone'] );
         $fields = self::$submitted + array(
             'name' => $post->post_title ?? '', 'schedule' => $schedule['mode'],
+            'custom_css' => Custom_CSS::text( $config['custom_css'] ?? array() ),
             'start' => $start, 'end' => $end, 'start_fold' => $start_fold, 'end_fold' => $end_fold,
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
             'paused' => ! empty( $config['paused'] ) || 'draft' === ( $post->post_status ?? '' ) ? '1' : '',
@@ -498,6 +516,18 @@ final class Admin {
             <?php if ( ! Countdown::available() ) : ?>
                 <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
             <?php endif; ?>
+            <h3><?php esc_html_e( 'Custom CSS', 'tickloom-popups' ); ?></h3>
+            <label for="tickloom-popup-css"><?php esc_html_e( 'Popup style declarations', 'tickloom-popups' ); ?></label>
+            <textarea id="tickloom-popup-css" name="custom_css" class="large-text code" dir="ltr" rows="5"
+                maxlength="<?php echo esc_attr( (string) Custom_CSS::LIMIT ); ?>" aria-describedby="tickloom-popup-css-help"><?php
+                    echo esc_textarea( $value( 'custom_css' ) );
+                ?></textarea>
+            <p id="tickloom-popup-css-help" class="description">
+                <strong><?php esc_html_e( 'Custom CSS overrides the corresponding appearance settings for this popup.', 'tickloom-popups' ); ?></strong>
+                <?php esc_html_e( 'Enter one supported declaration per line.', 'tickloom-popups' ); ?>
+                <code>border-radius: 12px;</code><br>
+                <code><?php echo esc_html( implode( ', ', Custom_CSS::properties() ) ); ?></code>
+            </p>
         </section>
         <?php
     }

@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.8
+Stable tag: 0.4.9
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -26,6 +26,10 @@ Choose where each popup can open by device and by page or post. Customize or hid
 5. Visit a page that matches the display rules. Use Preview unsaved popup in the editor to inspect unpublished content and appearance privately.
 
 == Frequently Asked Questions ==
+
+= Can I override the popup appearance with CSS? =
+
+Use Custom CSS under Appearance. Enter one supported declaration per line. These styles override the corresponding appearance settings for that popup, including in its unsaved preview.
 
 = Can I show a countdown inside a popup? =
 
@@ -66,6 +70,9 @@ Saved headings and Media Library images appear in the content editor. Existing p
 The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
 == Changelog ==
+
+= 0.4.9 =
+* Add a per-popup CSS editor with syntax highlighting and scoped appearance overrides.
 
 = 0.4.8 =
 * Group close button colors with its other settings. Set the button background opacity, border width and border color.

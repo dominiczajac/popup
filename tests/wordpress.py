@@ -196,6 +196,10 @@ with sync_playwright() as playwright:
     admin.locator('#tickloom_popup_message-html').click()
     admin.locator('#tickloom_popup_message').fill('<h2>Unsaved preview offer</h2>')
     editor.get_by_label('Corner radius (px)').fill('27')
+    css_editor = editor.locator('#tickloom-popup-css + .CodeMirror')
+    expect(css_editor).to_be_visible()
+    expect(editor.get_by_text('Custom CSS overrides the corresponding appearance settings for this popup.')).to_be_visible()
+    css_editor.evaluate("(node, css) => node.CodeMirror.setValue(css)", 'border-radius: 18px;\nbackground-color: #222;')
     close_settings.get_by_label('Close button background opacity (%)').fill('0')
     close_settings.get_by_label('Close button border width (px)').fill('0')
     with admin.context.expect_page() as opened:
@@ -203,7 +207,9 @@ with sync_playwright() as playwright:
     preview = opened.value
     preview.get_by_role('button', name='Open preview').click()
     expect(preview.get_by_role('dialog', name='Unsaved preview offer')).to_be_visible()
-    expect(preview.get_by_role('dialog')).to_have_css('border-radius', '27px')
+    expect(preview.get_by_role('dialog')).to_have_css('border-radius', '18px')
+    expect(preview.get_by_role('dialog')).to_have_css('background-color', 'rgb(34, 34, 34)')
+    check(True, 'The WordPress code editor sends unsaved CSS overrides to the popup preview')
     preview_close = preview.get_by_role('dialog').get_by_role('button', name='Close')
     expect(preview_close).to_have_css('background-color', re.compile(r'^rgba\(\d+, \d+, \d+, 0\)$'))
     expect(preview_close).to_have_css('border-top-width', '0px')
@@ -550,6 +556,7 @@ with sync_playwright() as playwright:
     action = editor.get_attribute('action')
     fields.update(name='Targeted popup', message_html='<h2>Targeted offer</h2>', close_label='Dismiss offer',
                   size_mode='fixed', width='520', height='280', padding='0',
+                  custom_css='background-color: #345;\nborder-radius: 18px;\npadding-inline: 8px;',
                   close_x='left', close_y='bottom', backdrop_effect='blur', backdrop_blur='11',
                   device_tablet='1', device_desktop='1', include_rules=f'{carrier}\n{outside_id}',
                   exclude_rules=str(outside_id))
@@ -572,9 +579,13 @@ with sync_playwright() as playwright:
     expect(targeted.get_by_role('button', name='Dismiss offer')).to_be_visible()
     check(targeted.get_by_role('dialog').evaluate('''node => {
         const { width, height } = node.getBoundingClientRect();
-        const padding = getComputedStyle(node.querySelector('.tickloom-popup-body')).padding;
-        return width === 520 && height === 280 && padding === '0px';
+        const padding = getComputedStyle(node.querySelector('.tickloom-popup-body'));
+        return width === 520 && height === 280 && padding.paddingBlockStart === '0px';
     }'''), 'Custom width, height and padding apply at the exact pixel dimensions')
+    expect(targeted.get_by_role('dialog')).to_have_css('background-color', 'rgb(51, 68, 85)')
+    expect(targeted.get_by_role('dialog')).to_have_css('border-radius', '18px')
+    expect(targeted.locator('.tickloom-popup-body')).to_have_css('padding-inline-start', '8px')
+    check(True, 'Saved custom CSS overrides background, radius and padding on the public popup')
     check(targeted.get_by_role('dialog').evaluate("""node => {
         const dialog = node.getBoundingClientRect();
         const close = node.querySelector('.tickloom-popup-close').getBoundingClientRect();
@@ -591,13 +602,14 @@ with sync_playwright() as playwright:
     expect(editor.get_by_label('Backdrop color HEX')).to_be_hidden()
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
-    saved_target = admin.request.post(action, form=dict(fields, hide_close='1', close_after='2'), max_redirects=0)
+    saved_target = admin.request.post(action, form=dict(fields, hide_close='1', close_after='2', custom_css=''), max_redirects=0)
     assert saved_target.status == 302
     targeted.set_viewport_size({'width': 1024, 'height': 750})
     for method in ('escape', 'backdrop', 'delay'):
         targeted.goto(destination)
         targeted.goto(destination + target_hash)
         expect(targeted.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        expect(targeted.get_by_role('dialog')).to_have_css('background-color', 'rgb(255, 255, 255)')
         expect(targeted.get_by_role('button', name='Dismiss offer')).to_have_count(0)
         if method == 'escape':
             targeted.keyboard.press('Escape')

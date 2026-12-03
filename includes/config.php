@@ -44,6 +44,7 @@ final class Config {
         'close_background_opacity' => self::DIMENSIONS['close_background_opacity'][2],
         'close_border_width' => self::DIMENSIONS['close_border_width'][2],
         'close_border_color' => self::COLORS['close_border_color'],
+        'custom_css' => array(),
     );
     public const CLOSE_LABEL_LIMIT = 40;
     public const MESSAGE_LIMIT = 10000;
@@ -204,6 +205,9 @@ final class Config {
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
             'paused' => '1' === self::choice( $input, 'paused', array( '', '1' ), '' ),
             'message_html' => $message,
+            'custom_css' => array_key_exists( 'custom_css', $input )
+                ? Custom_CSS::parse( self::field( $input, 'custom_css', Custom_CSS::LIMIT ) )
+                : ( $previous['custom_css'] ?? array() ),
             'size_mode' => self::choice( $input, 'size_mode', array( 'auto', 'fixed' ), $previous['size_mode'] ?? 'auto' ),
             'backdrop_effect' => self::choice( $input, 'backdrop_effect', self::BACKDROP_EFFECTS, $previous['backdrop_effect'] ?? 'color' ),
             'close_label' => sanitize_text_field( self::field( $input, 'close_label', self::CLOSE_LABEL_LIMIT, $previous['close_label'] ?? '' ) ),
@@ -264,6 +268,7 @@ final class Config {
         if ( self::SCHEMA !== ( $value['schema_version'] ?? null )
             || ! is_int( $value['config_revision'] ?? null ) || $value['config_revision'] < 1
             || ! is_bool( $value['paused'] ?? null ) || ! Schedule::valid( $value['schedule'] ?? null )
+            || ! Custom_CSS::valid( $value['custom_css'] )
             || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
             || ! in_array( $value['backdrop_effect'], self::BACKDROP_EFFECTS, true )
             || ! in_array( $value['close_x'], self::CLOSE_X, true ) || ! in_array( $value['close_y'], self::CLOSE_Y, true )
@@ -344,6 +349,13 @@ final class Config {
         );
         if ( ! empty( $value['view_limit'] ) ) {
             $presentation['frequency'] = array( 'limit' => $value['view_limit'], 'seconds' => self::VIEW_PERIODS[ $value['view_period'] ] );
+        }
+        if ( $value['custom_css'] ) {
+            $styles = $value['custom_css'];
+            if ( isset( $styles['background-color'] ) && ! isset( $styles['color'] ) ) {
+                $styles['color'] = self::foreground( $styles['background-color'] );
+            }
+            $presentation['customCss'] = $styles;
         }
         return $presentation;
     }

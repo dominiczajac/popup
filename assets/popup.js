@@ -216,6 +216,22 @@
         return `rgba(${channels.join(', ')}, ${opacity / 100})`;
     }
 
+    function applyCustomCss(styles = {}) {
+        const supported = ['background-color', 'color', 'border-color', 'border-radius', 'border-width',
+            'border-style', 'font-size', 'font-weight', 'letter-spacing', 'text-align', 'text-transform',
+            'padding-block', 'padding-inline'];
+        const appearanceProperties = {
+            'padding-block': '--tickloom-popup-padding-block',
+            'padding-inline': '--tickloom-popup-padding-inline',
+            'border-radius': '--tickloom-popup-radius',
+        };
+        for (const [name, value] of Object.entries(styles ?? {})) {
+            if (supported.includes(name) && typeof value === 'string' && /^[#a-z0-9-]{1,12}$/i.test(value)) {
+                dialog.style.setProperty(appearanceProperties[name] ?? name, value);
+            }
+        }
+    }
+
     function render(offer, revision) {
         const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
         const signature = JSON.stringify([revision, offer, hideClose]);
@@ -257,9 +273,10 @@
             'close-border-width': (offer.closeBorderWidth ?? 0) + 'px',
             'close-border-color': offer.closeBorderColor ?? 'transparent',
         };
+        dialog.removeAttribute('style');
         for (const [name, value] of Object.entries(properties)) dialog.style.setProperty('--tickloom-popup-' + name, value);
-        if (offer.borderRadius === undefined) dialog.style.removeProperty('--tickloom-popup-radius');
-        else dialog.style.setProperty('--tickloom-popup-radius', offer.borderRadius + 'px');
+        if (offer.borderRadius !== undefined) dialog.style.setProperty('--tickloom-popup-radius', offer.borderRadius + 'px');
+        applyCustomCss(offer.customCss);
         const message = el('div', 'tickloom-popup-message');
         // The resolver and the authenticated preview use the same narrow server allowlist.
         message.innerHTML = offer.message;
