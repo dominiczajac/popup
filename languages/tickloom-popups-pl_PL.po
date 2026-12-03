@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-3.0-only.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Popups 0.4.4\n"
+"Project-Id-Version: Tickloom Popups 0.4.5\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,16 +11,16 @@ msgstr ""
 "X-Domain: tickloom-popups\n"
 
 #. translators: %s: color role.
-#: includes/admin.php:587
+#: includes/admin.php:565
 #, php-format
 msgid "%s HEX"
 msgstr "%s (HEX)"
 
-#: includes/admin.php:96 includes/config.php:51
+#: includes/admin.php:103 includes/config.php:51
 msgid "A field has an invalid value or exceeds its length limit."
 msgstr "Pole zawiera nieprawidłową wartość lub przekracza dozwoloną długość."
 
-#: includes/admin.php:487
+#: includes/admin.php:465
 msgid ""
 "A linked timer closes the popup at its deadline and prevents later openings."
 " If a delay is also set, the earlier event closes it. An unavailable timer "
@@ -38,11 +38,11 @@ msgstr ""
 "Trwa zapisywanie okna lub baza nie obsługuje blokady edycji. Odśwież stronę "
 "i spróbuj ponownie."
 
-#: includes/admin.php:257
+#: includes/admin.php:264
 msgid "Actions"
 msgstr "Działania"
 
-#: includes/admin.php:489
+#: includes/admin.php:467
 msgid "Activate Tickloom Countdown Timers to choose a timer."
 msgstr "Włącz Tickloom Countdown Timers, aby wybrać licznik."
 
@@ -50,39 +50,39 @@ msgstr "Włącz Tickloom Countdown Timers, aby wybrać licznik."
 msgid "Activate Tickloom Popups separately on each site."
 msgstr "Aktywuj Tickloom Popups osobno w każdej witrynie."
 
-#: includes/admin.php:242
+#: includes/admin.php:249
 msgid "Active"
 msgstr "Aktywne"
 
-#: includes/admin.php:427
+#: includes/admin.php:54
 msgid "Add image"
 msgstr "Dodaj obraz"
 
-#: includes/admin.php:229
+#: includes/admin.php:236
 msgid "Add popup"
 msgstr "Dodaj popup"
 
-#: includes/admin.php:504
+#: includes/admin.php:482
 msgid "All pages"
 msgstr "Wszystkie strony"
 
-#: includes/admin.php:503
+#: includes/admin.php:481
 msgid "All posts"
 msgstr "Wszystkie wpisy"
 
-#: includes/admin.php:545
+#: includes/admin.php:523
 msgid "Always"
 msgstr "Zawsze"
 
-#: includes/admin.php:435
+#: includes/admin.php:413
 msgid "Appearance"
 msgstr "Wygląd"
 
-#: includes/admin.php:455
+#: includes/admin.php:433
 msgid "Auto (fit to content)"
 msgstr "Auto (dopasuj do treści)"
 
-#: includes/admin.php:463
+#: includes/admin.php:441
 msgid ""
 "Auto uses the image width or fits the text. Custom dimensions include "
 "padding and border. Set height to 0 to fit the content. The popup adapts to "
@@ -92,27 +92,27 @@ msgstr ""
 "uwzględniają margines wewnętrzny i obramowanie. Ustaw wysokość na 0, aby "
 "dopasować ją do treści. Popup zmniejsza się na mniejszych ekranach."
 
-#: includes/admin.php:348
+#: includes/admin.php:355
 msgid "Automatic display limit"
 msgstr "Limit automatycznych wyświetleń"
 
-#: includes/admin.php:227
+#: includes/admin.php:234
 msgid "Back to popups"
 msgstr "Wróć do listy popupów"
 
-#: includes/admin.php:441
+#: includes/admin.php:419
 msgid "Backdrop color"
 msgstr "Kolor przyciemnienia strony"
 
-#: includes/admin.php:449
+#: includes/admin.php:427
 msgid "Backdrop opacity (%)"
 msgstr "Krycie przyciemnienia (%)"
 
-#: includes/admin.php:440
+#: includes/admin.php:418
 msgid "Background color"
 msgstr "Kolor tła"
 
-#: includes/admin.php:442
+#: includes/admin.php:420
 msgid "Border color"
 msgstr "Kolor obramowania"
 
@@ -121,7 +121,7 @@ msgid "Button label"
 msgstr "Etykieta przycisku"
 
 #. translators: %s: color role.
-#: includes/admin.php:590
+#: includes/admin.php:568
 #, php-format
 msgid "Choose %s"
 msgstr "Wybierz kolor (%s)"
@@ -138,35 +138,35 @@ msgstr "Wybierz jedno z dostępnych ustawień."
 msgid "Close"
 msgstr "Zamknij"
 
-#: includes/admin.php:477
+#: includes/admin.php:455
 msgid "Close after (seconds)"
 msgstr "Zamknij po (sekundy)"
 
-#: includes/admin.php:483
+#: includes/admin.php:461
 msgid "Close at the end of this Tickloom timer"
 msgstr "Zamknij po zakończeniu odliczania"
 
-#: includes/admin.php:471
+#: includes/admin.php:449
 msgid "Close button"
 msgstr "Przycisk zamykania"
 
-#: includes/admin.php:443
+#: includes/admin.php:421
 msgid "Close button background"
 msgstr "Tło przycisku zamykania"
 
-#: includes/admin.php:475
+#: includes/admin.php:453
 msgid "Close button label"
 msgstr "Etykieta przycisku zamykania"
 
-#: includes/admin.php:444
+#: includes/admin.php:422
 msgid "Close button text color"
 msgstr "Kolor tekstu przycisku zamykania"
 
-#: includes/admin.php:436
+#: includes/admin.php:414
 msgid "Colors"
 msgstr "Kolory"
 
-#: includes/admin.php:330
+#: includes/admin.php:337
 msgid "Content"
 msgstr "Treść"
 
@@ -176,7 +176,7 @@ msgstr "Treść"
 msgid "Copy of %s"
 msgstr "Kopia %s"
 
-#: includes/admin.php:467
+#: includes/admin.php:445
 msgid "Corner radius (px)"
 msgstr "Zaokrąglenie narożników (px)"
 
@@ -184,29 +184,29 @@ msgstr "Zaokrąglenie narożników (px)"
 msgid "Countdown timer"
 msgstr "Licznik odliczania"
 
-#: includes/admin.php:259
+#: includes/admin.php:266
 msgid "Create your first popup to see it here."
 msgstr "Utwórz pierwszy popup, aby zobaczyć go na liście."
 
-#: includes/admin.php:455
+#: includes/admin.php:433
 msgid "Custom (pixels)"
 msgstr "Rozmiar własny (w pikselach)"
 
 #. translators: %s: saved time zone.
-#: includes/admin.php:548
+#: includes/admin.php:526
 #, php-format
 msgid "Date range time zone: %s"
 msgstr "Strefa czasowa zakresu dat: %s"
 
-#: includes/admin.php:350
+#: includes/admin.php:357
 msgid "Day"
 msgstr "Dzień"
 
-#: includes/admin.php:497
+#: includes/admin.php:475
 msgid "Desktop"
 msgstr "Komputer"
 
-#: includes/admin.php:533
+#: includes/admin.php:511
 msgid ""
 "Device types use viewport width. Leaving all boxes unchecked shows the popup"
 " on all devices."
@@ -215,47 +215,47 @@ msgstr ""
 "Jeśli nie zaznaczysz żadnego pola, popup będzie dostępny na wszystkich "
 "urządzeniach."
 
-#: includes/admin.php:526
+#: includes/admin.php:504
 msgid "Devices"
 msgstr "Urządzenia"
 
-#: includes/admin.php:376
+#: includes/admin.php:383
 msgid "Direct link"
 msgstr "Bezpośredni odnośnik"
 
-#: includes/admin.php:502
+#: includes/admin.php:480
 msgid "Display on"
 msgstr "Wyświetlaj na"
 
-#: includes/admin.php:500
+#: includes/admin.php:478
 msgid "Display rules"
 msgstr "Reguły wyświetlania"
 
-#: includes/admin.php:283
+#: includes/admin.php:290
 msgid "Duplicate"
 msgstr "Powiel"
 
-#: includes/admin.php:282
+#: includes/admin.php:289
 msgid "Edit"
 msgstr "Edytuj"
 
-#: includes/admin.php:327
+#: includes/admin.php:334
 msgid "Edit popup"
 msgstr "Edytuj popup"
 
-#: includes/admin.php:370
+#: includes/admin.php:377
 msgid "Embed codes"
 msgstr "Kody osadzania"
 
-#: includes/admin.php:553
+#: includes/admin.php:531
 msgid "End"
 msgstr "Koniec"
 
-#: includes/admin.php:554
+#: includes/admin.php:532
 msgid "End if the hour repeats"
 msgstr "Zakończ, jeśli godzina się powtórzy"
 
-#: includes/admin.php:243
+#: includes/admin.php:250
 msgid "Ended"
 msgstr "Zakończone"
 
@@ -267,7 +267,7 @@ msgstr ""
 "Podaj identyfikator okna, etykietę oraz adres zapasowy HTTP, HTTPS lub "
 "ścieżkę w tej witrynie."
 
-#: includes/admin.php:145
+#: includes/admin.php:152
 msgid "Enter a popup name."
 msgstr "Wpisz nazwę popupa."
 
@@ -289,15 +289,15 @@ msgstr "Podaj poprawną datę i godzinę lokalną."
 msgid "Enter a whole number from %1$d to %2$d."
 msgstr "Wpisz liczbę całkowitą od %1$d do %2$d."
 
-#: includes/admin.php:503
+#: includes/admin.php:481
 msgid "Entire site"
 msgstr "Cała witryna"
 
-#: includes/admin.php:506
+#: includes/admin.php:484
 msgid "Exclude rules"
 msgstr "Reguły wykluczania"
 
-#: includes/admin.php:345
+#: includes/admin.php:352
 msgid ""
 "Exit intent detects a mouse leaving through the top of the browser viewport."
 " The first trigger to show a popup wins. Automatic opening is limited to "
@@ -311,27 +311,27 @@ msgstr ""
 msgid "Fallback address"
 msgstr "Adres zapasowy"
 
-#: includes/admin.php:539
+#: includes/admin.php:517
 msgid "First occurrence"
 msgstr "Pierwsze wystąpienie"
 
-#: includes/admin.php:460
+#: includes/admin.php:438
 msgid "Height (px)"
 msgstr "Wysokość (px)"
 
-#: includes/admin.php:476
+#: includes/admin.php:454
 msgid "Hide close button"
 msgstr "Ukryj przycisk zamykania"
 
-#: includes/admin.php:504
+#: includes/admin.php:482
 msgid "Homepage"
 msgstr "Strona główna"
 
-#: includes/admin.php:506
+#: includes/admin.php:484
 msgid "Include rules"
 msgstr "Reguły uwzględniania"
 
-#: includes/admin.php:426
+#: includes/admin.php:56
 msgid "Insert image"
 msgstr "Wstaw obraz"
 
@@ -339,13 +339,13 @@ msgstr "Wstaw obraz"
 msgid "Keep each set of display rules within 8,192 bytes."
 msgstr "Każdy zestaw reguł wyświetlania może mieć maksymalnie 8192 bajty."
 
-#: includes/admin.php:557
+#: includes/admin.php:535
 msgid "Leave a date empty for an open start or end."
 msgstr ""
 "Pozostaw pole daty puste, aby nie ograniczać początku lub końca "
 "wyświetlania."
 
-#: includes/admin.php:349
+#: includes/admin.php:356
 msgid "Limit period"
 msgstr "Okres limitu"
 
@@ -353,31 +353,31 @@ msgstr "Okres limitu"
 msgid "Loading popup…"
 msgstr "Wczytywanie popupa…"
 
-#: includes/admin.php:497
+#: includes/admin.php:475
 msgid "Mobile"
 msgstr "Telefon"
 
-#: includes/admin.php:352
+#: includes/admin.php:359
 msgid "Month"
 msgstr "Miesiąc"
 
-#: includes/admin.php:284
+#: includes/admin.php:291
 msgid "Move to trash"
 msgstr "Przenieś do kosza"
 
-#: includes/admin.php:327
+#: includes/admin.php:334
 msgid "New popup"
 msgstr "Nowy popup"
 
-#: includes/admin.php:293
+#: includes/admin.php:300
 msgid "Next page"
 msgstr "Następna strona"
 
-#: includes/admin.php:479
+#: includes/admin.php:457
 msgid "No linked timer"
 msgstr "Brak powiązanego licznika"
 
-#: includes/admin.php:545
+#: includes/admin.php:523
 msgid "One date range"
 msgstr "Jeden zakres dat"
 
@@ -386,31 +386,31 @@ msgctxt "block description"
 msgid "Open a Tickloom popup from a link with a fallback destination."
 msgstr "Otwórz popup Tickloom odnośnikiem z adresem zapasowym."
 
-#: includes/admin.php:339
+#: includes/admin.php:346
 msgid "Open after (seconds)"
 msgstr "Otwórz po (sekundy)"
 
-#: includes/admin.php:340
+#: includes/admin.php:347
 msgid "Open after scrolling (px)"
 msgstr "Otwórz po przewinięciu (px)"
 
-#: includes/admin.php:344
+#: includes/admin.php:351
 msgid "Open on exit intent"
 msgstr "Otwórz przy zamiarze wyjścia (exit intent)"
 
-#: includes/admin.php:374
+#: includes/admin.php:381
 msgid "Open popup"
 msgstr "Otwórz popup"
 
-#: includes/admin.php:199
+#: includes/admin.php:206
 msgid "Open preview"
 msgstr "Otwórz podgląd"
 
-#: includes/admin.php:335
+#: includes/admin.php:342
 msgid "Opening"
 msgstr "Otwieranie"
 
-#: includes/admin.php:208
+#: includes/admin.php:215
 msgid ""
 "Opening a popup sends its ID, a one-time request token, the page context and"
 " the screen size category to this website. An automatic opening also sends "
@@ -435,11 +435,11 @@ msgstr ""
 " identyfikatorów odwiedzających. Dostawca hostingu może przechowywać "
 "standardowe dzienniki dostępu."
 
-#: includes/admin.php:466
+#: includes/admin.php:444
 msgid "Padding (px)"
 msgstr "Margines wewnętrzny (px)"
 
-#: includes/admin.php:414
+#: includes/admin.php:405
 msgid ""
 "Paste a Tickloom Countdown Timers shortcode into the content to show a live "
 "timer."
@@ -447,11 +447,11 @@ msgstr ""
 "Wklej shortcode z Tickloom Countdown Timers do treści, aby wyświetlić "
 "odliczający licznik."
 
-#: includes/admin.php:559
+#: includes/admin.php:537
 msgid "Pause this popup"
 msgstr "Wstrzymaj ten popup"
 
-#: includes/admin.php:243
+#: includes/admin.php:250
 msgid "Paused"
 msgstr "Wstrzymane"
 
@@ -468,39 +468,39 @@ msgctxt "block title"
 msgid "Popup button"
 msgstr "Przycisk otwierający popup"
 
-#: includes/admin.php:255 includes/admin.php:328
+#: includes/admin.php:262 includes/admin.php:335
 msgid "Popup name"
 msgstr "Nazwa popupa"
 
-#: includes/admin.php:225
+#: includes/admin.php:232
 msgid "Popup navigation"
 msgstr "Nawigacja po popupach"
 
-#: includes/admin.php:319
+#: includes/admin.php:326
 msgid "Popup saved."
 msgstr "Zapisano popup."
 
-#: includes/admin.php:38 includes/admin.php:619
+#: includes/admin.php:38 includes/admin.php:597
 msgid "Popup settings"
 msgstr "Ustawienia popupów"
 
-#: includes/admin.php:36 includes/admin.php:233 includes/repository.php:19
+#: includes/admin.php:36 includes/admin.php:240 includes/repository.php:19
 msgid "Popups"
 msgstr "Popupy"
 
-#: includes/admin.php:366
+#: includes/admin.php:373
 msgid "Preview unsaved popup (new tab)"
 msgstr "Podgląd niezapisanego popupa (nowa karta)"
 
-#: includes/admin.php:292
+#: includes/admin.php:299
 msgid "Previous page"
 msgstr "Poprzednia strona"
 
-#: includes/admin.php:625
+#: includes/admin.php:603
 msgid "Remove popup data when this plugin is deleted"
 msgstr "Usuń dane okien podczas usuwania wtyczki"
 
-#: includes/admin.php:280
+#: includes/admin.php:287
 msgid "Restore paused"
 msgstr "Przywróć jako wstrzymany"
 
@@ -508,31 +508,31 @@ msgstr "Przywróć jako wstrzymany"
 msgid "Restore this popup from the trash before editing it."
 msgstr "Przed edycją przywróć to okno z kosza."
 
-#: includes/admin.php:360
+#: includes/admin.php:367
 msgid "Save popup"
 msgstr "Zapisz popup"
 
-#: includes/admin.php:545
+#: includes/admin.php:523
 msgid "Schedule"
 msgstr "Harmonogram"
 
-#: includes/admin.php:542
+#: includes/admin.php:520
 msgid "Schedule and status"
 msgstr "Harmonogram i stan"
 
-#: includes/admin.php:242
+#: includes/admin.php:249
 msgid "Scheduled"
 msgstr "Zaplanowane"
 
-#: includes/admin.php:539
+#: includes/admin.php:517
 msgid "Second occurrence"
 msgstr "Drugie wystąpienie"
 
-#: includes/admin.php:425
+#: includes/admin.php:55
 msgid "Select a public image"
 msgstr "Wybierz publiczny obraz"
 
-#: includes/admin.php:623
+#: includes/admin.php:601
 msgid "Set display rules in each popup editor."
 msgstr "Reguły wyświetlania ustawisz w edytorze danego popupa."
 
@@ -540,7 +540,7 @@ msgstr "Reguły wyświetlania ustawisz w edytorze danego popupa."
 msgid "Settings"
 msgstr "Ustawienia"
 
-#: includes/admin.php:372
+#: includes/admin.php:379
 msgid "Shortcode"
 msgstr "Krótki kod"
 
@@ -553,19 +553,19 @@ msgstr ""
 "Wyświetlaj popupy z tekstem i obrazami, otwierane przez odnośnik, po czasie "
 "lub przy zamiarze wyjścia."
 
-#: includes/admin.php:452
+#: includes/admin.php:430
 msgid "Size"
 msgstr "Rozmiar"
 
-#: includes/admin.php:454
+#: includes/admin.php:432
 msgid "Size mode"
 msgstr "Dopasowanie rozmiaru"
 
-#: includes/admin.php:551
+#: includes/admin.php:529
 msgid "Start"
 msgstr "Początek"
 
-#: includes/admin.php:552
+#: includes/admin.php:530
 msgid "Start if the hour repeats"
 msgstr "Rozpocznij, jeśli godzina się powtórzy"
 
@@ -573,19 +573,19 @@ msgstr "Rozpocznij, jeśli godzina się powtórzy"
 msgid "Start must be before end."
 msgstr "Początek musi być wcześniejszy niż koniec."
 
-#: includes/admin.php:256
+#: includes/admin.php:263
 msgid "Status"
 msgstr "Status"
 
-#: includes/admin.php:82
+#: includes/admin.php:89
 msgid "Submit the popup form to make changes."
 msgstr "Wyślij formularz okna, aby zapisać zmiany."
 
-#: includes/admin.php:497
+#: includes/admin.php:475
 msgid "Tablet"
 msgstr "Tablet"
 
-#: includes/admin.php:343
+#: includes/admin.php:350
 msgid ""
 "The delay starts when the page loads. Scroll distance is measured from the "
 "top of the page. Enter 0 to disable either trigger."
@@ -593,7 +593,7 @@ msgstr ""
 "Opóźnienie liczy się od wczytania strony. Odległość przewijania jest "
 "mierzona od góry strony. Wpisz 0, aby wyłączyć dany warunek."
 
-#: includes/admin.php:329
+#: includes/admin.php:336
 msgid "The name appears only in the administration area."
 msgstr "Nazwa jest widoczna tylko w panelu administracyjnym."
 
@@ -614,8 +614,8 @@ msgstr "Nie udało się utworzyć okna."
 msgid "The popup could not be loaded. Try again or close this window."
 msgstr "Nie udało się wczytać popupa. Spróbuj ponownie lub go zamknij."
 
-#: includes/admin.php:122 includes/admin.php:134 includes/admin.php:181
-#: includes/admin.php:219 includes/repository.php:121
+#: includes/admin.php:129 includes/admin.php:141 includes/admin.php:188
+#: includes/admin.php:226 includes/repository.php:121
 msgid "The popup reference is invalid."
 msgstr "Nieprawidłowy identyfikator okna."
 
@@ -640,7 +640,7 @@ msgstr ""
 "treść."
 
 #. translators: %s: comma-separated post and page IDs.
-#: includes/admin.php:519
+#: includes/admin.php:497
 #, php-format
 msgid "This popup is also limited to your previously selected IDs: %s."
 msgstr ""
@@ -658,11 +658,11 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: tickloom-popups.php includes/admin.php:34 includes/admin.php:36
-#: includes/admin.php:224
+#: includes/admin.php:231
 msgid "Tickloom Popups"
 msgstr "Tickloom Popups"
 
-#: includes/admin.php:242
+#: includes/admin.php:249
 msgid "Trash"
 msgstr "Kosz"
 
@@ -670,29 +670,29 @@ msgstr "Kosz"
 msgid "Try again"
 msgstr "Spróbuj ponownie"
 
-#: includes/admin.php:539
+#: includes/admin.php:517
 msgid "Unambiguous time"
 msgstr "Jednoznaczna godzina"
 
-#: includes/admin.php:243
+#: includes/admin.php:250
 msgid "Unavailable"
 msgstr "Niedostępne"
 
 #. translators: %s: saved timer ID.
-#: includes/admin.php:481
+#: includes/admin.php:459
 #, php-format
 msgid "Unavailable timer (%s)"
 msgstr "Licznik niedostępny (%s)"
 
-#: includes/admin.php:195 includes/admin.php:198
+#: includes/admin.php:202 includes/admin.php:205
 msgid "Unsaved popup preview"
 msgstr "Podgląd niezapisanego popupa"
 
-#: includes/admin.php:364
+#: includes/admin.php:371
 msgid "Unsaved preview"
 msgstr "Podgląd niezapisanych zmian"
 
-#: includes/admin.php:356
+#: includes/admin.php:363
 msgid ""
 "Use 0 for no extra limit. The limit counts automatic openings in this "
 "browser over the previous 24 hours, 7 days or 30 days. Manual opening is "
@@ -702,7 +702,7 @@ msgstr ""
 "tej przeglądarce w ciągu ostatnich 24 godzin, 7 dni lub 30 dni. Ręczne "
 "otwarcie działa niezależnie."
 
-#: includes/admin.php:486
+#: includes/admin.php:464
 msgid ""
 "Use 0 to turn off the delay. Visitors can also press Esc or click or tap "
 "outside the popup to close it."
@@ -714,7 +714,7 @@ msgstr ""
 msgid "Use hexadecimal colors in the format #123456."
 msgstr "Wpisz kolor szesnastkowy w formacie #123456."
 
-#: includes/admin.php:514
+#: includes/admin.php:492
 msgid ""
 "Use one rule per line, for example 123, exact /offers, or prefix /shop. "
 "Includes add exceptions to the selected scope. With Entire site selected, "
@@ -725,11 +725,11 @@ msgstr ""
 "ograniczają wyświetlanie do pasujących miejsc. Wykluczenia mają "
 "pierwszeństwo."
 
-#: includes/admin.php:523
+#: includes/admin.php:501
 msgid "Use only the display rules above"
 msgstr "Stosuj tylko powyższe reguły wyświetlania"
 
-#: includes/admin.php:371
+#: includes/admin.php:378
 msgid ""
 "Use the ID in the Popup button block. Paste the direct link into a Promo "
 "Bars button or place the shortcode next to a countdown. Choose a destination"
@@ -739,23 +739,23 @@ msgstr ""
 "przycisku Promo Bars lub umieść krótki kod obok licznika. Wybierz stronę, "
 "która ładuje Popups."
 
-#: includes/admin.php:351
+#: includes/admin.php:358
 msgid "Week"
 msgstr "Tydzień"
 
-#: includes/admin.php:459
+#: includes/admin.php:437
 msgid "Width (px)"
 msgstr "Szerokość (px)"
 
-#: includes/admin.php:71
+#: includes/admin.php:78
 msgid "You are not allowed to manage popups."
 msgstr "Nie masz uprawnień do zarządzania oknami."
 
-#: includes/admin.php:637
+#: includes/admin.php:615
 msgid "You do not have permission to manage popups."
 msgstr "Nie masz uprawnień do zarządzania popupami."
 
-#: includes/admin.php:521
+#: includes/admin.php:499
 msgid ""
 "Your previous global setting selected no pages, so it blocks this popup."
 msgstr ""

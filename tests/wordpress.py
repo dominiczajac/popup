@@ -140,6 +140,7 @@ with sync_playwright() as playwright:
     for removed in ('kind', 'public_heading', 'media_id', 'coupon_code', 'cta_label', 'cta_url', 'new_tab', 'preset'):
         expect(editor.locator(f'[name="{removed}"]')).to_have_count(0)
     expect(editor.get_by_label('Popup name')).to_be_visible()
+    expect(editor.get_by_role('button', name='Add image')).to_have_count(0)
     expect(editor.get_by_role('heading', name='Appearance')).to_be_visible()
     hex_field = editor.locator('[name="background"]')
     picker = editor.locator('[data-tickloom-color]:has(input[name="background"]) input[type="color"]')
@@ -225,15 +226,46 @@ with sync_playwright() as playwright:
     uploader = browser.new_page(viewport={'width': 1280, 'height': 850})
     login(uploader, auth['username'], auth['password'])
     uploader.goto(base + '/wp-admin/admin.php?page=' + slug + '&edit=0')
-    editor_tools = uploader.locator('#wp-tickloom_popup_message-media-buttons')
-    expect(editor_tools.get_by_role('button', name='Add image')).to_be_visible()
-    expect(uploader.locator('[data-tickloom-image]')).to_have_count(1)
-    editor_tools.get_by_role('button', name='Add image').click()
-    uploader.locator('.media-router .media-menu-item', has_text='Media Library').click()
-    uploader.locator(f'.attachment[data-id="{image_id}"]').click()
-    uploader.get_by_role('button', name='Insert image', exact=True).click()
+    expect(uploader.locator('#wp-tickloom_popup_message-media-buttons')).to_have_count(0)
+    visual_button = uploader.locator('#wp-tickloom_popup_message-editor-container .mce-toolbar').get_by_role('button', name='Add image')
+    code_button = uploader.locator('#qt_tickloom_popup_message_toolbar').get_by_role('button', name='Add image')
+    expect(visual_button).to_be_visible()
+    expect(code_button).to_be_hidden()
+
+    def choose_popup_image():
+        uploader.get_by_role('tab', name='Media Library').click()
+        item = uploader.locator(f'.attachment[data-id="{image_id}"]')
+        if item.get_attribute('aria-checked') != 'true':
+            item.click()
+        uploader.get_by_role('button', name='Insert image', exact=True).click()
+
+    uploader.evaluate("""() => {
+        const content = tinymce.get('tickloom_popup_message');
+        content.focus();
+        content.setContent('<p>Before after</p>');
+        content.selection.setCursorLocation(content.getBody().firstChild.firstChild, 7);
+    }""")
+    visual_button.click()
+    choose_popup_image()
+    editor_image = uploader.frame_locator('#tickloom_popup_message_ifr').locator(f'img.wp-image-{image_id}')
+    expect(editor_image).to_be_visible()
+    check(editor_image.evaluate("img => img.previousSibling.textContent.trim() === 'Before' && img.nextSibling.textContent.trim() === 'after'"),
+          'The Visual formatting toolbar inserts an image at the caret')
+
+    uploader.locator('#tickloom_popup_message-html').click()
+    expect(code_button).to_be_visible()
+    expect(visual_button).to_be_hidden()
+    code_content = uploader.locator('#tickloom_popup_message')
+    code_content.fill('Before after')
+    code_content.evaluate('textarea => textarea.setSelectionRange(7, 7)')
+    code_button.click()
+    choose_popup_image()
+    expect(code_content).to_have_value(re.compile(r'^Before <img[^>]*>after$'))
+    code_image = code_content.input_value().removeprefix('Before ').removesuffix('after')
+    check(f'wp-image-{image_id}' in code_image, 'The Code formatting toolbar inserts an image at the caret')
+    code_content.fill(code_image)
     uploader.locator('#tickloom_popup_message-tmce').click()
-    expect(uploader.frame_locator('#tickloom_popup_message_ifr').locator(f'img.wp-image-{image_id}')).to_be_visible()
+    expect(editor_image).to_be_visible()
     uploader.get_by_label('Popup name').fill('Image-only fixture')
     expect(uploader.get_by_label('Pause this popup')).not_to_be_checked()
     uploader.get_by_role('button', name='Save popup').click()

@@ -29,15 +29,19 @@
     mode.addEventListener('change', syncSize);
     syncSize();
 
-    const imageButton = editor.querySelector('[data-tickloom-image]');
+    const labels = window.tickloomPopupImageL10n;
     const media = window.wp?.media;
-    if (!imageButton || !media?.editor) return;
-    let library;
-    imageButton.addEventListener('click', () => {
+    if (!labels || !media) return;
+
+    const contentId = 'tickloom_popup_message';
+    const buttonId = 'tickloom_popup_image';
+    let library, insertImage;
+    function openImageLibrary(insert) {
+        insertImage = insert;
         if (!library) {
             library = media({
-                title: imageButton.dataset.title,
-                button: { text: imageButton.dataset.insert },
+                title: labels.title,
+                button: { text: labels.insert },
                 library: { type: 'image' },
                 multiple: false,
             });
@@ -51,10 +55,34 @@
                 tag.alt = image.alt || '';
                 tag.width = image.width;
                 tag.height = image.height;
-                window.wpActiveEditor = 'tickloom_popup_message';
-                media.editor.insert(tag.outerHTML);
+                insertImage(tag.outerHTML);
             });
         }
         library.open();
+    }
+
+    window.jQuery(document).on('tinymce-editor-setup.tickloomPopups', (event, content) => {
+        if (content.id !== contentId) return;
+        content.addButton(buttonId, {
+            icon: 'image',
+            tooltip: labels.add,
+            onclick() {
+                const caret = content.selection.getBookmark(2, true);
+                openImageLibrary(html => {
+                    content.focus();
+                    content.selection.moveToBookmark(caret);
+                    content.insertContent(html);
+                });
+            },
+        });
     });
+
+    window.QTags.addButton(buttonId, labels.add, (button, textarea) => {
+        const { selectionStart, selectionEnd } = textarea;
+        openImageLibrary(html => {
+            textarea.focus();
+            textarea.setRangeText(html, selectionStart, selectionEnd, 'end');
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    }, '', '', labels.add, 55, contentId);
 })();

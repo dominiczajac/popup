@@ -17,7 +17,6 @@
 .tickloom-popup-color > label[for] { grid-column: 1 / -1; }
 .tickloom-popup-color input { min-width: 0; width: 100%; min-height: 44px; margin: 0; }
 .tickloom-popup-color input[type="color"] { width: 44px; padding: 4px; cursor: pointer; }
-.tickloom-popup-admin [data-tickloom-image] .dashicons { line-height: inherit; }
 .tickloom-popup-admin [hidden] { display: none; }
 @media (max-width: 900px) { .tickloom-popup-admin-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .tickloom-popup-fields { grid-template-columns: minmax(0, 1fr); } }
