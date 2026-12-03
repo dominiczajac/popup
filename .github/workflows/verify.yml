@@ -26,6 +26,12 @@ jobs:
           - browser: chromium
             profile: minimum
             options: --minimum
+          - browser: webkit
+            profile: directory
+            options: --installer dist/tickloom-popups-directory.zip
+          - browser: chromium
+            profile: directory-minimum
+            options: --minimum --installer dist/tickloom-popups-directory.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,9 +40,15 @@ jobs:
         run: |
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
           find assets -name '*.js' -print0 | xargs -0 -n1 node --check
-          python3 scripts/build.py
-          python3 scripts/build.py --output "$RUNNER_TEMP/tickloom-popups-rebuild.zip"
-          cmp dist/tickloom-popups.zip "$RUNNER_TEMP/tickloom-popups-rebuild.zip"
+          build_options=()
+          installer=dist/tickloom-popups.zip
+          if [[ "${{ matrix.profile }}" == directory* ]]; then
+            build_options+=(--directory)
+            installer=dist/tickloom-popups-directory.zip
+          fi
+          python3 scripts/build.py "${build_options[@]}"
+          python3 scripts/build.py "${build_options[@]}" --output "$RUNNER_TEMP/tickloom-popups-rebuild.zip"
+          cmp "$installer" "$RUNNER_TEMP/tickloom-popups-rebuild.zip"
       - name: Install browser test dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/popups-venv"

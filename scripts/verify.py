@@ -60,7 +60,12 @@ def prepare(lab, args):
                 shutil.copyfileobj(response, handle)
         if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise RuntimeError(f'Checksum failed for {name}')
-    shutil.copyfile(ROOT / 'dist' / f'{SLUG}.zip', lab / f'{SLUG}.zip')
+    shutil.copyfile(args.installer, lab / f'{SLUG}.zip')
+    shutil.copyfile(args.installer.with_suffix('.json'), lab / f'{SLUG}.json')
+    if args.directory:
+        languages = ROOT / 'languages'
+        shutil.copyfile(languages / f'{SLUG}-pl_PL.mo', lab / f'{SLUG}-pl_PL.mo')
+        shutil.copyfile(languages / f'{SLUG}-pl_PL-{SLUG}-button.json', lab / f'{SLUG}-pl_PL-button.json')
     for argument, slug in ((args.bars, 'tickloom-notification-promo-bars'), (args.countdown, 'tickloom-countdown-timers')):
         if argument:
             shutil.copyfile(argument, lab / f'{slug}.zip')
@@ -108,12 +113,13 @@ def verify(lab, args):
         auth_path.write_text(json.dumps(auth))
         print(f'{args.engine} | WordPress {state["wordpress"]} | PHP {state["php"]}', flush=True)
         suffix = 'minimum' if args.minimum else 'current'
-        output = ROOT / 'dist' / f'{suffix}-{args.engine}'
+        profile = 'directory-' if args.directory else ''
+        output = ROOT / 'dist' / f'{profile}{suffix}-{args.engine}'
         subprocess.run([sys.executable, '-u', str(ROOT / 'tests/wordpress.py'), str(lab), args.engine], check=True, timeout=240)
         shutil.copyfile(lab / 'verification.json', output.with_suffix('.json'))
         if args.cache:
             subprocess.run([sys.executable, '-u', str(ROOT / 'tests/cache.py'), str(lab), args.engine], check=True, timeout=150)
-            shutil.copyfile(lab / 'cache.json', ROOT / 'dist' / 'cache.json')
+            shutil.copyfile(lab / 'cache.json', ROOT / 'dist' / f'{profile}cache.json')
         wp('plugin', 'install', '/opt/popups-lab/plugin-check.zip', '--activate')
         wp('plugin', 'deactivate', SLUG)
         check = wp('--require=/var/www/html/wp-content/plugins/plugin-check/cli.php', '--no-color', 'plugin', 'check',
@@ -124,7 +130,7 @@ def verify(lab, args):
         print('PASS Plugin Check 2.1.0', flush=True)
         if args.multisite:
             subprocess.run([sys.executable, '-u', str(ROOT / 'tests/multisite.py'), str(lab)], check=True, timeout=160)
-            shutil.copyfile(lab / 'multisite.json', ROOT / 'dist' / 'multisite.json')
+            shutil.copyfile(lab / 'multisite.json', ROOT / 'dist' / f'{profile}multisite.json')
     finally:
         docker('rm', '-f', '-v', web, db, check=False)
         docker('network', 'rm', namespace, check=False)
@@ -136,10 +142,13 @@ def main():
     parser.add_argument('--minimum', action='store_true')
     parser.add_argument('--cache', action='store_true')
     parser.add_argument('--multisite', action='store_true')
+    parser.add_argument('--installer', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip',
+                        help='Verify this installer and its adjacent JSON build manifest')
     parser.add_argument('--tools', type=Path)
     parser.add_argument('--bars', type=Path)
     parser.add_argument('--countdown', type=Path)
     args = parser.parse_args()
+    args.directory = json.loads(args.installer.with_suffix('.json').read_text()).get('profile') == 'directory'
     with tempfile.TemporaryDirectory(prefix='tickloom-popups-site-') as name:
         lab = Path(name)
         prepare(lab, args)

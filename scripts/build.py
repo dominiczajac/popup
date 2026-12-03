@@ -26,7 +26,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def build(path):
+def build(path, directory=False):
     runtime_dirs = ('includes', 'assets', 'blocks', 'languages')
     actual = {file.relative_to(ROOT).as_posix() for directory in runtime_dirs
               for file in (ROOT / directory).rglob('*') if file.is_file() or file.is_symlink()}
@@ -36,6 +36,8 @@ def build(path):
         raise ValueError(f'Unexpected or missing runtime files {sorted(actual ^ FILES)}')
     files = {}
     for name in sorted(FILES):
+        if directory and name.startswith('languages/'):
+            continue
         item = ROOT / name
         if not item.is_file() or any(parent.is_symlink() for parent in (item, *item.parents) if parent.is_relative_to(ROOT)):
             raise ValueError(f'Unsafe runtime path {name}')
@@ -67,6 +69,7 @@ def build(path):
     report = {
         'slug': SLUG, 'version': version, 'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
         'dirty_source': bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT)),
+        'profile': 'directory' if directory else 'standalone',
         'python': sys.version.split()[0], 'zlib': zlib.ZLIB_RUNTIME_VERSION, 'zip_sha256': digest(path.read_bytes()),
         'files': {name: digest(body) for name, body in files.items()},
         'frontend_gzip_bytes': sum(len(zlib.compress(files[name], 9, wbits=31)) for name in ('assets/popup.js', 'assets/popup.css')),
@@ -77,6 +80,9 @@ def build(path):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip')
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--directory', action='store_true', help='Build a WordPress.org ZIP for standard language packs')
     args = parser.parse_args()
-    build(args.output.resolve())
+    suffix = '-directory' if args.directory else ''
+    output = args.output or ROOT / 'dist' / f'{SLUG}{suffix}.zip'
+    build(output.resolve(), directory=args.directory)

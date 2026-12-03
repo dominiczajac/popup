@@ -19,7 +19,7 @@ engine = sys.argv[2]
 state = json.loads((lab / 'state.json').read_text())
 auth = json.loads((lab / 'auth.json').read_text())
 root = Path(__file__).resolve().parents[1]
-manifest = json.loads((root / 'dist/tickloom-popups.json').read_text())
+manifest = json.loads((lab / 'tickloom-popups.json').read_text())
 base = state['base']
 slug = manifest['slug']
 assert urlsplit(base).hostname == '127.0.0.1'
@@ -83,6 +83,22 @@ wp('plugin', 'install', f'/opt/popups-lab/{slug}.zip', '--activate')
 names = json.dumps(list(manifest['files']))
 installed = wp('eval', 'echo wp_json_encode(array_map(static fn($f) => hash_file("sha256", dirname(\\Tickloom\\Popups\\FILE)."/".$f), json_decode(' + repr(names) + ')));')
 check(json.loads(installed) == list(manifest['files'].values()), 'Exactly the files from the verified ZIP are installed')
+if manifest.get('profile') == 'directory':
+    check(wp('eval', 'echo is_dir(dirname(\\Tickloom\\Popups\\FILE)."/languages") ? "yes" : "no";') == 'no',
+          'The directory installer has no bundled translation files')
+    wp('eval', r'''
+        $directory = WP_LANG_DIR . '/plugins';
+        wp_mkdir_p( $directory );
+        $fixture = '/opt/popups-lab/tickloom-popups-pl_PL';
+        if ( ! copy( $fixture . '.mo', $directory . '/tickloom-popups-pl_PL.mo' )
+            || ! copy( $fixture . '-button.json', $directory . '/tickloom-popups-pl_PL-' . md5( 'assets/block.js' ) . '.json' ) ) {
+            WP_CLI::error( 'The language pack fixture could not be installed.' );
+        }
+    ''')
+    block_catalog = wp('eval', '''add_filter("pre_determine_locale", static fn() => "pl_PL");
+        echo load_script_textdomain("tickloom-popups-button", "tickloom-popups");''')
+    check(json.loads(block_catalog)['locale_data']['messages']['Button label'][0] == 'Etykieta przycisku',
+          'WordPress loads the block translations from the standard language pack path')
 polish_menu = wp('eval', '''add_filter("pre_determine_locale", static fn() => "pl_PL"); unload_textdomain("tickloom-popups", true);
     echo __("Tickloom Popups", "tickloom-popups")."|".__("Popup name", "tickloom-popups");''')
 check(polish_menu == 'Tickloom Popups|Nazwa popupa', 'The Polish catalog keeps the brand and translates the popup name field')
