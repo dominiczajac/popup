@@ -42,7 +42,7 @@ fixtures = r"""
         try {
             $id = wp_insert_post(['import_id'=>NUMBER,'post_type'=>'tickloom_popup','post_status'=>'draft','post_title'=>'fixture'],true);
             if ($id !== NUMBER) { WP_CLI::error('Fixture ID differs.'); }
-            \Tickloom\Popups\Repository::save($id,0,'Fixture','publish',['public_heading'=>'Site '.$site]);
+            \Tickloom\Popups\Repository::save($id,0,'Fixture','publish',['message_html'=>'<h2>Site '.$site.'</h2>']);
             update_option('tickloom_popups_settings',['cleanup'=>(int)$site !== 1],false);
             update_option('tickloom_unrelated_fixture','retained',false);
         } finally { restore_current_blog(); }

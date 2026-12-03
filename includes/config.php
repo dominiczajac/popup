@@ -9,12 +9,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Config {
-    public const SCHEMA = 1;
-    public const PRESETS = array( 'simple', 'image', 'coupon' );
-    public const SIZES = array( 'compact', 'standard', 'wide' );
+    public const SCHEMA = 2;
+    public const COLORS = array(
+        'background' => '#ffffff',
+        'backdrop' => '#0c152a',
+        'border' => '#dcdcde',
+        'close_background' => '#f0f3f9',
+        'close_color' => '#172033',
+    );
+    public const DIMENSIONS = array(
+        'width' => array( 160, 2560, 544 ),
+        'height' => array( 0, 2560, 0 ),
+        'padding' => array( 0, 160, 20 ),
+        'backdrop_opacity' => array( 0, 100, 74 ),
+    );
     public const CLOSE_LIMIT = 86400;
     public const CLOSE_LABEL_LIMIT = 40;
-    private const MESSAGE_LIMIT = 5000;
+    public const MESSAGE_LIMIT = 10000;
     private const URL_LIMIT = 2048;
 
     public static function id( $value ): int {
@@ -60,24 +71,49 @@ final class Config {
     public static function message( string $html ): string {
         $safe = wp_kses(
             $html,
-            array( 'p' => array(), 'br' => array(), 'strong' => array(), 'b' => array(), 'em' => array(), 'i' => array(),
-                'ul' => array(), 'ol' => array(), 'li' => array(), 'a' => array( 'href' => true ) ),
+            array(
+                'p' => array(), 'br' => array(), 'strong' => array(), 'b' => array(), 'em' => array(), 'i' => array(),
+                'h2' => array(), 'h3' => array(), 'h4' => array(), 'ul' => array(), 'ol' => array(), 'li' => array(),
+                'blockquote' => array(), 'a' => array( 'href' => true ),
+                'img' => array( 'class' => true, 'alt' => true ),
+            ),
             array( 'http', 'https' )
         );
-        $links = new \WP_HTML_Tag_Processor( $safe );
-        while ( $links->next_tag( 'a' ) ) {
-            $href = $links->get_attribute( 'href' );
-            if ( ! is_string( $href ) ) {
-                continue;
-            }
-            $url = self::url( $href );
-            if ( $url ) {
-                $links->set_attribute( 'href', $url );
-            } else {
-                $links->remove_attribute( 'href' );
+        $tags = new \WP_HTML_Tag_Processor( $safe );
+        while ( $tags->next_tag() ) {
+            if ( 'A' === $tags->get_tag() ) {
+                $href = $tags->get_attribute( 'href' );
+                $url = is_string( $href ) ? self::url( $href ) : '';
+                if ( $url ) {
+                    $tags->set_attribute( 'href', $url );
+                } else {
+                    $tags->remove_attribute( 'href' );
+                }
+            } elseif ( 'IMG' === $tags->get_tag() ) {
+                $class = $tags->get_attribute( 'class' );
+                $id = is_string( $class ) && preg_match( '/(?:^|\s)wp-image-([1-9][0-9]{0,18})(?=\s|$)/', $class, $match )
+                    ? self::id( $match[1] ) : 0;
+                $image = self::media( $id );
+                if ( ! $image ) {
+                    if ( $id ) {
+                        $tags->set_attribute( 'class', 'wp-image-' . $id );
+                    } else {
+                        $tags->remove_attribute( 'class' );
+                    }
+                    $tags->set_attribute( 'hidden', true );
+                    continue;
+                }
+                $alt = $tags->get_attribute( 'alt' );
+                $tags->set_attribute( 'class', 'tickloom-popup-image wp-image-' . $id );
+                $tags->set_attribute( 'src', $image['src'] );
+                $tags->set_attribute( 'width', (string) $image['width'] );
+                $tags->set_attribute( 'height', (string) $image['height'] );
+                $tags->set_attribute( 'alt', is_string( $alt ) ? sanitize_text_field( $alt ) : $image['alt'] );
+                $tags->set_attribute( 'decoding', 'async' );
+                $tags->set_attribute( 'referrerpolicy', 'no-referrer' );
             }
         }
-        return $links->get_updated_html();
+        return $tags->get_updated_html();
     }
 
     public static function media( int $id ): array {
@@ -95,9 +131,9 @@ final class Config {
                 return array();
             }
         }
-        $src = wp_get_attachment_image_src( $id, 'medium_large' );
+        $src = wp_get_attachment_image_src( $id, 'full' );
         $url = $src ? self::url( $src[0] ) : '';
-        if ( ! $url || $src[1] < 1 || $src[2] < 1 || $src[1] > 2560 || $src[2] > 2560 ) {
+        if ( ! $url || $src[1] < 1 || $src[2] < 1 || $src[1] > 16000 || $src[2] > 16000 ) {
             return array();
         }
         $alt = get_post_meta( $id, '_wp_attachment_image_alt', true );
@@ -105,104 +141,139 @@ final class Config {
             'alt' => is_string( $alt ) && strlen( $alt ) <= 2048 ? sanitize_text_field( $alt ) : '' );
     }
 
+    private static function color( string $raw, string $fallback ): string {
+        $raw = trim( $raw );
+        if ( '' === $raw ) {
+            return $fallback;
+        }
+        $hex = sanitize_hex_color( str_starts_with( $raw, '#' ) ? $raw : '#' . $raw );
+        if ( ! $hex ) {
+            throw new InvalidArgumentException( esc_html__( 'Use hexadecimal colors in the format #123456.', 'tickloom-popups' ) );
+        }
+        return strtolower( $hex );
+    }
+
+    private static function integer( array $input, string $key, int $min, int $max, int $default, ?int $previous = null ): int {
+        $raw = self::field( $input, $key, 5, (string) ( $previous ?? $default ) );
+        $value = '' === $raw ? $default : filter_var( $raw, FILTER_VALIDATE_INT, array( 'options' => array(
+            'min_range' => $min, 'max_range' => $max,
+        ) ) );
+        if ( false === $value ) {
+            throw new InvalidArgumentException( esc_html( sprintf(
+                /* translators: 1: minimum value, 2: maximum value. */
+                __( 'Enter a whole number from %1$d to %2$d.', 'tickloom-popups' ), $min, $max
+            ) ) );
+        }
+        return $value;
+    }
+
     public static function from_form( array $input, array $previous ): array {
-        $kind = self::choice( $input, 'kind', array( 'offer', 'coupon' ), 'offer' );
-        $heading = sanitize_text_field( self::field( $input, 'public_heading', 160 ) );
-        $code = 'coupon' === $kind ? sanitize_text_field( self::field( $input, 'coupon_code', 128 ) ) : '';
-        if ( '' === $heading || ( 'coupon' === $kind && '' === $code ) ) {
-            throw new InvalidArgumentException( esc_html__( 'Enter a public heading and a code for coupon popups.', 'tickloom-popups' ) );
+        $colors = array();
+        foreach ( self::COLORS as $key => $default ) {
+            $colors[ $key ] = self::color( self::field( $input, $key, 12, $previous[ $key ] ?? $default ), $default );
         }
-        $label = sanitize_text_field( self::field( $input, 'cta_label', 120 ) );
-        $raw_url = trim( self::field( $input, 'cta_url', self::URL_LIMIT ) );
-        $url = self::url( $raw_url );
-        if ( ( '' !== $raw_url && ! $url ) || ( ( '' === $label ) !== ( '' === $url ) ) ) {
-            throw new InvalidArgumentException( esc_html__( 'Enter both a button label and a valid HTTP or HTTPS address, or leave both empty.', 'tickloom-popups' ) );
-        }
-        $raw_media = self::field( $input, 'media_id', 19 );
-        $media = self::id( $raw_media );
-        if ( '' !== $raw_media && ( ! $media || ! self::media( $media ) ) ) {
-            throw new InvalidArgumentException( esc_html__( 'Select a public image from the Media Library with valid dimensions.', 'tickloom-popups' ) );
-        }
-        $accent = self::field( $input, 'accent', 7 );
-        if ( '' !== $accent && ! sanitize_hex_color( $accent ) ) {
-            throw new InvalidArgumentException( esc_html__( 'Enter a valid HEX accent color.', 'tickloom-popups' ) );
+        $dimensions = array();
+        foreach ( self::DIMENSIONS as $key => list( $min, $max, $default ) ) {
+            $dimensions[ $key ] = self::integer( $input, $key, $min, $max, $default, $previous[ $key ] ?? null );
         }
         $message = self::message( self::field( $input, 'message_html', self::MESSAGE_LIMIT ) );
         self::field( array( 'message_html' => $message ), 'message_html', self::MESSAGE_LIMIT );
-        $close_delay = Config::field( $input, 'close_after', 5, (string) ( $previous['close_after'] ?? 0 ) );
-        $seconds = '' === $close_delay ? 0 : filter_var( $close_delay, FILTER_VALIDATE_INT, array( 'options' => array(
-            'min_range' => 0, 'max_range' => self::CLOSE_LIMIT,
-        ) ) );
-        if ( false === $seconds ) {
-            throw new InvalidArgumentException( esc_html__( 'Enter a whole number from 0 to 86400 for automatic closing.', 'tickloom-popups' ) );
-        }
         return array(
             'schema_version' => self::SCHEMA,
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
             'paused' => '1' === self::choice( $input, 'paused', array( '', '1' ), '' ),
-            'kind' => $kind,
-            'public_heading' => $heading,
             'message_html' => $message,
-            'media_id' => $media,
-            'cta_label' => $label,
-            'cta_url' => $url,
-            'new_tab' => '1' === self::choice( $input, 'new_tab', array( '', '1' ), '' ),
-            'coupon_code' => $code,
-            'preset' => self::choice( $input, 'preset', self::PRESETS, 'simple' ),
-            'size' => self::choice( $input, 'size', self::SIZES, 'standard' ),
-            'accent' => $accent,
+            'size_mode' => self::choice( $input, 'size_mode', array( 'auto', 'fixed' ), $previous['size_mode'] ?? 'auto' ),
             'close_label' => sanitize_text_field( self::field( $input, 'close_label', self::CLOSE_LABEL_LIMIT, $previous['close_label'] ?? '' ) ),
             'hide_close' => '1' === self::choice( $input, 'hide_close', array( '', '1' ),
                 ! isset( $input['closing_controls'] ) && ! empty( $previous['hide_close'] ) ? '1' : '' ),
-            'close_after' => $seconds,
+            'close_after' => self::integer( $input, 'close_after', 0, self::CLOSE_LIMIT, 0, $previous['close_after'] ?? null ),
             'countdown_id' => Countdown::from_form( $input, $previous ),
             'targeting' => Targeting::from_form( $input, $previous ),
             'schedule' => Schedule::from_form( $input, $previous['schedule']['timezone'] ?? wp_timezone_string() ),
-        );
+        ) + $colors + $dimensions;
+    }
+
+    /** Read version-one metadata without rewriting it until the next successful save. */
+    public static function stored( $value ): array {
+        if ( is_array( $value ) && 1 === ( $value['schema_version'] ?? null ) ) {
+            $heading = is_string( $value['public_heading'] ?? null ) ? $value['public_heading'] : '';
+            $message = is_string( $value['message_html'] ?? null ) ? $value['message_html'] : '';
+            $media = self::id( $value['media_id'] ?? 0 );
+            $accent = is_string( $value['accent'] ?? null ) ? sanitize_hex_color( $value['accent'] ) : '';
+            $value = array(
+                'schema_version' => self::SCHEMA,
+                'size_mode' => 'fixed',
+                'width' => array( 'compact' => 384, 'wide' => 768 )[ is_string( $value['size'] ?? null ) ? $value['size'] : '' ] ?? self::DIMENSIONS['width'][2],
+                'border' => $accent ?: '#3858a1',
+                'message_html' => ( $heading ? '<h2>' . esc_html( $heading ) . '</h2>' : '' )
+                    . ( $media ? '<p><img class="wp-image-' . $media . '"></p>' : '' ) . $message,
+            ) + array_intersect_key( $value, array_flip( array(
+                'config_revision', 'paused', 'schedule', 'targeting', 'close_label', 'hide_close', 'close_after', 'countdown_id',
+            ) ) ) + self::COLORS + array_map( static fn( array $limits ): int => $limits[2], self::DIMENSIONS );
+        }
+        return self::valid( $value ) ? $value : array();
     }
 
     public static function valid( $value ): bool {
         if ( ! is_array( $value ) || self::SCHEMA !== ( $value['schema_version'] ?? null )
             || ! is_int( $value['config_revision'] ?? null ) || $value['config_revision'] < 1
-            || ! is_bool( $value['paused'] ?? null ) || ! is_bool( $value['new_tab'] ?? null )
-            || ! is_int( $value['media_id'] ?? null ) || $value['media_id'] < 0
-            || ! in_array( $value['kind'] ?? null, array( 'offer', 'coupon' ), true )
-            || ! in_array( $value['preset'] ?? null, self::PRESETS, true )
-            || ! in_array( $value['size'] ?? null, self::SIZES, true ) || ! Schedule::valid( $value['schedule'] ?? null )
+            || ! is_bool( $value['paused'] ?? null ) || ! Schedule::valid( $value['schedule'] ?? null )
+            || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
             || ! Targeting::valid( Targeting::settings( $value ) )
             || ! is_bool( $value['hide_close'] ?? false ) || ! is_int( $value['close_after'] ?? 0 )
             || ( $value['close_after'] ?? 0 ) < 0 || ( $value['close_after'] ?? 0 ) > self::CLOSE_LIMIT ) {
             return false;
         }
-        try {
-            foreach ( array( 'public_heading' => 160, 'message_html' => self::MESSAGE_LIMIT, 'cta_label' => 120, 'cta_url' => self::URL_LIMIT, 'coupon_code' => 128, 'accent' => 7 ) as $key => $limit ) {
-                if ( ! array_key_exists( $key, $value ) ) {
-                    return false;
-                }
-                self::field( $value, $key, $limit );
+        foreach ( self::COLORS as $key => $default ) {
+            if ( ! is_string( $value[ $key ] ?? null ) || ! sanitize_hex_color( $value[ $key ] ) ) {
+                return false;
             }
+        }
+        foreach ( self::DIMENSIONS as $key => list( $min, $max ) ) {
+            if ( ! is_int( $value[ $key ] ?? null ) || $value[ $key ] < $min || $value[ $key ] > $max ) {
+                return false;
+            }
+        }
+        try {
+            if ( ! isset( $value['message_html'] ) ) {
+                return false;
+            }
+            self::field( $value, 'message_html', self::MESSAGE_LIMIT );
             self::field( $value, 'close_label', self::CLOSE_LABEL_LIMIT );
             self::field( $value, 'countdown_id', 200 );
         } catch ( InvalidArgumentException $error ) {
             return false;
         }
-        return '' !== trim( $value['public_heading'] ) && ( 'offer' === $value['kind'] || '' !== trim( $value['coupon_code'] ) )
-            && ( '' === $value['accent'] || (bool) sanitize_hex_color( $value['accent'] ) )
-            && ( ( '' === $value['cta_label'] && '' === $value['cta_url'] ) || ( '' !== $value['cta_label'] && '' !== self::url( $value['cta_url'] ) ) );
+        return true;
+    }
+
+    private static function foreground( string $background ): string {
+        $hex = substr( $background, 1 );
+        if ( 3 === strlen( $hex ) ) {
+            $hex = preg_replace( '/(.)/', '$1$1', $hex );
+        }
+        $channels = array_map( static function ( string $pair ): float {
+            $channel = hexdec( $pair ) / 255;
+            return $channel <= 0.04045 ? $channel / 12.92 : pow( ( $channel + 0.055 ) / 1.055, 2.4 );
+        }, str_split( $hex, 2 ) );
+        return $channels[0] * 0.2126 + $channels[1] * 0.7152 + $channels[2] * 0.0722 >= 0.179 ? '#000000' : '#ffffff';
     }
 
     public static function presentation( array $value ): array {
         return array(
-            'heading' => sanitize_text_field( $value['public_heading'] ),
             'message' => self::message( $value['message_html'] ),
-            'image' => self::media( $value['media_id'] ) ?: null,
-            'ctaLabel' => sanitize_text_field( $value['cta_label'] ),
-            'ctaUrl' => self::url( $value['cta_url'] ),
-            'newTab' => $value['new_tab'],
-            'coupon' => 'coupon' === $value['kind'] ? sanitize_text_field( $value['coupon_code'] ) : '',
-            'preset' => $value['preset'],
-            'size' => $value['size'],
-            'accent' => $value['accent'],
+            'sizeMode' => $value['size_mode'],
+            'width' => $value['width'],
+            'height' => $value['height'],
+            'padding' => $value['padding'],
+            'backdropOpacity' => $value['backdrop_opacity'],
+            'background' => $value['background'],
+            'foreground' => self::foreground( $value['background'] ),
+            'backdrop' => $value['backdrop'],
+            'border' => $value['border'],
+            'closeBackground' => $value['close_background'],
+            'closeColor' => $value['close_color'],
             'closeLabel' => sanitize_text_field( $value['close_label'] ?? '' ),
             'hideClose' => $value['hide_close'] ?? false,
             'closeAfter' => $value['close_after'] ?? 0,

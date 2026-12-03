@@ -1,0 +1,23 @@
+.tickloom-popup-admin { max-width: 1260px; }
+.tickloom-popup-admin-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-block: 1.5rem; }
+.tickloom-popup-admin-header h1 { font-size: 1.5rem; line-height: 1.35; padding: 0; }
+.tickloom-popup-admin-header nav { display: flex; align-items: center; gap: 1rem; }
+.tickloom-popup-admin-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(235px, 1fr); gap: 20px; align-items: start; }
+.tickloom-popup-admin-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 16px 18px; margin-bottom: 14px; }
+.tickloom-popup-admin-card h2 { margin: 0 0 13px; font-size: 16px; }
+.tickloom-popup-admin-card h3 { margin: 16px 0 8px; }
+.tickloom-popup-admin-card .description { margin: 7px 0 12px; }
+.tickloom-popup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-block: 12px; }
+.tickloom-popup-field, .tickloom-popup-field > span { display: block; }
+.tickloom-popup-field > span, .tickloom-popup-color > label[for], .tickloom-popup-devices legend { margin-bottom: 4px; font-weight: 600; }
+.tickloom-popup-field > :is(input, select) { width: 100%; max-width: none; min-height: 38px; }
+.tickloom-popup-fields > .tickloom-popup-checkbox { align-self: end; padding-block: 8px; }
+.tickloom-popup-devices .tickloom-popup-checkbox { display: inline-block; margin-inline-end: 1rem; }
+.tickloom-popup-color { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+.tickloom-popup-color > label[for] { grid-column: 1 / -1; }
+.tickloom-popup-color input { min-width: 0; width: 100%; min-height: 44px; margin: 0; }
+.tickloom-popup-color input[type="color"] { width: 44px; padding: 4px; cursor: pointer; }
+.tickloom-popup-admin [data-tickloom-image] .dashicons { line-height: inherit; }
+.tickloom-popup-admin [hidden] { display: none; }
+@media (max-width: 900px) { .tickloom-popup-admin-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .tickloom-popup-fields { grid-template-columns: minmax(0, 1fr); } }

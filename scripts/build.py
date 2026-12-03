@@ -16,9 +16,9 @@ FILES = {
     'LICENSE', 'readme.txt', 'tickloom-popups.php', 'uninstall.php',
     'includes/admin.php', 'includes/config.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
     'includes/schedule.php', 'includes/targeting.php',
-    'assets/admin.js', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'blocks/popup-button/block.json',
+    'assets/admin.css', 'assets/admin.js', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'blocks/popup-button/block.json',
     'languages/tickloom-popups-pl_PL.po', 'languages/tickloom-popups-pl_PL.mo',
-    'languages/tickloom-popups-pl_PL-tickloom-popups-admin.json', 'languages/tickloom-popups-pl_PL-tickloom-popups-button.json',
+    'languages/tickloom-popups-pl_PL-tickloom-popups-button.json',
 }
 
 

@@ -76,14 +76,12 @@ final class Frontend {
 
     public static function markup( ?array $preview = null ): void {
         $labels = array(
-            'loading' => __( 'Checking offer…', 'tickloom-popups' ),
-            'unavailable' => __( 'This offer is currently unavailable.', 'tickloom-popups' ),
-            'error' => __( 'The offer could not be checked. Try again or close this window.', 'tickloom-popups' ),
+            'popup' => __( 'Popup', 'tickloom-popups' ),
+            'loading' => __( 'Loading popup…', 'tickloom-popups' ),
+            'unavailable' => __( 'This popup is currently unavailable.', 'tickloom-popups' ),
+            'error' => __( 'The popup could not be loaded. Try again or close this window.', 'tickloom-popups' ),
             'close' => __( 'Close', 'tickloom-popups' ),
             'retry' => __( 'Try again', 'tickloom-popups' ),
-            'copy' => __( 'Copy code', 'tickloom-popups' ),
-            'copied' => __( 'Code copied.', 'tickloom-popups' ),
-            'manual' => __( 'Select and copy the code manually.', 'tickloom-popups' ),
         );
         printf(
             '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s"></div>',
@@ -102,6 +100,7 @@ final class Frontend {
             'args' => array(
                 'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                 'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
+                'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
                 'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
             ),
         ) );
@@ -126,7 +125,7 @@ final class Frontend {
         $now_ms = (int) floor( microtime( true ) * 1000 );
         $now = intdiv( $now_ms, 1000 );
         $data = array(
-            'schemaVersion' => Config::SCHEMA,
+            'schemaVersion' => 1,
             'state' => 'unavailable',
             'popupId' => $id,
             'requestToken' => $token,
@@ -160,6 +159,13 @@ final class Frontend {
             }
             $data['revision'] = $config['config_revision'];
             $data['presentation'] = Config::presentation( $config );
+            if ( 'lightbox' !== ( $query['view'] ?? '' ) ) {
+                // Older cached pages still use the original v1 client. Give it the same content and inert legacy fields.
+                $data['presentation'] += array(
+                    'heading' => __( 'Popup', 'tickloom-popups' ), 'image' => null, 'ctaLabel' => '', 'ctaUrl' => '',
+                    'newTab' => false, 'coupon' => '', 'preset' => 'simple', 'size' => 'standard', 'accent' => '',
+                );
+            }
         }
         return new \WP_REST_Response( $data );
     }

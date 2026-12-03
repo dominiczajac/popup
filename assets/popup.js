@@ -73,10 +73,11 @@
         heading.id = 'tickloom-popup-heading';
         heading.tabIndex = -1;
         closeButton = button(labels.close, () => close(), 'tickloom-popup-close');
-        const header = el('div', 'tickloom-popup-header');
-        header.append(heading, closeButton);
+        const controls = el('div', 'tickloom-popup-controls');
+        controls.append(closeButton);
         body = el('div', 'tickloom-popup-body');
-        dialog.append(header, body);
+        body.tabIndex = -1;
+        dialog.append(controls, heading, body);
         dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
         dialog.addEventListener('close', () => { if (!dialog.open && session?.opened) close(); });
         const outside = event => {
@@ -95,6 +96,12 @@
             .some(node => node !== dialog && node.getClientRects().length);
     }
 
+    function focusContent() {
+        const target = heading.hidden ? (body.querySelector('h2, h3, h4') || body) : heading;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+    }
+
     function show() {
         progress.hidden = true;
         if (dialog.open) return true;
@@ -102,7 +109,7 @@
             try {
                 dialog.showModal();
                 session.opened = true;
-                heading.focus({ preventScroll: true });
+                focusContent();
                 return true;
             } catch {
                 // The document may no longer be active.
@@ -136,6 +143,12 @@
     function state(label, retry = false) {
         const restoreInside = body.contains(document.activeElement);
         session.signature = '';
+        dialog.removeAttribute('style');
+        delete dialog.dataset.size;
+        delete dialog.dataset.image;
+        dialog.removeAttribute('aria-label');
+        dialog.setAttribute('aria-labelledby', heading.id);
+        heading.hidden = false;
         heading.textContent = label;
         body.replaceChildren();
         if (retry) body.append(button(labels.retry, () => refresh(), 'tickloom-popup-action'));
@@ -143,83 +156,57 @@
     }
 
     function validPresentation(offer) {
-        return offer && text(offer.heading, 320) && offer.heading.trim() && text(offer.message, 10000)
-            && text(offer.ctaLabel, 240) && (offer.ctaLabel ? http(offer.ctaUrl) : offer.ctaUrl === '')
-            && text(offer.coupon, 256) && typeof offer.newTab === 'boolean'
-            && (offer.closeLabel === undefined || text(offer.closeLabel, 80))
-            && (offer.hideClose === undefined || typeof offer.hideClose === 'boolean')
-            && (offer.closeAfter === undefined || (Number.isInteger(offer.closeAfter) && offer.closeAfter >= 0 && offer.closeAfter <= 86400))
-            && ['simple', 'image', 'coupon'].includes(offer.preset) && ['compact', 'standard', 'wide'].includes(offer.size)
-            && (offer.accent === '' || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(offer.accent))
-            && (offer.image === null || (offer.image && http(offer.image.src) && text(offer.image.alt, 2048)
-                && [offer.image.width, offer.image.height].every(n => Number.isInteger(n) && n >= 1 && n <= 2560)));
+        const bounded = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+        const hex = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
+        return offer && text(offer.message, 24000) && text(offer.closeLabel, 80) && typeof offer.hideClose === 'boolean'
+            && ['auto', 'fixed'].includes(offer.sizeMode) && bounded(offer.width, 160, 2560)
+            && bounded(offer.height, 0, 2560) && bounded(offer.padding, 0, 160) && bounded(offer.backdropOpacity, 0, 100)
+            && bounded(offer.closeAfter, 0, 86400)
+            && [offer.background, offer.foreground, offer.backdrop, offer.border, offer.closeBackground, offer.closeColor].every(hex);
     }
 
     function render(offer, revision) {
         const signature = JSON.stringify([revision, offer]);
         if (session.signature === signature) return;
         session.signature = signature;
-        const restoreInside = body.contains(document.activeElement);
-        heading.textContent = offer.heading;
-        closeButton.textContent = offer.closeLabel || labels.close;
-        closeButton.title = offer.closeLabel ? labels.close : '';
-        closeButton.hidden = offer.hideClose === true;
-        dialog.dataset.size = offer.size;
-        dialog.dataset.preset = offer.preset;
-        if (offer.accent) dialog.style.setProperty('--tickloom-popup-accent', offer.accent);
-        else dialog.style.removeProperty('--tickloom-popup-accent');
-        const content = el('div', 'tickloom-popup-content');
-        if (offer.message) {
-            const message = el('div', 'tickloom-popup-message');
-            // The resolver and the authenticated preview use the same narrow server allowlist.
-            message.innerHTML = offer.message;
-            content.append(message);
+        const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
+            || (offer.hideClose && document.activeElement === closeButton);
+        heading.hidden = true;
+        closeButton.textContent = offer.closeLabel || '×';
+        closeButton.setAttribute('aria-label', offer.closeLabel || labels.close);
+        closeButton.title = labels.close;
+        closeButton.hidden = offer.hideClose;
+        dialog.dataset.size = offer.sizeMode;
+        const properties = {
+            width: offer.width + 'px',
+            height: offer.height ? offer.height + 'px' : 'auto',
+            padding: offer.padding + 'px',
+            background: offer.background,
+            foreground: offer.foreground,
+            backdrop: offer.backdrop,
+            'backdrop-opacity': offer.backdropOpacity / 100,
+            border: offer.border,
+            'close-background': offer.closeBackground,
+            'close-color': offer.closeColor,
+        };
+        for (const [name, value] of Object.entries(properties)) dialog.style.setProperty('--tickloom-popup-' + name, value);
+        const message = el('div', 'tickloom-popup-message');
+        // The resolver and the authenticated preview use the same narrow server allowlist.
+        message.innerHTML = offer.message;
+        const image = message.querySelector('img[src][width][height]');
+        dialog.toggleAttribute('data-image', Boolean(image));
+        if (image) {
+            dialog.style.setProperty('--tickloom-popup-image-width', image.width + 'px');
+            dialog.style.setProperty('--tickloom-popup-image-ratio', image.width / image.height);
+        } else {
+            dialog.style.removeProperty('--tickloom-popup-image-width');
+            dialog.style.removeProperty('--tickloom-popup-image-ratio');
         }
-        if (offer.coupon) {
-            const coupon = el('div', 'tickloom-popup-coupon');
-            const code = el('code', 'tickloom-popup-code', offer.coupon);
-            const status = el('span', 'tickloom-popup-copy-status');
-            status.setAttribute('role', 'status');
-            const copy = button(labels.copy, async () => {
-                let message;
-                try {
-                    await navigator.clipboard.writeText(offer.coupon);
-                    message = labels.copied;
-                } catch {
-                    if (!code.isConnected) return;
-                    const range = document.createRange();
-                    range.selectNodeContents(code);
-                    const selection = window.getSelection();
-                    selection?.removeAllRanges();
-                    selection?.addRange(range);
-                    message = labels.manual;
-                }
-                if (status.isConnected) status.textContent = message;
-            }, 'tickloom-popup-action');
-            coupon.append(code, copy, status);
-            content.append(coupon);
-        }
-        if (offer.ctaLabel) {
-            const link = el('a', 'tickloom-popup-action', offer.ctaLabel);
-            link.href = offer.ctaUrl;
-            if (offer.newTab) {
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-            }
-            content.append(link);
-        }
-        body.replaceChildren(content);
-        if (offer.image) {
-            const image = el('img', 'tickloom-popup-image');
-            image.alt = offer.image.alt;
-            image.width = offer.image.width;
-            image.height = offer.image.height;
-            image.decoding = 'async';
-            image.referrerPolicy = 'no-referrer';
-            image.src = offer.image.src;
-            body.prepend(image);
-        }
-        if (restoreInside || document.activeElement === heading) heading.focus({ preventScroll: true });
+        const title = message.querySelector('h2, h3, h4')?.textContent.trim();
+        dialog.removeAttribute('aria-labelledby');
+        dialog.setAttribute('aria-label', title || labels.popup || 'Popup');
+        body.replaceChildren(message);
+        if (restoreInside) focusContent();
     }
 
     function endpoint(id) {
@@ -250,6 +237,7 @@
             const url = endpoint(active.id);
             url.searchParams.set('request_token', token);
             url.searchParams.set('device', currentDevice());
+            url.searchParams.set('view', 'lightbox');
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const response = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
                 redirect: 'error', signal: controller.signal });
@@ -313,8 +301,9 @@
         clearTimeout(closingTimer);
         session = { id, trigger, fallback, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
         closeButton.hidden = false;
-        closeButton.textContent = labels.close;
-        closeButton.title = '';
+        closeButton.textContent = '×';
+        closeButton.setAttribute('aria-label', labels.close);
+        closeButton.title = labels.close;
         state(labels.loading);
         if (preview) {
             render(preview, 1);

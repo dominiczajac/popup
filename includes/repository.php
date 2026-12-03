@@ -39,7 +39,7 @@ final class Repository {
 
     public static function config( int $id ): array {
         $config = get_post_meta( $id, self::META, true );
-        return Config::valid( $config ) ? $config : array();
+        return Config::stored( $config );
     }
 
     public static function published( int $id ): array {
@@ -55,7 +55,7 @@ final class Repository {
         }
         // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- Read the core-serialized array without allowing object instantiation.
         $config = unserialize( $values[0], array( 'allowed_classes' => false, 'max_depth' => 12 ) );
-        return Config::valid( $config ) ? $config : array();
+        return Config::stored( $config );
     }
 
     private static function locked( int $id, callable $work ): int {

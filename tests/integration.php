@@ -43,24 +43,36 @@ $check( 'active' === Schedule::state( $time_fixture, 2000 ), 'An open end stays 
 $check( ! Config::id( '9007199254740992' ) && 7 === Config::id( '7' ), 'IDs stay exact within browser limits' );
 $check( '' === Config::url( 'ftp://example.invalid/a' ) && '' === Config::url( '//example.invalid/a' ), 'Unsupported and ambiguous URL schemes are rejected' );
 $check( Config::url( '/offer/#tickloom-popup-7' ) === home_url( '/offer/#tickloom-popup-7' ), 'A root-relative fragment is normalized without loss' );
-$reject( static fn() => Config::from_form( array( 'public_heading' => str_repeat( 'é', 161 ) ), array() ), 'Character limits are enforced without truncating saved text' );
-$reject( static fn() => Config::from_form( array( 'public_heading' => 'Offer', 'close_after' => '-1' ), array() ), 'The closing delay rejects invalid values' );
+$reject( static fn() => Config::from_form( array( 'message_html' => str_repeat( 'é', Config::MESSAGE_LIMIT + 1 ) ), array() ), 'Character limits are enforced without truncating saved text' );
+$reject( static fn() => Config::from_form( array( 'close_after' => '-1' ), array() ), 'The closing delay rejects invalid values' );
+$reject( static fn() => Config::from_form( array( 'size_mode' => 'fixed', 'width' => '5000' ), array() ), 'Fixed dimensions are bounded' );
+$reject( static fn() => Config::from_form( array( 'border' => 'red' ), array() ), 'Custom appearance accepts only hexadecimal colors' );
+$lightbox = Config::from_form( array( 'background' => '222', 'padding' => '0', 'backdrop_opacity' => '0' ), array() );
+$check( '#222' === $lightbox['background'] && '#ffffff' === Config::presentation( $lightbox )['foreground']
+    && 0 === $lightbox['padding'] && 0 === $lightbox['backdrop_opacity'], 'Short HEX and zero padding or opacity round-trip' );
+$untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" srcset="https://example.invalid/photo.png 2x" alt="Example"></p>' );
+$check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
 $reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => 'prefix /a/../b' ), array() ), 'Display rules reject ambiguous paths' );
 $rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
 $check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
     && Targeting::valid( $rules ), 'ID and path rules normalize and round-trip' );
-$legacy = Config::from_form( array( 'public_heading' => 'Legacy offer' ), array() );
-unset( $legacy['targeting'], $legacy['close_label'], $legacy['hide_close'], $legacy['close_after'], $legacy['countdown_id'] );
-$check( Config::valid( $legacy ) && Targeting::allows( $legacy, '', '' ) && ! Config::presentation( $legacy )['hideClose'],
-    'Old saved campaigns keep their original availability and close button' );
+$legacy = Config::stored( array(
+    'schema_version' => 1, 'config_revision' => 7, 'paused' => false,
+    'schedule' => Schedule::from_form( array(), 'UTC' ), 'public_heading' => 'Legacy offer',
+    'message_html' => '<p>Keep this text.</p>', 'size' => 'wide', 'accent' => '#123456',
+    'coupon_code' => 'LEGACY-CODE', 'cta_label' => 'Legacy CTA',
+) );
+$check( $legacy && 7 === $legacy['config_revision'] && 768 === $legacy['width'] && '#123456' === $legacy['border']
+    && Targeting::allows( $legacy, '', '' ) && ! Config::presentation( $legacy )['hideClose']
+    && '<h2>Legacy offer</h2><p>Keep this text.</p>' === $legacy['message_html']
+    && ! isset( $legacy['coupon_code'] ) && ! isset( $legacy['cta_label'] ), 'Version-one data keeps its title, text, dimensions and revision without legacy CTA or coupon fields' );
 
-$input = array( 'public_heading' => 'Łódź & oferta', 'message_html' => '<p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>',
-    'kind' => 'coupon', 'coupon_code' => 'ŁÓDŹ-20', 'preset' => 'coupon' );
+$input = array( 'message_html' => '<h2>Łódź &amp; oferta</h2><p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>' );
 $ids = array();
 add_shortcode( 'tickloom_test', static fn() => 'FIXTURE EXECUTED' );
 $call = static function ( int $id ): array {
     $request = new WP_REST_Request( 'GET', '/tickloom-popups/v1/popups/' . $id . '/resolve' );
-    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) );
+    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ), 'view' => 'lightbox' ) );
     return rest_do_request( $request )->get_data();
 };
 try {
@@ -68,7 +80,7 @@ try {
     $check( ! isset( $call( $id )['presentation'] ), 'A draft has no public presentation' );
     $check( ! isset( $call( $id + 900000 )['presentation'] ), 'A missing record has no public presentation' );
     $check( ! isset( $call( 1 )['presentation'] ), 'An unrelated post has no public presentation' );
-    $reject( static fn() => Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', array( 'public_heading' => '' ) ), 'Invalid publication fails before changes' );
+    $reject( static fn() => Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', array( 'size_mode' => 'invalid' ) ), 'Invalid publication fails before changes' );
     $check( 'draft' === Repository::get( $id )->post_status && 1 === Repository::config( $id )['config_revision'], 'Invalid publication retains the draft and revision' );
     $observed = false;
     $observe = static function ( $meta_id, $post_id, $key ) use ( $id, &$observed, $call ): void {
@@ -81,7 +93,7 @@ try {
     remove_action( 'updated_post_meta', $observe, 10 );
     $published = $call( $id );
     $check( $observed && 'active' === $published['state'], 'A reader during publication sees a draft until the complete document is saved' );
-    $check( ! str_contains( wp_json_encode( $published ), 'PRIVATE-POPUP-NAME' ) && $published['presentation']['coupon'] === 'ŁÓDŹ-20', 'Only public fields enter the resolver' );
+    $check( ! str_contains( wp_json_encode( $published ), 'PRIVATE-POPUP-NAME' ) && str_contains( $published['presentation']['message'], '<h2>Łódź &amp; oferta</h2>' ) && ! isset( $published['presentation']['coupon'] ), 'Only public fields enter the resolver' );
     $check( str_contains( $published['presentation']['message'], '[tickloom_test]' ) && ! str_contains( $published['presentation']['message'], 'FIXTURE EXECUTED' ), 'Message remains a narrow HTML fragment without shortcode execution' );
     $reject( static fn() => Repository::save( $id, 1, 'Another editor', 'draft', $input ), 'A stale editor cannot overwrite the published record' );
     $ids[] = $duplicate = Repository::manage( $id, 2, 'duplicate' );
@@ -94,7 +106,7 @@ try {
     $bench = array();
     foreach ( array( 1, 100 ) as $total ) {
         while ( count( $ids ) < $total + 1 ) {
-            $ids[] = Repository::save( 0, 0, 'Synthetic scale fixture', 'publish', array( 'public_heading' => 'Synthetic' ) );
+            $ids[] = Repository::save( 0, 0, 'Synthetic scale fixture', 'publish', array( 'message_html' => '<p>Synthetic</p>' ) );
         }
         $call( $id );
         $times = $queries = array();

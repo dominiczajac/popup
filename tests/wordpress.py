@@ -61,7 +61,7 @@ def endpoint(id):
 
 
 def api(context, url, token='b' * 32):
-    return context.request.get(url, params={'request_token': token})
+    return context.request.get(url, params={'request_token': token, 'view': 'lightbox'})
 
 
 def record_page(title, content):
@@ -83,6 +83,10 @@ wp('plugin', 'install', f'/opt/popups-lab/{slug}.zip', '--activate')
 names = json.dumps(list(manifest['files']))
 installed = wp('eval', 'echo wp_json_encode(array_map(static fn($f) => hash_file("sha256", dirname(\\Tickloom\\Popups\\FILE)."/".$f), json_decode(' + repr(names) + ')));')
 check(json.loads(installed) == list(manifest['files'].values()), 'Exactly the files from the verified ZIP are installed')
+polish_menu = wp('eval', '''add_filter("pre_determine_locale", static fn() => "pl_PL"); unload_textdomain("tickloom-popups", true);
+    echo __("Tickloom Popups", "tickloom-popups")."|".__("Popup name", "tickloom-popups");''')
+check(polish_menu == 'Tickloom Popups|Nazwa popupa', 'The Polish catalog keeps the brand and translates the popup name field')
+
 php_source = (root / 'tests/integration.php').read_text().removeprefix('<?php')
 native = json.loads(wp('eval', php_source))
 for label in native['checks']:
@@ -106,6 +110,15 @@ image_id = int(wp('eval', '''
     update_post_meta($id,'_wp_attachment_image_alt','Synthetic blue swatch');
     echo $id;
 '''))
+legacy_image = wp('eval', r'''
+    $config = \Tickloom\Popups\Config::stored([
+        'schema_version'=>1, 'config_revision'=>1, 'paused'=>false, 'public_heading'=>'Existing popup',
+        'schedule'=>\Tickloom\Popups\Schedule::from_form([], 'UTC'), 'media_id'=>''' + str(image_id) + r''',
+    ]);
+    echo \Tickloom\Popups\Config::presentation($config)['message'];
+''')
+check('<h2>Existing popup</h2>' in legacy_image and 'alt="Synthetic blue swatch"' in legacy_image,
+      'A saved image in an older popup is available in the migrated content')
 timings = []
 
 with sync_playwright() as playwright:
@@ -120,9 +133,27 @@ with sync_playwright() as playwright:
     editor = admin.locator('#tickloom-popup-editor')
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
-    fields.update(name='PRIVATE-LÓDŹ-001', public_heading='Łódź offer', kind='coupon',
-                  coupon_code='ŁÓDŹ-25', preset='image', media_id=str(image_id), cta_label='Buy now', cta_url='/',
-                  new_tab='1', message_html='<p>Świetna <strong>oferta</strong> <a href="/terms/">Terms</a>. [synthetic_text]</p>')
+    for removed in ('kind', 'public_heading', 'media_id', 'coupon_code', 'cta_label', 'cta_url', 'new_tab', 'preset'):
+        expect(editor.locator(f'[name="{removed}"]')).to_have_count(0)
+    expect(editor.get_by_label('Popup name')).to_be_visible()
+    expect(editor.get_by_role('heading', name='Appearance')).to_be_visible()
+    hex_field = editor.locator('[name="background"]')
+    picker = editor.locator('[data-tickloom-color]:has(input[name="background"]) input[type="color"]')
+    hex_field.fill('abc')
+    expect(picker).to_have_value('#aabbcc')
+    picker.fill('#123456')
+    expect(hex_field).to_have_value('#123456')
+    size_mode = editor.get_by_label('Size mode')
+    expect(editor.get_by_label('Width (px)')).to_be_hidden()
+    size_mode.select_option('fixed')
+    expect(editor.get_by_label('Width (px)')).to_be_visible()
+    size_mode.select_option('auto')
+    check(True, 'The editor uses the lightbox fields and synchronizes the HEX input, picker and size controls')
+    message_html = ('<h2>Łódź offer</h2><p>Świetna <strong>oferta</strong> <a href="/terms/">Terms</a>. [synthetic_text]</p>'
+                    f'<p><img class="wp-image-{image_id}"></p>')
+    fields.update(name='PRIVATE-LÓDŹ-001', message_html=message_html, size_mode='auto', padding='24',
+                  background='#123456', backdrop='#543210', backdrop_opacity='53', border='#234567',
+                  close_background='#345678', close_color='#f0f1f2')
     save = admin.request.post(action, form=fields, max_redirects=0)
     assert save.status == 302, save.text()[-350:]
     popup_id = int(parse_qs(urlsplit(save.headers['location']).query)['edit'][0])
@@ -145,9 +176,10 @@ with sync_playwright() as playwright:
     check(admin.request.post(action, form=dict(fields, _wpnonce='')).status == 403, 'The editor rejects a missing nonce')
     forbidden.close()
 
-    bad = admin.request.post(action, form=dict(fields, status='publish', public_heading=''), max_redirects=0)
+    bad = admin.request.post(action, form=dict(fields, status='publish', background='wrong'), max_redirects=0)
     check(bad.status == 422 and api(visitor, resolve_url).json()['state'] == 'unavailable', 'An invalid publish leaves the draft unpublished')
-    admin.get_by_label('Public heading').fill('Unsaved preview offer')
+    admin.locator('#tickloom_popup_message-html').click()
+    admin.locator('#tickloom_popup_message').fill('<h2>Unsaved preview offer</h2>')
     with admin.context.expect_page() as opened:
         admin.get_by_role('button', name='Preview unsaved popup (new tab)').click()
     preview = opened.value
@@ -156,8 +188,7 @@ with sync_playwright() as playwright:
     check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The authorized preview uses the unsaved form without publishing it')
     preview.close()
 
-    safe_fields = dict(fields, status='publish', message_html='<p>Świetna <strong>oferta</strong> <a href="/terms/">Terms</a>. [synthetic_text]</p>',
-                       public_heading='Łódź offer', cta_label='Buy now', cta_url='/', new_tab='1')
+    safe_fields = dict(fields, status='publish', message_html=message_html)
     save = admin.request.post(action, form=safe_fields, max_redirects=0)
     assert save.status == 302, save.text()[-350:]
     public_response = api(visitor, resolve_url)
@@ -165,25 +196,45 @@ with sync_playwright() as playwright:
     check('private' in public_response.headers['cache-control'] and 'no-store' in public_response.headers['cache-control']
           and public_response.headers['x-content-type-options'] == 'nosniff', 'Resolver sends explicit no-store and nosniff headers')
     projection = offer['presentation']
-    check(offer['state'] == 'active' and projection['heading'] == 'Łódź offer' and projection['coupon'] == 'ŁÓDŹ-25'
+    check(offer['state'] == 'active' and '<h2>Łódź offer</h2>' in projection['message']
           and '<strong>oferta</strong>' in projection['message'] and 'PRIVATE' not in public_response.text()
-          and projection['image']['alt'] == 'Synthetic blue swatch', 'Unicode, allowed HTML, CTA, and media alt round-trip without exposing the private name')
+          and 'alt="Synthetic blue swatch"' in projection['message']
+          and not {'coupon', 'ctaLabel', 'ctaUrl'} & projection.keys(),
+          'Text and a Media Library image round-trip without exposing the private name or retired fields')
+    old_client = visitor.request.get(resolve_url, params={'request_token': 'a' * 32}).json()['presentation']
+    check(old_client['heading'] == 'Popup' and old_client['coupon'] == old_client['ctaLabel'] == ''
+          and old_client['message'] == projection['message'], 'Old cached clients receive compatible lightbox content without retired UI')
     check(admin.request.post(action, form=safe_fields, max_redirects=0).status == 422, 'The real editor rejects a stale revision')
-    message = '<p><a href="/terms/">Terms</a>' + 'x' * 4966 + '</p>'
-    assert len(message) <= 5000
+    message = '<p><a href="/terms/">Terms</a>' + 'x' * 9966 + '</p>'
+    assert len(message) <= 10000
     oversized = dict(safe_fields, revision=str(offer['revision']), message_html=message)
     refused = admin.request.post(action, form=oversized, max_redirects=0)
     current_offer = api(visitor, resolve_url).json()
     check(refused.status == 422 and current_offer['presentation'] == projection and current_offer['revision'] == offer['revision'],
           'A message that exceeds the limit after URL expansion is rejected without changing the saved offer')
-    url_at_limit = '/' + 'x' * (2047 - len(base))
-    normalized = wp('eval', r'echo \Tickloom\Popups\Config::url(' + repr(url_at_limit) + ');')
-    check(len(normalized) == 2048 and normalized == base + url_at_limit, 'A relative CTA URL at the exact normalized limit is accepted')
-    oversized_url = dict(safe_fields, revision=str(offer['revision']), cta_url=url_at_limit + 'x')
-    refused = admin.request.post(action, form=oversized_url, max_redirects=0)
-    current_offer = api(visitor, resolve_url).json()
-    check(refused.status == 422 and current_offer['presentation'] == projection and current_offer['revision'] == offer['revision'],
-          'A CTA URL above the normalized limit is rejected without changing the saved offer')
+    admin.goto(save.headers['location'])
+    expect(editor.locator('[name="background"]')).to_have_value('#123456')
+    expect(editor.get_by_label('Padding (px)')).to_have_value('24')
+    uploader = browser.new_page(viewport={'width': 1280, 'height': 850})
+    login(uploader, auth['username'], auth['password'])
+    uploader.goto(base + '/wp-admin/admin.php?page=' + slug + '&edit=0')
+    uploader.get_by_role('button', name='Add image').click()
+    uploader.locator('.media-router .media-menu-item', has_text='Media Library').click()
+    uploader.locator(f'.attachment[data-id="{image_id}"]').click()
+    uploader.get_by_role('button', name='Insert image', exact=True).click()
+    uploader.locator('#tickloom_popup_message-tmce').click()
+    expect(uploader.frame_locator('#tickloom_popup_message_ifr').locator(f'img.wp-image-{image_id}')).to_be_visible()
+    uploader.get_by_label('Popup name').fill('Image-only fixture')
+    uploader.get_by_label('Popup status').select_option('publish')
+    uploader.get_by_role('button', name='Save popup').click()
+    uploader.wait_for_url('**&saved=1')
+    image_popup_id = int(parse_qs(urlsplit(uploader.url).query)['edit'][0])
+    image_only = visitor.new_page(viewport={'width': 1280, 'height': 720})
+    image_only.goto(base + f'/#tickloom-popup-{image_popup_id}')
+    expect(image_only.get_by_role('dialog', name='Popup').get_by_role('img', name='Synthetic blue swatch')).to_be_visible()
+    check(True, 'The native Media Library and Save popup produce a public image-only lightbox')
+    image_only.close()
+    uploader.close()
 
     carrier = record_page('Offer destination', '\n'.join((
         f'<!-- wp:tickloom/popup-button {json.dumps({"popupId": str(popup_id), "label": "Block offer", "fallbackUrl": "/"})} /-->',
@@ -202,7 +253,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('link', name='Block offer')).to_be_visible()
     expect(page.get_by_role('link', name='Shortcode offer')).to_be_visible()
     expect(page.get_by_role('link', name='Existing offer link')).to_be_visible()
-    check(count_scripts(html) == 2 and 'ŁÓDŹ-25' not in html and 'PRIVATE-LÓDŹ-001' not in html and not resolver_calls,
+    check(count_scripts(html) == 2 and 'Świetna' not in html and 'PRIVATE-LÓDŹ-001' not in html and not resolver_calls,
           'Block, shortcode and existing links emit a lightweight loader without public data or idle resolver requests')
     page.evaluate('''() => {
         let captured = null;
@@ -220,31 +271,36 @@ with sync_playwright() as playwright:
     dialog = page.get_by_role('dialog', name='Łódź offer')
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role('heading', name='Łódź offer')).to_be_focused()
-    page.keyboard.press('Tab')
-    expect(dialog.get_by_role('button', name='Close')).to_be_focused()
     page.keyboard.press('Shift+Tab')
+    expect(dialog.get_by_role('button', name='Close')).to_be_focused()
+    page.keyboard.press('Tab')
     check(dialog.evaluate('node => node.contains(document.activeElement) || document.activeElement === document.body'),
           'Keyboard movement in the native modal does not focus underlying links')
     check(len(resolver_calls) == 1 and 'cookie' not in resolver_calls[0].all_headers() and 'referer' not in resolver_calls[0].all_headers(),
           'One explicit activation resolves the popup without cookies or a referrer')
     check(dialog.locator('img').get_attribute('alt') == 'Synthetic blue swatch'
-          and dialog.get_by_role('link', name='Buy now').get_attribute('rel') == 'noopener noreferrer',
-          'Accessible media and a new-tab CTA render inside the dialog')
+          and dialog.get_by_role('link', name='Terms').get_attribute('href') == base + '/terms/',
+          'The image and the editor link render inside the dialog')
     expect(dialog.locator('img')).to_have_js_property('complete', True)
-    check(dialog.locator('img').evaluate('image => image.naturalWidth > 0'), 'The selected library image loads correctly')
+    check(dialog.locator('img').evaluate('image => image.naturalWidth === 400'), 'The original library image loads correctly')
+    page.set_viewport_size({'width': 1280, 'height': 720})
+    check(dialog.evaluate('node => Math.round(node.getBoundingClientRect().width) === 450'),
+          'Auto sizing uses the 400 px image plus two 24 px padding edges and a 1 px border')
+    check(dialog.evaluate('''node => {
+        const color = (element, prop, pseudo) => getComputedStyle(element, pseudo)[prop];
+        const close = node.querySelector('.tickloom-popup-close');
+        return color(node, 'backgroundColor') === 'rgb(18, 52, 86)'
+            && color(node, 'borderTopColor') === 'rgb(35, 69, 103)'
+            && color(node, 'backgroundColor', '::backdrop') === 'rgb(84, 50, 16)'
+            && color(node, 'opacity', '::backdrop') === '0.53'
+            && color(close, 'backgroundColor') === 'rgb(52, 86, 120)'
+            && color(close, 'color') === 'rgb(240, 241, 242)';
+    }'''), 'Stored HEX values and opacity are applied to the live dialog, backdrop, border and close button')
     for width in (320, 768, 1280):
         page.set_viewport_size({'width': width, 'height': 650})
         page.evaluate("document.documentElement.dir='rtl'")
         check(dialog.evaluate('(node) => node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().width <= innerWidth'),
               f'The RTL dialog fits at {width} CSS pixels')
-    page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('fixture denied');}}})")
-    dialog.get_by_role('button', name='Copy code').click()
-    expect(dialog.get_by_role('status')).to_have_text('Select and copy the code manually.')
-    check(page.evaluate('getSelection().toString()') == 'ŁÓDŹ-25', 'Clipboard refusal selects the actual coupon for manual copying')
-    page.evaluate("navigator.clipboard.writeText = async value => { window.fixtureCopied = value; }")
-    dialog.get_by_role('button', name='Copy code').click()
-    expect(dialog.get_by_role('status')).to_have_text('Code copied.')
-    check(page.evaluate('window.fixtureCopied') == 'ŁÓDŹ-25', 'Copy reports success after Clipboard API completion')
     page.keyboard.press('Escape')
     expect(dialog).to_have_count(0)
     expect(trigger).to_be_focused()
@@ -295,7 +351,7 @@ with sync_playwright() as playwright:
         Object.defineProperty(document, 'hidden', { value: true, configurable: true });
         document.dispatchEvent(new Event('visibilitychange'));
     }""")
-    expect(lifecycle.get_by_role('dialog', name='Checking offer…')).to_be_visible()
+    expect(lifecycle.get_by_role('dialog', name='Loading popup…')).to_be_visible()
     check(lifecycle.get_by_text('ŁÓDŹ-25', exact=True).count() == 0, 'A hidden tab removes the active presentation')
     with lifecycle.expect_response(lambda reply: '/resolve' in reply.url or 'resolve' in reply.url and 'rest_route' in reply.url):
         lifecycle.evaluate("""() => {
@@ -313,7 +369,7 @@ with sync_playwright() as playwright:
     stale.goto(destination)
     stale.get_by_role('link', name='Shortcode offer').click()
     expect(stale.get_by_role('button', name='Try again')).to_be_visible()
-    check(stale.get_by_text('ŁÓDŹ-25', exact=True).count() == 0, 'A stale response with the wrong token never renders a coupon')
+    check(stale.get_by_text('Łódź offer', exact=True).count() == 0, 'A stale response with the wrong token never renders popup content')
     stale.close()
 
     held = visitor.new_page()
@@ -321,7 +377,7 @@ with sync_playwright() as playwright:
     held.route(resolve_glob, lambda route: pending.append(route))
     held.goto(destination)
     held.get_by_role('link', name='Block offer').click()
-    expect(held.get_by_role('status').filter(has_text='Checking offer…')).to_be_visible()
+    expect(held.get_by_role('status').filter(has_text='Loading popup…')).to_be_visible()
     expect(held.locator('dialog[open]')).to_have_count(0)
     held.keyboard.press('Escape')
     if pending:
@@ -336,7 +392,7 @@ with sync_playwright() as playwright:
     check(True, 'Escape cancels an initial lookup and a late response cannot open a dialog')
     held.close()
 
-    second_popup = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Second fixture','publish',['public_heading'=>'Second fixture offer']);"))
+    second_popup = int(wp('eval', r"echo \Tickloom\Popups\Repository::save(0,0,'Second fixture','publish',['message_html'=>'<h2>Second fixture offer</h2>']);"))
     switched = visitor.new_page()
     first_request = []
 
@@ -350,7 +406,7 @@ with sync_playwright() as playwright:
     switched.route(resolve_glob, switch_resolution)
     switched.goto(destination)
     switched.get_by_role('link', name='Block offer').click()
-    expect(switched.get_by_role('status').filter(has_text='Checking offer…')).to_be_visible()
+    expect(switched.get_by_role('status').filter(has_text='Loading popup…')).to_be_visible()
     switched.evaluate('id => { location.hash = "tickloom-popup-" + id; }', second_popup)
     expect(switched.get_by_role('dialog', name='Second fixture offer')).to_be_visible()
     if first_request:
@@ -374,8 +430,8 @@ with sync_playwright() as playwright:
     expires.goto(destination)
     expires.get_by_role('link', name='Block offer').click()
     expect(expires.get_by_role('dialog', name='Łódź offer')).to_be_visible()
-    expect(expires.get_by_role('dialog', name='This offer is currently unavailable.')).to_be_visible(timeout=5000)
-    check(expires.get_by_text('ŁÓDŹ-25', exact=True).count() == 0 and expires.get_by_role('button', name='Close').is_visible(),
+    expect(expires.get_by_role('dialog', name='This popup is currently unavailable.')).to_be_visible(timeout=5000)
+    check(expires.get_by_text('Łódź offer', exact=True).count() == 0 and expires.get_by_role('button', name='Close').is_visible(),
           'Expiry removes the offer and action without closing the dialog')
     expires.close()
 
@@ -406,7 +462,7 @@ with sync_playwright() as playwright:
             const loading = performance.now() - start;
             return new Promise(resolve => {
                 const observer = new MutationObserver(() => {
-                    const heading = document.querySelector('dialog[open] h2');
+                    const heading = document.querySelector('dialog[open] .tickloom-popup-message h2');
                     if (heading?.textContent !== 'Łódź offer') return;
                     observer.disconnect();
                     clearTimeout(timeout);
@@ -426,7 +482,8 @@ with sync_playwright() as playwright:
     admin.get_by_role('link', name='Add popup').click()
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
-    fields.update(name='Targeted popup', status='publish', public_heading='Targeted offer', close_label='Dismiss offer',
+    fields.update(name='Targeted popup', status='publish', message_html='<h2>Targeted offer</h2>', close_label='Dismiss offer',
+                  size_mode='fixed', width='520', height='280', padding='0',
                   device_tablet='1', device_desktop='1', include_rules=f'{carrier}\n{outside_id}',
                   exclude_rules=str(outside_id))
     fields.pop('device_mobile')
@@ -446,6 +503,11 @@ with sync_playwright() as playwright:
     targeted.set_viewport_size({'width': 768, 'height': 750})
     targeted.goto(destination + target_hash)
     expect(targeted.get_by_role('button', name='Dismiss offer')).to_be_visible()
+    check(targeted.get_by_role('dialog').evaluate('''node => {
+        const { width, height } = node.getBoundingClientRect();
+        const padding = getComputedStyle(node.querySelector('.tickloom-popup-body')).padding;
+        return width === 520 && height === 280 && padding === '0px';
+    }'''), 'Custom width, height and padding apply at the exact pixel dimensions')
     targeted.set_viewport_size({'width': 767, 'height': 750})
     expect(targeted.locator('dialog[open]')).to_have_count(0)
     check(True, 'A custom close label is visible and a resize into an excluded viewport closes the popup')
@@ -482,7 +544,7 @@ with sync_playwright() as playwright:
     cached.route(destination, lambda route: route.fulfill(content_type='text/html', body=html))
     cached.goto(destination)
     cached.get_by_role('link', name='Block offer').click()
-    expect(cached.get_by_role('dialog', name='This offer is currently unavailable.')).to_be_visible()
+    expect(cached.get_by_role('dialog', name='This popup is currently unavailable.')).to_be_visible()
     check(True, 'An already cached trigger respects a later real pause')
     cached.close()
     admin.goto(pause.headers['location'])

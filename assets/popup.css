@@ -1,4 +1,6 @@
-.tickloom-popup-dialog:not([open]) { display: none !important; }
+.tickloom-popup-dialog:not([open]),
+.tickloom-popup-progress[hidden],
+.tickloom-popup-dialog [hidden] { display: none !important; }
 .tickloom-popup-progress {
     position: fixed;
     z-index: 2147483647;
@@ -10,92 +12,82 @@
     color: #fff;
     font: 1rem/1.5 system-ui, sans-serif;
 }
-.tickloom-popup-progress[hidden],
-.tickloom-popup-dialog .tickloom-popup-close[hidden] { display: none !important; }
 .tickloom-popup-dialog {
-    --tickloom-popup-accent: #3858a1;
-    --tickloom-popup-width: 34rem;
+    --tickloom-popup-inset: min(var(--tickloom-popup-padding, 20px), 20vw, 20vh);
+    --tickloom-popup-max-height: calc(100vh - 2rem);
+    --tickloom-popup-image-height: max(1px, calc(var(--tickloom-popup-max-height) - var(--tickloom-popup-inset) - var(--tickloom-popup-inset) - 2px));
     box-sizing: border-box;
     position: fixed;
     inset: 0;
-    width: min(var(--tickloom-popup-width), 100% - 2rem);
-    max-width: 100%;
-    max-height: calc(100vh - 2rem);
-    max-height: calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+    width: fit-content;
+    min-width: min(96px, calc(100% - 2rem));
+    max-width: min(34rem, calc(100% - 2rem));
+    max-height: var(--tickloom-popup-max-height);
     margin: auto;
     padding: 0;
-    border: 0;
-    border-block-start: 4px solid var(--tickloom-popup-accent);
+    border: 1px solid var(--tickloom-popup-border, #dcdcde);
     border-radius: .75rem;
-    background: #fff;
-    color: #172033;
+    background: var(--tickloom-popup-background, #fff);
+    color: var(--tickloom-popup-foreground, #172033);
     font: 1rem/1.55 system-ui, sans-serif;
     overflow: auto;
     overflow-wrap: anywhere;
     overscroll-behavior: contain;
     box-shadow: 0 1rem 4rem #0d1b3c44;
 }
-.tickloom-popup-dialog::backdrop { background: #0c152abb; }
-.tickloom-popup-dialog[data-size="compact"] { --tickloom-popup-width: 24rem; }
-.tickloom-popup-dialog[data-size="wide"] { --tickloom-popup-width: 48rem; }
-.tickloom-popup-header {
+@supports (height: 100dvh) {
+    .tickloom-popup-dialog {
+        --tickloom-popup-max-height: calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+    }
+}
+.tickloom-popup-dialog::backdrop {
+    background: var(--tickloom-popup-backdrop, #0c152a);
+    opacity: var(--tickloom-popup-backdrop-opacity, .74);
+}
+.tickloom-popup-dialog[data-size="fixed"] {
+    width: var(--tickloom-popup-width);
+    height: var(--tickloom-popup-height);
+    max-width: calc(100% - 2rem);
+}
+.tickloom-popup-dialog[data-size="auto"][data-image] {
+    --tickloom-popup-fit-width: min(var(--tickloom-popup-image-width), calc(var(--tickloom-popup-image-height) * var(--tickloom-popup-image-ratio)));
+    width: calc(var(--tickloom-popup-fit-width) + var(--tickloom-popup-inset) + var(--tickloom-popup-inset) + 2px);
+    max-width: calc(100% - 2rem);
+}
+.tickloom-popup-controls {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: .75rem;
-    padding: 1rem 1.25rem .75rem;
-    background: #fff;
+    justify-content: flex-end;
+    padding-inline: .5rem;
+    pointer-events: none;
 }
+.tickloom-popup-dialog[data-image] .tickloom-popup-controls { height: 0; }
 .tickloom-popup-dialog .tickloom-popup-heading {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
+    margin: var(--tickloom-popup-inset) var(--tickloom-popup-inset) 0;
     color: inherit;
-    font: 650 clamp(1.15rem, 3vw, 1.55rem)/1.3 system-ui, sans-serif;
+    font: 650 1.15rem/1.3 system-ui, sans-serif;
 }
-.tickloom-popup-body { padding: .25rem 1.25rem 1.25rem; }
-.tickloom-popup-content { min-width: 0; }
-.tickloom-popup-message :where(p, ul, ol) { margin: 0 0 .75rem; }
+.tickloom-popup-body { padding: var(--tickloom-popup-inset); }
+.tickloom-popup-message > :first-child { margin-block-start: 0; }
+.tickloom-popup-message > :last-child { margin-block-end: 0; }
+.tickloom-popup-message :where(h2, h3, h4) { color: inherit; }
+.tickloom-popup-message :where(a) { color: inherit; text-decoration: underline; }
 .tickloom-popup-dialog .tickloom-popup-image {
     display: block;
     box-sizing: border-box;
-    width: 100%;
     max-width: 100%;
     height: auto;
-    max-height: 16rem;
-    margin: 0 0 1rem;
     object-fit: contain;
-    border-radius: .4rem;
 }
-.tickloom-popup-coupon {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin-block: .75rem;
-}
-.tickloom-popup-dialog .tickloom-popup-code {
-    padding: .5rem .75rem;
-    border: 1px dashed var(--tickloom-popup-accent);
-    border-radius: .35rem;
-    background: #f4f6fb;
-    color: #172033;
-    user-select: text;
-}
-.tickloom-popup-dialog[data-preset="coupon"] .tickloom-popup-coupon {
-    padding: .8rem;
-    border-radius: .5rem;
-    background: #eef2fb;
-}
-.tickloom-popup-copy-status { width: 100%; }
+.tickloom-popup-dialog[data-size="auto"] .tickloom-popup-image { max-height: var(--tickloom-popup-image-height); }
 .tickloom-popup-dialog .tickloom-popup-close,
 .tickloom-popup-dialog .tickloom-popup-action,
 a.tickloom-popup-trigger {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     box-sizing: border-box;
     min-height: 44px;
     padding: .45rem .85rem;
@@ -108,19 +100,14 @@ a.tickloom-popup-trigger {
     cursor: pointer;
 }
 .tickloom-popup-dialog .tickloom-popup-close {
-    flex: 0 0 auto;
-    max-inline-size: 48%;
+    min-width: 44px;
+    max-inline-size: 80%;
+    margin-block-start: .5rem;
     white-space: normal;
     overflow-wrap: anywhere;
-    background: #f0f3f9;
-    color: #172033;
+    background: var(--tickloom-popup-close-background, #f0f3f9);
+    color: var(--tickloom-popup-close-color, #172033);
+    pointer-events: auto;
 }
 .tickloom-popup-dialog :is(a, button):focus-visible,
-a.tickloom-popup-trigger:focus-visible { outline: 2px solid #284ba1; outline-offset: 3px; }
-@media (min-width: 42rem) {
-    .tickloom-popup-dialog[data-preset="image"] .tickloom-popup-body:has(.tickloom-popup-image) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 1.25rem;
-    }
-}
+a.tickloom-popup-trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

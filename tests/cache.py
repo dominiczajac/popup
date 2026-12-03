@@ -22,7 +22,7 @@ def wp(*args):
 
 
 assert wp('eval', 'echo wp_get_environment_type() . "|" . DB_NAME;') == 'local|popups_lab'
-popup = int(wp('eval', r'''echo \Tickloom\Popups\Repository::save(0,0,'Cache fixture','draft',['public_heading'=>'Cache offer']);'''))
+popup = int(wp('eval', r'''echo \Tickloom\Popups\Repository::save(0,0,'Cache fixture','draft',['message_html'=>'<h2>Cache offer</h2>']);'''))
 page_id = int(wp('post','create','--post_type=page','--post_status=publish','--post_title=Cached offer page',
                  f'--post_content=[tickloom_popup_button id="{popup}" label="Cached trigger" fallback_url="/"]','--porcelain'))
 wp('option', 'update', 'show_on_front', 'page')
@@ -48,7 +48,7 @@ checks = []
 
 def change(title, revision, inactive='', **rules):
     source = r"\Tickloom\Popups\Repository::save(%d,%d,'Cache fixture','publish'," % (popup,revision)
-    fields = json.dumps({'public_heading':title, 'paused':'1' if inactive=='paused' else '',
+    fields = json.dumps({'message_html':f'<h2>{title}</h2>', 'paused':'1' if inactive=='paused' else '',
                          'schedule':'range' if inactive=='ended' else 'always',
                          'end':'2000-01-01T00:00' if inactive=='ended' else '', **rules})
     wp('eval', source + 'json_decode(' + repr(fields) + ',true));')
@@ -67,14 +67,14 @@ with sync_playwright() as playwright:
     test = context.new_page()
 
     def confirm(heading, label):
-        response = context.request.get(endpoint, params={'request_token':'c'*32})
+        response = context.request.get(endpoint, params={'request_token':'c'*32, 'view':'lightbox'})
         assert response.ok and response.headers['cache-control']=='private, no-store, max-age=0'
         payload = response.json()
-        assert payload.get('presentation',{}).get('heading') == heading, (label,payload['state'])
+        assert payload.get('presentation',{}).get('message') == (f'<h2>{heading}</h2>' if heading else None), (label,payload['state'])
         assert initial == context.request.get(home).body(), 'The real cached HTML must remain the same'
         test.goto(home)
         test.get_by_role('link', name='Cached trigger').click()
-        expect(test.get_by_role('dialog', name=heading or 'This offer is currently unavailable.')).to_be_visible()
+        expect(test.get_by_role('dialog', name=heading or 'This popup is currently unavailable.')).to_be_visible()
         test.keyboard.press('Escape')
         checks.append(label)
         print('PASS', label, flush=True)

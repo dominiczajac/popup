@@ -1,6 +1,6 @@
 # Tickloom Popups
 
-Click-triggered WordPress offers and coupon dialogs. See [the plugin readme](readme.txt) for installation and a first campaign.
+Click-triggered WordPress lightboxes with formatted text and Media Library images. See [the plugin readme](readme.txt) for installation and setup.
 
 ## Development
 

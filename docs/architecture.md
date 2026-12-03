@@ -1,10 +1,12 @@
-# Initial architecture and integration
+# Architecture and integration
 
-The first version opens offers and coupons from a click or an exact popup fragment. It is an independent plugin. A private post stores the administrative name and publication status. A single versioned post-meta array stores the popup configuration and its revision. Protected editor actions serialize changes with a database lock. The public query reads one ID and observes publication and complete configuration in a single lookup.
+A lightbox opens from a click or an exact popup fragment. It is an independent plugin. A private post stores the administrative name and publication status. A single versioned post-meta array stores the popup configuration and its revision. Protected editor actions serialize changes with a database lock. The public query reads one ID and observes publication and complete configuration in a single lookup.
 
 The HTML loader contains localized controls, a same-origin REST template and the signed WordPress page context. The resolver checks each popup's device and page rules before sending its presentation. The browser uses viewport widths of 768 and 1024 pixels and opens a native dialog after the first response. The opaque request token correlates a response with its request. The browser does not use storage for visitors.
 
 Schedules use an inclusive start and exclusive end in UTC. The stored editing time zone preserves the local interpretation after changes to WordPress settings. Ambiguous times require an explicit occurrence.
+
+The content editor stores a bounded HTML fragment. The resolver revalidates Media Library image references before emitting image URLs and dimensions, and the browser builds the lightbox after opening. Version-one metadata is converted on read and written in the current format on the next save. Old headings and images are included in the editable content. The resolver offers inert compatibility fields for older cached front-end scripts.
 
 ## Companion plugins inspected
 
