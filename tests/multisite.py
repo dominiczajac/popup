@@ -52,9 +52,9 @@ fixtures = r"""
         try {
             $req = new WP_REST_Request('GET','/tickloom-popups/v1/popups/NUMBER/resolve');
             $req->set_url_params(['id'=>'NUMBER']);
-            $req->set_query_params(['request_token'=>str_repeat('a',32)]);
+            $req->set_query_params(['request_token'=>str_repeat('a',32),'view'=>'lightbox']);
             $reply=\Tickloom\Popups\Frontend::resolve($req)->get_data();
-            if (($reply['presentation']['heading'] ?? '') !== 'Site '.$site) { WP_CLI::error('Site data crossed blog boundaries.'); }
+            if (($reply['presentation']['message'] ?? '') !== '<h2>Site '.$site.'</h2>') { WP_CLI::error('Site data crossed blog boundaries.'); }
         } finally { restore_current_blog(); }
     }
 """.replace('SECOND', second).replace('NUMBER', str(id))
