@@ -23,7 +23,11 @@ final class Config {
         'padding' => array( 0, 160, 20 ),
         'border_radius' => array( 0, 100, 12 ),
         'backdrop_opacity' => array( 0, 100, 74 ),
+        'backdrop_blur' => array( 1, 24, 8 ),
     );
+    public const BACKDROP_EFFECTS = array( 'color', 'blur' );
+    public const CLOSE_X = array( 'left', 'center', 'right' );
+    public const CLOSE_Y = array( 'top', 'bottom' );
     public const CLOSE_LIMIT = 86400;
     public const OPEN_LIMIT = 86400;
     public const SCROLL_LIMIT = 99999;
@@ -32,6 +36,8 @@ final class Config {
     private const ADDED_DEFAULTS = array(
         'open_after' => 0, 'scroll_after' => 0, 'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
         'border_radius' => self::DIMENSIONS['border_radius'][2],
+        'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
+        'background_close' => true, 'esc_close' => true, 'close_x' => 'right', 'close_y' => 'top',
     );
     public const CLOSE_LABEL_LIMIT = 40;
     public const MESSAGE_LIMIT = 10000;
@@ -193,9 +199,14 @@ final class Config {
             'paused' => '1' === self::choice( $input, 'paused', array( '', '1' ), '' ),
             'message_html' => $message,
             'size_mode' => self::choice( $input, 'size_mode', array( 'auto', 'fixed' ), $previous['size_mode'] ?? 'auto' ),
+            'backdrop_effect' => self::choice( $input, 'backdrop_effect', self::BACKDROP_EFFECTS, $previous['backdrop_effect'] ?? 'color' ),
             'close_label' => sanitize_text_field( self::field( $input, 'close_label', self::CLOSE_LABEL_LIMIT, $previous['close_label'] ?? '' ) ),
             'hide_close' => '1' === self::choice( $input, 'hide_close', array( '', '1' ),
                 ! isset( $input['closing_controls'] ) && ! empty( $previous['hide_close'] ) ? '1' : '' ),
+            'background_close' => self::dismissal_checkbox( $input, $previous, 'background_close' ),
+            'esc_close' => self::dismissal_checkbox( $input, $previous, 'esc_close' ),
+            'close_x' => self::choice( $input, 'close_x', self::CLOSE_X, $previous['close_x'] ?? 'right' ),
+            'close_y' => self::choice( $input, 'close_y', self::CLOSE_Y, $previous['close_y'] ?? 'top' ),
             'close_after' => self::integer( $input, 'close_after', 0, self::CLOSE_LIMIT, 0, $previous['close_after'] ?? null ),
             'open_after' => self::integer( $input, 'open_after', 0, self::OPEN_LIMIT, 0, $previous['open_after'] ?? null ),
             'scroll_after' => self::integer( $input, 'scroll_after', 0, self::SCROLL_LIMIT, 0, $previous['scroll_after'] ?? null ),
@@ -207,6 +218,11 @@ final class Config {
             'targeting' => Targeting::from_form( $input, $previous ),
             'schedule' => Schedule::from_form( $input, $previous['schedule']['timezone'] ?? wp_timezone_string() ),
         ) + $colors + $dimensions;
+    }
+
+    private static function dismissal_checkbox( array $input, array $previous, string $key ): bool {
+        $checked = ! isset( $input['dismissal_controls'] ) && ( $previous[ $key ] ?? true );
+        return '1' === self::choice( $input, $key, array( '', '1' ), $checked ? '1' : '' );
     }
 
     /** Read version-one metadata without rewriting it until the next successful save. */
@@ -243,6 +259,9 @@ final class Config {
             || ! is_int( $value['config_revision'] ?? null ) || $value['config_revision'] < 1
             || ! is_bool( $value['paused'] ?? null ) || ! Schedule::valid( $value['schedule'] ?? null )
             || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
+            || ! in_array( $value['backdrop_effect'], self::BACKDROP_EFFECTS, true )
+            || ! in_array( $value['close_x'], self::CLOSE_X, true ) || ! in_array( $value['close_y'], self::CLOSE_Y, true )
+            || ! is_bool( $value['background_close'] ) || ! is_bool( $value['esc_close'] )
             || ! Targeting::valid( Targeting::settings( $value ) )
             || ! is_int( $value['open_after'] ) || $value['open_after'] < 0 || $value['open_after'] > self::OPEN_LIMIT
             || ! is_int( $value['scroll_after'] ) || $value['scroll_after'] < 0 || $value['scroll_after'] > self::SCROLL_LIMIT
@@ -289,6 +308,7 @@ final class Config {
     }
 
     public static function presentation( array $value ): array {
+        $value += self::ADDED_DEFAULTS;
         $presentation = array(
             'message' => Countdown::render_shortcodes( self::message( $value['message_html'] ) ),
             'sizeMode' => $value['size_mode'],
@@ -297,6 +317,8 @@ final class Config {
             'padding' => $value['padding'],
             'borderRadius' => $value['border_radius'] ?? self::DIMENSIONS['border_radius'][2],
             'backdropOpacity' => $value['backdrop_opacity'],
+            'backdropEffect' => $value['backdrop_effect'],
+            'backdropBlur' => $value['backdrop_blur'],
             'background' => $value['background'],
             'foreground' => self::foreground( $value['background'] ),
             'backdrop' => $value['backdrop'],
@@ -305,6 +327,10 @@ final class Config {
             'closeColor' => $value['close_color'],
             'closeLabel' => sanitize_text_field( $value['close_label'] ?? '' ),
             'hideClose' => $value['hide_close'] ?? false,
+            'backgroundClose' => $value['background_close'],
+            'escClose' => $value['esc_close'],
+            'closeX' => $value['close_x'],
+            'closeY' => $value['close_y'],
             'closeAfter' => $value['close_after'] ?? 0,
         );
         if ( ! empty( $value['view_limit'] ) ) {

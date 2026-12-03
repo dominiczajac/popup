@@ -530,6 +530,7 @@ with sync_playwright() as playwright:
     action = editor.get_attribute('action')
     fields.update(name='Targeted popup', message_html='<h2>Targeted offer</h2>', close_label='Dismiss offer',
                   size_mode='fixed', width='520', height='280', padding='0',
+                  close_x='left', close_y='bottom', backdrop_effect='blur', backdrop_blur='11',
                   device_tablet='1', device_desktop='1', include_rules=f'{carrier}\n{outside_id}',
                   exclude_rules=str(outside_id))
     fields.pop('device_mobile')
@@ -554,10 +555,20 @@ with sync_playwright() as playwright:
         const padding = getComputedStyle(node.querySelector('.tickloom-popup-body')).padding;
         return width === 520 && height === 280 && padding === '0px';
     }'''), 'Custom width, height and padding apply at the exact pixel dimensions')
+    check(targeted.get_by_role('dialog').evaluate("""node => {
+        const dialog = node.getBoundingClientRect();
+        const close = node.querySelector('.tickloom-popup-close').getBoundingClientRect();
+        const backdrop = getComputedStyle(node, '::backdrop');
+        return close.left - dialog.left < 25 && dialog.bottom - close.bottom < 25
+            && (backdrop.backdropFilter || backdrop.webkitBackdropFilter) === 'blur(11px)';
+    }"""), 'The popup applies bottom-left close placement and a blurred backdrop')
     targeted.set_viewport_size({'width': 767, 'height': 750})
     expect(targeted.locator('dialog[open]')).to_have_count(0)
     check(True, 'A custom close label is visible and a resize into an excluded viewport closes the popup')
     admin.goto(created.headers['location'])
+    expect(editor.get_by_label('Backdrop effect')).to_have_value('blur')
+    expect(editor.get_by_label('Backdrop blur (px)')).to_have_value('11')
+    expect(editor.get_by_label('Backdrop color HEX')).to_be_hidden()
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
     saved_target = admin.request.post(action, form=dict(fields, hide_close='1', close_after='2'), max_redirects=0)
@@ -675,6 +686,11 @@ with sync_playwright() as playwright:
         next_reading = reduced_timer.get_attribute('data-remaining')
         check(int(next_reading) < int(first_reading), 'An embedded countdown keeps ticking with reduced motion enabled')
         expect(reduced_popup.locator('dialog[open] iframe.tickloom-popup-timer')).to_have_css('background-color', 'rgb(246, 220, 225)')
+        expect(reduced_popup.locator('dialog[open] iframe.tickloom-popup-timer')).to_have_css('border-top-width', '0px')
+        timer_body = reduced_popup.locator('dialog[open] .tickloom-popup-body')
+        timer_body.focus()
+        expect(timer_body).to_have_css('outline-style', 'none')
+        check(True, 'The embedded timer and its focused container have no decorative outline')
         reduced_browser.close()
 
         admin.goto(embedded_save.headers['location'])
@@ -692,14 +708,24 @@ with sync_playwright() as playwright:
         expect(admin.locator('select[name=countdown_id] option[value=popups-fixture-clock]')).to_have_count(1)
         fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
         action = editor.get_attribute('action')
+        fields.pop('background_close')
+        fields.pop('esc_close')
         linked = admin.request.post(action, form=dict(fields, countdown_id='popups-fixture-clock', close_after='0'), max_redirects=0)
         assert linked.status == 302
+        admin.goto(linked.headers['location'])
+        expect(editor.get_by_label('Background close')).not_to_be_checked()
+        expect(editor.get_by_label('Esc close')).not_to_be_checked()
         wp('eval', '''$timers = get_option('easy_countdown_timers');
               $timers['popups-fixture-clock']['deadline'] = gmdate('Y-m-d\\TH:i:s', time() + 8);
               update_option('easy_countdown_timers', $timers, false);''')
         page.set_viewport_size({'width': 1280, 'height': 750})
         page.goto(destination + target_hash)
         expect(page.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        expect(page.get_by_role('button', name='Dismiss offer')).to_have_count(0)
+        page.keyboard.press('Escape')
+        page.mouse.click(1, 1)
+        expect(page.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        check(True, 'A linked popup can ignore Escape and backdrop clicks until its timer expires')
         expect(page.locator('dialog[open]')).to_have_count(0, timeout=13000)
         page.goto(destination)
         with page.expect_response(resolve_glob) as reply:
@@ -708,6 +734,12 @@ with sync_playwright() as playwright:
         expect(page.locator('dialog[open]')).to_have_count(0)
         check(True, 'Editing the real Tickloom timer closes an open popup at its deadline and blocks reopening')
         wp('plugin', 'deactivate', 'tickloom-countdown-timers')
+        page.goto(destination)
+        page.goto(destination + target_hash)
+        expect(page.get_by_role('button', name='Dismiss offer')).to_be_visible()
+        page.get_by_role('button', name='Dismiss offer').click()
+        expect(page.locator('dialog[open]')).to_have_count(0)
+        check(True, 'An unavailable linked timer leaves a keyboard-accessible close button')
 
     bars_archive = lab / 'tickloom-notification-promo-bars.zip'
     if bars_archive.is_file():

@@ -29,6 +29,19 @@
     mode.addEventListener('change', syncSize);
     syncSize();
 
+    const backdrop = editor.elements.backdrop_effect;
+    const backdropFields = editor.querySelectorAll('[data-tickloom-backdrop]');
+    const syncBackdrop = () => {
+        for (const fields of backdropFields) {
+            fields.hidden = fields.dataset.tickloomBackdrop !== backdrop.value;
+            for (const input of fields.querySelectorAll('input')) input.disabled = fields.hidden;
+        }
+    };
+    if (backdrop) {
+        backdrop.addEventListener('change', syncBackdrop);
+        syncBackdrop();
+    }
+
     const labels = window.tickloomPopupImageL10n;
     const media = window.wp?.media;
     if (!labels || !media) return;

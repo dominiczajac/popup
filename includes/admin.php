@@ -110,9 +110,10 @@ final class Admin {
 
     private static function form_input(): array {
         return self::input( array_merge(
-            array( 'id', 'revision', 'name', 'status', 'message_html', 'size_mode', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+            array( 'id', 'revision', 'name', 'status', 'message_html', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
-                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
+                'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
+                'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
                 'exit_intent', 'view_limit', 'view_period' ),
             array_keys( Config::COLORS ),
             array_keys( Config::DIMENSIONS )
@@ -315,6 +316,8 @@ final class Admin {
             'paused' => ! empty( $config['paused'] ) || 'draft' === ( $post->post_status ?? '' ) ? '1' : '',
             'exit_intent' => self::$submitted ? '' : ( ! empty( $config['exit_intent'] ) ? '1' : '' ),
             'hide_close' => self::$submitted ? '' : ( ! empty( $config['hide_close'] ) ? '1' : '' ),
+            'background_close' => ! isset( self::$submitted['dismissal_controls'] ) && ( $config['background_close'] ?? true ) ? '1' : '',
+            'esc_close' => ! isset( self::$submitted['dismissal_controls'] ) && ( $config['esc_close'] ?? true ) ? '1' : '',
         ) + $config;
         $value = static fn( string $key, string $default = '' ): string => (string) ( $fields[ $key ] ?? $default );
         ?>
@@ -416,7 +419,6 @@ final class Admin {
                 <?php
                 $labels = array(
                     'background' => __( 'Background color', 'tickloom-popups' ),
-                    'backdrop' => __( 'Backdrop color', 'tickloom-popups' ),
                     'border' => __( 'Border color', 'tickloom-popups' ),
                     'close_background' => __( 'Close button background', 'tickloom-popups' ),
                     'close_color' => __( 'Close button text color', 'tickloom-popups' ),
@@ -424,8 +426,20 @@ final class Admin {
                 foreach ( $labels as $key => $label ) {
                     self::color_picker( $key, $label, $value( $key, Config::COLORS[ $key ] ) );
                 }
+                ?>
+            </div>
+            <h3><?php esc_html_e( 'Backdrop', 'tickloom-popups' ); ?></h3>
+            <?php self::select( 'backdrop_effect', __( 'Backdrop effect', 'tickloom-popups' ), $value( 'backdrop_effect', 'color' ), array(
+                'color' => __( 'Dim with a color', 'tickloom-popups' ), 'blur' => __( 'Blur the page', 'tickloom-popups' ),
+            ) ); ?>
+            <div class="tickloom-popup-fields" data-tickloom-backdrop="color">
+                <?php
+                self::color_picker( 'backdrop', __( 'Backdrop color', 'tickloom-popups' ), $value( 'backdrop', Config::COLORS['backdrop'] ) );
                 self::number( 'backdrop_opacity', __( 'Backdrop opacity (%)', 'tickloom-popups' ), $value );
                 ?>
+            </div>
+            <div class="tickloom-popup-fields" data-tickloom-backdrop="blur">
+                <?php self::number( 'backdrop_blur', __( 'Backdrop blur (px)', 'tickloom-popups' ), $value ); ?>
             </div>
             <h3><?php esc_html_e( 'Size', 'tickloom-popups' ); ?></h3>
             <div data-tickloom-size>
@@ -448,10 +462,19 @@ final class Admin {
             </div>
             <h3><?php esc_html_e( 'Close button', 'tickloom-popups' ); ?></h3>
             <input type="hidden" name="closing_controls" value="1">
+            <input type="hidden" name="dismissal_controls" value="1">
             <div class="tickloom-popup-fields">
                 <?php
                 self::field( 'close_label', __( 'Close button label', 'tickloom-popups' ), $value( 'close_label' ), Config::CLOSE_LABEL_LIMIT );
                 self::checkbox( 'hide_close', __( 'Hide close button', 'tickloom-popups' ), $value( 'hide_close' ) );
+                self::select( 'close_x', __( 'Close button horizontal position', 'tickloom-popups' ), $value( 'close_x', 'right' ), array(
+                    'left' => __( 'Left', 'tickloom-popups' ), 'center' => __( 'Center', 'tickloom-popups' ), 'right' => __( 'Right', 'tickloom-popups' ),
+                ) );
+                self::select( 'close_y', __( 'Close button vertical position', 'tickloom-popups' ), $value( 'close_y', 'top' ), array(
+                    'top' => __( 'Top', 'tickloom-popups' ), 'bottom' => __( 'Bottom', 'tickloom-popups' ),
+                ) );
+                self::checkbox( 'background_close', __( 'Background close', 'tickloom-popups' ), $value( 'background_close' ) );
+                self::checkbox( 'esc_close', __( 'Esc close', 'tickloom-popups' ), $value( 'esc_close' ) );
                 self::number( 'close_after', __( 'Close after (seconds)', 'tickloom-popups' ), $value );
                 $timer_id = $value( 'countdown_id' );
                 $timers = array( '' => __( 'No linked timer', 'tickloom-popups' ) ) + Countdown::choices( $timer_id );
@@ -461,7 +484,8 @@ final class Admin {
                 self::select( 'countdown_id', __( 'Close at the end of this Tickloom timer', 'tickloom-popups' ), $timer_id, $timers );
                 ?>
             </div>
-            <p class="description"><?php esc_html_e( 'Use 0 to turn off the delay. Visitors can also press Esc or click or tap outside the popup to close it.', 'tickloom-popups' ); ?></p>
+            <p class="description"><?php esc_html_e( 'Background close lets visitors close the popup by clicking or tapping outside it. Use 0 to turn off the closing delay.', 'tickloom-popups' ); ?></p>
+            <p class="description"><?php esc_html_e( 'The close button stays available when both the Esc key and automatic closing are unavailable.', 'tickloom-popups' ); ?></p>
             <p class="description"><?php esc_html_e( 'A linked timer closes the popup at its deadline and prevents later openings. If a delay is also set, the earlier event closes it. An unavailable timer is ignored until it is available again.', 'tickloom-popups' ); ?></p>
             <?php if ( ! Countdown::available() ) : ?>
                 <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>

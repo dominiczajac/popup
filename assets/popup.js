@@ -20,7 +20,7 @@
     const attempted = { delay: new Set(), exit: new Set(), scroll: new Set() };
     let automaticDone = false;
     let automaticTimer;
-    let dialog, heading, body, closeButton, progress;
+    let dialog, heading, body, controls, closeButton, progress;
     let session = null;
     let pending = null;
     let refreshTimer, expiryTimer, closingTimer;
@@ -80,12 +80,15 @@
         heading.id = 'tickloom-popup-heading';
         heading.tabIndex = -1;
         closeButton = button(labels.close, () => close(), 'tickloom-popup-close');
-        const controls = el('div', 'tickloom-popup-controls');
+        controls = el('div', 'tickloom-popup-controls');
         controls.append(closeButton);
         body = el('div', 'tickloom-popup-body');
         body.tabIndex = -1;
         dialog.append(controls, heading, body);
-        dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+        dialog.addEventListener('cancel', event => {
+            event.preventDefault();
+            if (session?.escClose !== false) close();
+        });
         dialog.addEventListener('close', () => { if (!dialog.open && session?.opened) close(); });
         const outside = event => {
             const rect = dialog.getBoundingClientRect();
@@ -94,7 +97,10 @@
         };
         let backdrop = false;
         dialog.addEventListener('pointerdown', event => { backdrop = outside(event); });
-        dialog.addEventListener('click', event => { if (backdrop && outside(event)) close(); backdrop = false; });
+        dialog.addEventListener('click', event => {
+            if (session?.backgroundClose !== false && backdrop && outside(event)) close();
+            backdrop = false;
+        });
         document.body.append(progress, dialog);
     }
 
@@ -156,6 +162,14 @@
         delete dialog.dataset.size;
         delete dialog.dataset.image;
         delete dialog.dataset.imageOnly;
+        delete dialog.dataset.backdrop;
+        delete dialog.dataset.closeX;
+        delete dialog.dataset.closeY;
+        session.escClose = true;
+        session.backgroundClose = true;
+        controls.hidden = false;
+        closeButton.hidden = false;
+        if (dialog.firstElementChild !== controls) dialog.prepend(controls);
         dialog.removeAttribute('aria-label');
         dialog.setAttribute('aria-labelledby', heading.id);
         heading.hidden = false;
@@ -174,21 +188,39 @@
             && ['auto', 'fixed'].includes(offer.sizeMode) && bounded(offer.width, 160, 2560)
             && bounded(offer.height, 0, 2560) && bounded(offer.padding, 0, 160) && bounded(offer.backdropOpacity, 0, 100)
             && (offer.borderRadius === undefined || bounded(offer.borderRadius, 0, 100))
+            && (offer.backdropEffect === undefined || ['color', 'blur'].includes(offer.backdropEffect))
+            && (offer.backdropBlur === undefined || bounded(offer.backdropBlur, 1, 24))
+            && (offer.backgroundClose === undefined || typeof offer.backgroundClose === 'boolean')
+            && (offer.escClose === undefined || typeof offer.escClose === 'boolean')
+            && (offer.closeX === undefined || ['left', 'center', 'right'].includes(offer.closeX))
+            && (offer.closeY === undefined || ['top', 'bottom'].includes(offer.closeY))
             && bounded(offer.closeAfter, 0, 86400)
             && [offer.background, offer.foreground, offer.backdrop, offer.border, offer.closeBackground, offer.closeColor].every(hex);
     }
 
     function render(offer, revision) {
-        const signature = JSON.stringify([revision, offer]);
+        const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
+        const signature = JSON.stringify([revision, offer, hideClose]);
         if (session.signature === signature) return;
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
-            || (offer.hideClose && document.activeElement === closeButton);
+            || (hideClose && document.activeElement === closeButton);
         heading.hidden = true;
         closeButton.textContent = offer.closeLabel || '×';
         closeButton.setAttribute('aria-label', offer.closeLabel || labels.close);
         closeButton.title = labels.close;
-        closeButton.hidden = offer.hideClose;
+        controls.hidden = hideClose;
+        closeButton.hidden = hideClose;
+        session.escClose = offer.escClose !== false;
+        session.backgroundClose = offer.backgroundClose !== false;
+        dialog.dataset.closeX = offer.closeX || 'right';
+        dialog.dataset.closeY = offer.closeY || 'top';
+        dialog.dataset.backdrop = offer.backdropEffect || 'color';
+        if (dialog.dataset.closeY === 'bottom') {
+            if (dialog.lastElementChild !== controls) dialog.append(controls);
+        } else if (dialog.firstElementChild !== controls) {
+            dialog.prepend(controls);
+        }
         dialog.dataset.size = offer.sizeMode;
         const properties = {
             width: offer.width + 'px',
@@ -198,6 +230,7 @@
             foreground: offer.foreground,
             backdrop: offer.backdrop,
             'backdrop-opacity': offer.backdropOpacity / 100,
+            'backdrop-blur': (offer.backdropBlur ?? 8) + 'px',
             border: offer.border,
             'close-background': offer.closeBackground,
             'close-color': offer.closeColor,

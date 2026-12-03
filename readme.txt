@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.5
+Stable tag: 0.4.6
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -11,7 +11,7 @@ Open a WordPress lightbox from a link, after a delay, or when the visitor is abo
 
 == Description ==
 
-Create a lightbox with formatted text, links and images from the Media Library in one content editor. Set the popup, backdrop, border and close button colors. Fit the popup to its content or set its width, height and padding in pixels.
+Create a lightbox with formatted text, links and images from the Media Library in one content editor. Set the popup, border and close button colors. Choose a colored or blurred backdrop. Fit the popup to its content or set its width, height and padding in pixels.
 
 A popup can open from a button or direct link, after a set number of seconds, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
 
@@ -47,7 +47,7 @@ Under Opening, set Automatic display limit and choose Day, Week or Month. The li
 
 Choose Mobile, Tablet, or Desktop in the popup's Display rules. The breakpoints are 768 and 1024 pixels. Select Entire site, All posts, All pages or Homepage and add optional include and exclude rules by post or page ID, exact path or path prefix. Exclusions take precedence. For a popup that inherited the previous global list of selected pages, the editor shows the restriction and lets you remove it per popup.
 
-The closing delay starts when the popup appears. A linked timer closes an open popup at its deadline and prevents later openings. When both are set, the earlier event takes priority. If the timer becomes unavailable, the popup uses its own schedule and closing delay. Visitors can press Esc or click or tap the backdrop, including when the close button is hidden.
+The closing delay starts when the popup appears. A linked timer closes an open popup at its deadline and prevents later openings. When both are set, the earlier event takes priority. If the timer becomes unavailable, the popup uses its own schedule and closing delay. Use Background close and Esc close to let visitors dismiss the popup by clicking the backdrop or pressing Esc. The close button stays available when both the Esc key and automatic closing are unavailable.
 
 = What happens without JavaScript? =
 
@@ -66,6 +66,10 @@ Saved headings and Media Library images appear in the content editor. Existing p
 The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
 == Changelog ==
+
+= 0.4.6 =
+* Remove the outline around an embedded timer and offer a blurred popup backdrop.
+* Set the popup close button position and switch backdrop and Esc dismissal on or off independently.
 
 = 0.4.5 =
 * Place the Media Library image picker in the Visual and Code formatting toolbars.
