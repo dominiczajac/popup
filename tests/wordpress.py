@@ -821,13 +821,17 @@ with sync_playwright() as playwright:
     capped_browser.close()
 
     blocked_storage = browser.new_context()
-    blocked_storage.add_init_script("""() => {
+    blocked_storage.add_init_script("""(() => {
         const save = Storage.prototype.setItem;
+        window.frequencyWritesBlocked = 0;
         Storage.prototype.setItem = function (key, value) {
-            if (key.startsWith('tickloom-popups:views:')) throw new DOMException('Test quota exceeded', 'QuotaExceededError');
+            if (key.startsWith('tickloom-popups:views:')) {
+                window.frequencyWritesBlocked++;
+                throw new DOMException('Test quota exceeded', 'QuotaExceededError');
+            }
             return save.call(this, key, value);
         };
-    }""")
+    })();""")
     capped = blocked_storage.new_page()
     with capped.expect_response(lambda reply: triggered(reply.request, 'delay')):
         capped.goto(capped_url)
@@ -835,7 +839,8 @@ with sync_playwright() as playwright:
     expect(capped.locator('dialog[open]')).to_have_count(0)
     capped.goto(capped_url + f'#tickloom-popup-{capped_id}')
     expect(capped.get_by_role('dialog', name='Capped popup')).to_be_visible()
-    check(True, 'Unavailable local storage suppresses capped automatic displays and manual links remain usable')
+    check(capped.evaluate('window.frequencyWritesBlocked') == 1,
+          'Unavailable local storage suppresses capped automatic displays and manual links remain usable')
     blocked_storage.close()
 
     wp('plugin', 'deactivate', slug)
