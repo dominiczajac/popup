@@ -843,6 +843,17 @@ with sync_playwright() as playwright:
           'Unavailable local storage suppresses capped automatic displays and manual links remain usable')
     blocked_storage.close()
 
+    no_locks = browser.new_context()
+    no_locks.add_init_script("Object.defineProperty(navigator, 'locks', { value: undefined })")
+    capped = no_locks.new_page()
+    with capped.expect_response(lambda reply: triggered(reply.request, 'delay')):
+        capped.goto(capped_url)
+    capped.wait_for_load_state('networkidle')
+    expect(capped.locator('dialog[open]')).to_have_count(0)
+    check(capped.evaluate('key => localStorage.getItem(key)', key) is None,
+          'A browser without Web Locks skips capped automatic displays and does not record an opening')
+    no_locks.close()
+
     wp('plugin', 'deactivate', slug)
     disabled = visitor.request.get(destination)
     check(count_scripts(disabled.text()) == 0, 'With the plugin disabled the page has no popup assets')

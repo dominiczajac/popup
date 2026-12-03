@@ -307,8 +307,8 @@
                 if (!shown) storage.setItem(key, previous);
             }
         };
-        // One lock per site's history covers simultaneous trigger attempts in separate tabs.
-        return navigator.locks?.request ? navigator.locks.request(key, { signal }, attempt) : attempt();
+        // A cap must hold across tabs even when both attempts arrive at the same time.
+        return navigator.locks?.request ? navigator.locks.request(key, { signal }, attempt) : false;
     }
 
     function endpoint(id) {

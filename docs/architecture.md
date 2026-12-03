@@ -17,7 +17,7 @@ The content editor stores a bounded HTML fragment. The resolver revalidates Medi
 
 A private post-meta marker indexes popups configured for automatic opening. The HTML loader lists eligible IDs and their trigger settings, without content. The resolver reads the current saved configuration before opening, so a pause, expiry or disabled trigger takes effect behind full-page caching. Refresh HTML caches after adding or changing triggers or widening display rules to load the new hints. Pages with no automatic candidates make no automatic frontend requests.
 
-Timed triggers measure elapsed time from navigation and wait for a visible page. Exit intent listens for a mouse leaving the top edge of the viewport. The browser shows at most one automatic popup per page visit. An optional frequency limit checks the current resolver settings and stores only automatic opening timestamps in browser local storage. A site-scoped Web Lock serializes the check and reservation across tabs where supported. The browser releases the reservation if the dialog was not shown. Capped automatic openings are suppressed when storage is unavailable.
+Timed triggers measure elapsed time from navigation and wait for a visible page. Exit intent listens for a mouse leaving the top edge of the viewport. The browser shows at most one automatic popup per page visit. An optional frequency limit checks the current resolver settings and stores only automatic opening timestamps in browser local storage. A site-scoped Web Lock serializes the check and reservation across tabs. The browser releases the reservation if the dialog was not shown. Capped automatic openings are suppressed when storage or Web Locks are unavailable.
 
 ## Page cache
 

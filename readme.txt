@@ -41,7 +41,7 @@ Set the delay in seconds under Opening. A value of 0 disables timed opening. Exi
 
 = How do I limit automatic displays? =
 
-Under Opening, set Automatic display limit and choose Day, Week or Month. The limit applies per popup and browser over a rolling period of 24 hours, 7 days or 30 days. An opening counts when the modal is shown. Manual openings and the admin preview are separate. Use 0 for no extra limit. Automatic openings with a limit require browser local storage.
+Under Opening, set Automatic display limit and choose Day, Week or Month. The limit applies per popup and browser over a rolling period of 24 hours, 7 days or 30 days. An opening counts when the modal is shown. Manual openings and the admin preview are separate. Use 0 for no extra limit. Automatic openings with a limit require browser local storage and cross-tab synchronization through Web Locks.
 
 = How do I set display rules and closing behavior? =
 
