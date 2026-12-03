@@ -105,7 +105,7 @@ final class Admin {
         return self::input( array_merge(
             array( 'id', 'revision', 'name', 'status', 'message_html', 'size_mode', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules',
-                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id' ),
+                'closing_controls', 'close_label', 'hide_close', 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'exit_intent' ),
             array_keys( Config::COLORS ),
             array_keys( Config::DIMENSIONS )
         ) );
@@ -200,7 +200,7 @@ final class Admin {
 
     public static function privacy(): void {
         wp_add_privacy_policy_content( 'Tickloom Popups', wpautop( esc_html__(
-            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. The request omits cookies. Tickloom Popups does not record visits, collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
+            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type and, for timed openings, the elapsed time in seconds. The request omits cookies. Tickloom Popups does not record visits, collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
             'tickloom-popups'
         ) ) );
     }
@@ -299,6 +299,7 @@ final class Admin {
             'start' => $start, 'end' => $end, 'start_fold' => $start_fold, 'end_fold' => $end_fold,
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
             'paused' => self::$submitted ? '' : ( ! empty( $config['paused'] ) ? '1' : '' ),
+            'exit_intent' => self::$submitted ? '' : ( ! empty( $config['exit_intent'] ) ? '1' : '' ),
             'hide_close' => self::$submitted ? '' : ( ! empty( $config['hide_close'] ) ? '1' : '' ),
         ) + $config;
         $value = static fn( string $key, string $default = '' ): string => (string) ( $fields[ $key ] ?? $default );
@@ -341,6 +342,18 @@ final class Admin {
                     <?php endif; ?>
                 </section>
                 <?php self::appearance( $value ); ?>
+                <section class="tickloom-popup-admin-card">
+                    <h2><?php esc_html_e( 'Opening', 'tickloom-popups' ); ?></h2>
+                    <input type="hidden" name="opening_controls" value="1">
+                    <div class="tickloom-popup-fields">
+                        <?php
+                        self::number( 'open_after', __( 'Open after (seconds)', 'tickloom-popups' ), $value, Config::OPEN_LIMIT );
+                        self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) );
+                        ?>
+                    </div>
+                    <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Use 0 to turn it off. Exit intent detects a mouse leaving through the top of the browser viewport.', 'tickloom-popups' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'If both are enabled, the first trigger to show the popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
+                </section>
                 <?php self::targeting( $config ); ?>
                 <?php self::schedule( $value, $schedule['timezone'] ); ?>
                 <p><button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button></p>
@@ -495,8 +508,8 @@ final class Admin {
         <?php
     }
 
-    private static function number( string $key, string $label, callable $value ): void {
-        list( $min, $max, $default ) = Config::DIMENSIONS[ $key ] ?? array( 0, Config::CLOSE_LIMIT, 0 );
+    private static function number( string $key, string $label, callable $value, int $maximum = Config::CLOSE_LIMIT ): void {
+        list( $min, $max, $default ) = Config::DIMENSIONS[ $key ] ?? array( 0, $maximum, 0 );
         ?>
         <label class="tickloom-popup-field"><span><?php echo esc_html( $label ); ?></span>
             <input id="tickloom-popup-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" type="number" step="1"

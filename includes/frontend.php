@@ -83,12 +83,15 @@ final class Frontend {
             'close' => __( 'Close', 'tickloom-popups' ),
             'retry' => __( 'Try again', 'tickloom-popups' ),
         );
+        $page = null === $preview ? Targeting::page_token() : '';
+        $automatic = null === $preview ? Repository::automatic( $page ) : array();
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
-            null === $preview ? esc_attr( Targeting::page_token() ) : '',
-            null === $preview ? '' : esc_attr( wp_json_encode( $preview ) )
+            esc_attr( $page ),
+            null === $preview ? '' : esc_attr( wp_json_encode( $preview ) ),
+            $automatic ? esc_attr( wp_json_encode( $automatic ) ) : ''
         );
     }
 
@@ -101,6 +104,8 @@ final class Frontend {
                 'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                 'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
                 'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
+                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit' ) ),
+                'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
                 'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
             ),
         ) );
@@ -145,7 +150,12 @@ final class Frontend {
         if ( $config ) {
             $device = is_string( $query['device'] ?? null ) ? $query['device'] : '';
             $page = is_string( $query['page_context'] ?? null ) && strlen( $query['page_context'] ) <= 3100 ? $query['page_context'] : '';
-            if ( ! Targeting::allows( $config, $device, $page ) ) {
+            $enabled = match ( $query['trigger'] ?? '' ) {
+                'delay' => $config['open_after'] > 0 && (int) ( $query['elapsed'] ?? 0 ) >= $config['open_after'],
+                'exit' => $config['exit_intent'],
+                default => true,
+            };
+            if ( ! $enabled || ! Targeting::allows( $config, $device, $page ) ) {
                 $data['dismiss'] = true;
                 return new \WP_REST_Response( $data );
             }

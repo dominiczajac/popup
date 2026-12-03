@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Repository {
     public const TYPE = 'tickloom_popup';
     public const META = '_tickloom_popups_config';
+    private const AUTOMATIC_META = '_tickloom_popups_automatic';
 
     public static function register(): void {
         register_post_type( self::TYPE, array(
@@ -56,6 +57,37 @@ final class Repository {
         // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- Read the core-serialized array without allowing object instantiation.
         $config = unserialize( $values[0], array( 'allowed_classes' => false, 'max_depth' => 12 ) );
         return Config::stored( $config );
+    }
+
+    public static function automatic( string $page ): array {
+        $ids = get_posts( array(
+            'post_type' => self::TYPE,
+            'post_status' => 'publish',
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only the indexed automatic-opening marker is needed for discovery.
+            'meta_key' => self::AUTOMATIC_META,
+            'fields' => 'ids',
+            'posts_per_page' => -1,
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'cache_results' => false,
+        ) );
+        if ( ! $ids ) {
+            return array();
+        }
+        update_meta_cache( 'post', $ids );
+        $candidates = array();
+        foreach ( $ids as $id ) {
+            $config = self::config( (int) $id );
+            if ( ! $config || ( ! $config['open_after'] && ! $config['exit_intent'] ) ) {
+                continue;
+            }
+            $settings = Targeting::settings( $config );
+            if ( Targeting::allows_page( $settings, $page ) ) {
+                $candidates[] = array( 'id' => (int) $id, 'after' => $config['open_after'],
+                    'exit' => $config['exit_intent'], 'devices' => $settings['devices'] );
+            }
+        }
+        return $candidates;
     }
 
     private static function locked( int $id, callable $work ): int {
@@ -152,8 +184,15 @@ final class Repository {
     }
 
     private static function write( int $id, array $config ): void {
-        if ( ! update_post_meta( $id, self::META, wp_slash( $config ) ) ) {
+        $automatic = $config['open_after'] > 0 || $config['exit_intent'];
+        // A leftover marker after a failed write is harmless: discovery checks the saved configuration.
+        if ( ( $automatic && ! metadata_exists( 'post', $id, self::AUTOMATIC_META )
+                && ! add_post_meta( $id, self::AUTOMATIC_META, '1', true ) )
+            || ! update_post_meta( $id, self::META, wp_slash( $config ) ) ) {
             throw new RuntimeException( esc_html__( 'The popup configuration could not be saved.', 'tickloom-popups' ) );
+        }
+        if ( ! $automatic && metadata_exists( 'post', $id, self::AUTOMATIC_META ) ) {
+            delete_post_meta( $id, self::AUTOMATIC_META );
         }
     }
 

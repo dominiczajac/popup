@@ -24,6 +24,8 @@ final class Config {
         'backdrop_opacity' => array( 0, 100, 74 ),
     );
     public const CLOSE_LIMIT = 86400;
+    public const OPEN_LIMIT = 86400;
+    private const OPEN_DEFAULTS = array( 'open_after' => 0, 'exit_intent' => false );
     public const CLOSE_LABEL_LIMIT = 40;
     public const MESSAGE_LIMIT = 10000;
     private const URL_LIMIT = 2048;
@@ -188,6 +190,9 @@ final class Config {
             'hide_close' => '1' === self::choice( $input, 'hide_close', array( '', '1' ),
                 ! isset( $input['closing_controls'] ) && ! empty( $previous['hide_close'] ) ? '1' : '' ),
             'close_after' => self::integer( $input, 'close_after', 0, self::CLOSE_LIMIT, 0, $previous['close_after'] ?? null ),
+            'open_after' => self::integer( $input, 'open_after', 0, self::OPEN_LIMIT, 0, $previous['open_after'] ?? null ),
+            'exit_intent' => '1' === self::choice( $input, 'exit_intent', array( '', '1' ),
+                ! isset( $input['opening_controls'] ) && ! empty( $previous['exit_intent'] ) ? '1' : '' ),
             'countdown_id' => Countdown::from_form( $input, $previous ),
             'targeting' => Targeting::from_form( $input, $previous ),
             'schedule' => Schedule::from_form( $input, $previous['schedule']['timezone'] ?? wp_timezone_string() ),
@@ -212,15 +217,21 @@ final class Config {
                 'config_revision', 'paused', 'schedule', 'targeting', 'close_label', 'hide_close', 'close_after', 'countdown_id',
             ) ) ) + self::COLORS + array_map( static fn( array $limits ): int => $limits[2], self::DIMENSIONS );
         }
-        return self::valid( $value ) ? $value : array();
+        return self::valid( $value ) ? $value + self::OPEN_DEFAULTS : array();
     }
 
     public static function valid( $value ): bool {
-        if ( ! is_array( $value ) || self::SCHEMA !== ( $value['schema_version'] ?? null )
+        if ( ! is_array( $value ) ) {
+            return false;
+        }
+        $value += self::OPEN_DEFAULTS;
+        if ( self::SCHEMA !== ( $value['schema_version'] ?? null )
             || ! is_int( $value['config_revision'] ?? null ) || $value['config_revision'] < 1
             || ! is_bool( $value['paused'] ?? null ) || ! Schedule::valid( $value['schedule'] ?? null )
             || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
             || ! Targeting::valid( Targeting::settings( $value ) )
+            || ! is_int( $value['open_after'] ) || $value['open_after'] < 0 || $value['open_after'] > self::OPEN_LIMIT
+            || ! is_bool( $value['exit_intent'] )
             || ! is_bool( $value['hide_close'] ?? false ) || ! is_int( $value['close_after'] ?? 0 )
             || ( $value['close_after'] ?? 0 ) < 0 || ( $value['close_after'] ?? 0 ) > self::CLOSE_LIMIT ) {
             return false;

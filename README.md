@@ -1,6 +1,6 @@
 # Tickloom Popups
 
-Click-triggered WordPress lightboxes with formatted text and Media Library images. See [the plugin readme](readme.txt) for installation and setup.
+WordPress lightboxes with formatted text and Media Library images and support for manual opening, a timed delay, or exit intent. See [the plugin readme](readme.txt) for installation and setup.
 
 ## Development
 

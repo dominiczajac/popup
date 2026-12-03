@@ -609,6 +609,82 @@ with sync_playwright() as playwright:
         wp('plugin', 'deactivate', 'tickloom-notification-promo-bars')
         page.keyboard.press('Escape')
 
+    automatic_page_id = record_page('Automatic opening destination', 'Automatic opening fixture')
+    automatic_url = post_url(automatic_page_id)
+    admin.get_by_role('link', name='Add popup').click()
+    expect(editor.get_by_role('heading', name='Opening')).to_be_visible()
+    expect(editor.get_by_label('Open after (seconds)')).to_have_value('0')
+    expect(editor.get_by_label('Open on exit intent')).not_to_be_checked()
+    open_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
+    automatic_message = '<h2>Automatic opening</h2>'
+    open_fields.update(name='Automatic popup fixture', status='publish', message_html=automatic_message,
+                       open_after='3', exit_intent='1', include_rules=str(automatic_page_id))
+    automatic_save = admin.request.post(editor.get_attribute('action'), form=open_fields, max_redirects=0)
+    assert automatic_save.status == 302, automatic_save.text()[-350:]
+    automatic_id = int(parse_qs(urlsplit(automatic_save.headers['location']).query)['edit'][0])
+    admin.goto(automatic_save.headers['location'])
+    expect(editor.get_by_label('Open after (seconds)')).to_have_value('3')
+    expect(editor.get_by_label('Open on exit intent')).to_be_checked()
+    cached_automatic_html = visitor.request.get(automatic_url).body()
+    check(b'data-automatic=""' in visitor.request.get(outside).body()
+          and b'data-automatic=""' not in cached_automatic_html
+          and automatic_message.encode() not in cached_automatic_html,
+          'Only matching pages receive automatic hints and cached HTML contains no popup content')
+
+    def triggered(request, source):
+        return 'resolve' in request.url and parse_qs(urlsplit(request.url).query).get('trigger') == [source]
+
+    timed = visitor.new_page()
+    with timed.expect_request(lambda request: triggered(request, 'delay')) as timed_request:
+        timed.goto(automatic_url)
+        expect(timed.get_by_role('dialog', name='Automatic opening')).to_be_visible(timeout=9000)
+    query = parse_qs(urlsplit(timed_request.value.url).query)
+    check(int(query['elapsed'][0]) >= 3, 'Timed opening waits for the configured seconds on mobile')
+    timed.close()
+
+    desktop_exit = visitor.new_page()
+    desktop_exit.set_viewport_size({'width': 1280, 'height': 750})
+    auto_requests = []
+    desktop_exit.on('request', lambda request: auto_requests.append(request) if 'resolve' in request.url else None)
+    desktop_exit.goto(automatic_url)
+    desktop_exit.evaluate("""() => {
+        for (const pointer of [
+            {pointerType:'touch', clientX:250, clientY:1},
+            {pointerType:'mouse', clientX:0, clientY:2},
+            {pointerType:'mouse', clientX:250, clientY:1, relatedTarget:document.body},
+        ]) {
+            document.documentElement.dispatchEvent(new PointerEvent('pointerout', {bubbles:true, ...pointer}));
+        }
+    }""")
+    check(not auto_requests, 'Touch, side exits and movement between elements do not trigger exit intent')
+    top_exit = """() => document.documentElement.dispatchEvent(new PointerEvent('pointerout', {
+        bubbles:true, pointerType:'mouse', clientX:250, clientY:1,
+    }))"""
+    with desktop_exit.expect_request(lambda request: triggered(request, 'exit')):
+        if engine == 'chromium':
+            desktop_exit.mouse.move(250, 50)
+            desktop_exit.mouse.move(250, -3)
+        else:
+            desktop_exit.evaluate(top_exit)
+    expect(desktop_exit.get_by_role('dialog', name='Automatic opening')).to_be_visible()
+    desktop_exit.keyboard.press('Escape')
+    desktop_exit.evaluate(top_exit)
+    desktop_exit.wait_for_timeout(3200)
+    check(len(auto_requests) == 1 and not desktop_exit.locator('dialog[open]').count(),
+          'Exit intent wins before the timer and the popup opens automatically only once')
+    desktop_exit.close()
+
+    wp('eval', r"\Tickloom\Popups\Repository::save(" + str(automatic_id)
+       + r",1,'Automatic popup fixture','publish',['paused'=>'1']);")
+    stale_automatic = visitor.new_page()
+    stale_automatic.route(automatic_url, lambda route: route.fulfill(content_type='text/html', body=cached_automatic_html))
+    with stale_automatic.expect_response(lambda reply: triggered(reply.request, 'delay')) as auto_reply:
+        stale_automatic.goto(automatic_url)
+    check(auto_reply.value.json()['state'] == 'unavailable', 'Cached automatic hints still consult the latest campaign state')
+    expect(stale_automatic.locator('dialog[open]')).to_have_count(0)
+    expect(stale_automatic.locator('.tickloom-popup-progress')).to_be_hidden()
+    stale_automatic.close()
+
     wp('plugin', 'deactivate', slug)
     disabled = visitor.request.get(destination)
     check(count_scripts(disabled.text()) == 0, 'With the plugin disabled the page has no popup assets')

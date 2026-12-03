@@ -3,17 +3,17 @@ Tags: popup, lightbox, image, marketing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Open a WordPress lightbox with text and images from a link, block, or promo bar.
+Open a WordPress lightbox from a link, after a delay, or when the visitor is about to leave.
 
 == Description ==
 
 Create a lightbox with formatted text, links and images from the Media Library in one content editor. Set the popup, backdrop, border and close button colors. Fit the popup to its content or set its width, height and padding in pixels.
 
-A popup opens from a deliberate action such as a button click or navigation to a link with its popup fragment. The browser requests the current popup from the site when opening it. Use a single date range or make the popup available at any time.
+A popup can open from a button or direct link, after a set number of seconds, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
 
 Choose where each popup can open by device and by page or post. Customize or hide the close button, set an optional closing delay, or pick a Tickloom timer whose deadline closes the popup.
 
@@ -22,14 +22,18 @@ Choose where each popup can open by device and by page or post. Customize or hid
 1. Install and activate Tickloom Popups. In multisite, activate it separately on each site.
 2. Open Tickloom Popups, select Add popup and enter a popup name.
 3. Write the content or choose Add image to insert an image. Set the appearance and display rules, choose Published under Schedule and status, and save.
-4. Insert the Popup button block with the popup ID, button label and a fallback address. You can also copy the shortcode from Embed codes.
-5. Visit the page and open the popup. Use Preview unsaved popup in the editor to test unpublished changes privately.
+4. Under Opening, enable a delay or exit intent for automatic display. For manual opening, use a Popup button block or copy the shortcode from Embed codes.
+5. Visit a page that matches the display rules. Use Preview unsaved popup in the editor to inspect unpublished content and appearance privately.
 
 == Frequently Asked Questions ==
 
 = How do I open an offer from Promo Bars or alongside a countdown? =
 
 Paste a public page address ending in #tickloom-popup-123 into the Promo Bars button URL, replacing 123 with the popup ID. Place the Popup button block or shortcode next to a Countdown Timers block. To use the timer's deadline as an upper limit, select it under Appearance in the popup editor.
+
+= How do automatic triggers work? =
+
+Set the delay in seconds under Opening. A value of 0 disables timed opening. Exit intent detects a mouse leaving through the top of the browser viewport on a visible page. Both settings can be enabled together. At most one popup opens automatically during a page visit. Schedules, display rules and linked timer deadlines still apply. The plugin does not interrupt an active form field or another modal.
 
 = How do I set display rules and closing behavior? =
 
@@ -43,7 +47,7 @@ The button is a real link to its fallback destination. The link still works when
 
 = How do I configure page caching? =
 
-Keep page cache enabled. Bypass caching for the REST resolver under /wp-json/tickloom-popups/v1/popups/ or the corresponding rest_route query parameter. Keep the Popups script and stylesheet available on destinations. Refresh cached HTML after upgrading, changing Load on, or adding an embedded trigger.
+Keep page cache enabled. Bypass caching for the REST resolver under /wp-json/tickloom-popups/v1/popups/ or the corresponding rest_route query parameter. Keep the Popups script and stylesheet available on destinations. Refresh cached HTML after upgrading, changing Load on or automatic opening settings, or adding an embedded trigger. Cached markup only provides trigger hints. The resolver checks current eligibility again before opening.
 
 = What happens to a popup I created in an earlier version? =
 
@@ -51,9 +55,13 @@ Saved headings and Media Library images appear in the content editor. Existing p
 
 = What does the plugin store? =
 
-The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. The plugin does not track visits or keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
+The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type and, for timed openings, the elapsed time in seconds. The plugin does not track visits or keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
 == Changelog ==
+
+= 0.4.0 =
+* Open popups after a configurable delay or when the mouse leaves at the top of the viewport.
+* Verify automatic triggers against the current publication, schedule, display rules and countdown deadline.
 
 = 0.3.0 =
 * Unify the editor layout with Promo Bars and use Tickloom Popups as the English and Polish menu name.

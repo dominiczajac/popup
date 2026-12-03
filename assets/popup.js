@@ -13,6 +13,12 @@
     const desktop = matchMedia('(min-width: 1024px)');
     const devices = ['mobile', 'tablet', 'desktop'];
     const currentDevice = () => desktop.matches ? 'desktop' : tablet.matches ? 'tablet' : 'mobile';
+    const candidates = JSON.parse(root.dataset.automatic || '[]');
+    const delayed = candidates.filter(item => item.after > 0).sort((a, b) => a.after - b.after || a.id - b.id);
+    const exits = candidates.filter(item => item.exit);
+    const attempted = { delay: new Set(), exit: new Set() };
+    let automaticDone = false;
+    let automaticTimer;
     let dialog, heading, body, closeButton, progress;
     let session = null;
     let pending = null;
@@ -109,6 +115,7 @@
             try {
                 dialog.showModal();
                 session.opened = true;
+                automaticDone = true;
                 focusContent();
                 return true;
             } catch {
@@ -211,6 +218,45 @@
         if (restoreInside) focusContent();
     }
 
+    function canTryAutomatic() {
+        return !automaticDone && !session && !document.hidden;
+    }
+
+    function eligible(item, source) {
+        return !attempted[source].has(item.id) && item.devices.includes(currentDevice());
+    }
+
+    function scheduleAutomatic() {
+        clearTimeout(automaticTimer);
+        if (!canTryAutomatic()) return;
+        const next = delayed.find(item => eligible(item, 'delay'));
+        if (next) {
+            automaticTimer = setTimeout(() => tryAutomatic('delay'), Math.max(0, Math.ceil(next.after * 1000 - performance.now())));
+        }
+    }
+
+    function editingField() {
+        const focused = document.activeElement;
+        return focused?.matches('input, select, textarea') || focused?.isContentEditable;
+    }
+
+    function tryAutomatic(source) {
+        if (!canTryAutomatic()) return;
+        const list = source === 'exit' ? exits : delayed;
+        const next = list.find(item => eligible(item, source) && (source === 'exit' || item.after * 1000 <= performance.now()));
+        if (next) {
+            attempted[source].add(next.id);
+            if (!editingField() && open(next.id, document.activeElement, '', source)) return;
+        }
+        if (source === 'delay') scheduleAutomatic();
+    }
+
+    function finishAutomatic(active) {
+        close(active.opened);
+        if (active.source === 'exit') tryAutomatic('exit');
+        scheduleAutomatic();
+    }
+
     function endpoint(id) {
         const source = new URL(root.dataset.resolver, location.href);
         const url = new URL(location.origin);
@@ -240,6 +286,10 @@
             url.searchParams.set('request_token', token);
             url.searchParams.set('device', currentDevice());
             url.searchParams.set('view', 'lightbox');
+            if (active.source) {
+                url.searchParams.set('trigger', active.source);
+                if (active.source === 'delay') url.searchParams.set('elapsed', Math.min(86400, Math.floor(start / 1000)));
+            }
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const response = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
                 redirect: 'error', signal: controller.signal });
@@ -253,6 +303,10 @@
             const remaining = start + (data.validUntil - data.serverNow - 1) * 1000 - performance.now();
             clearTimeout(expiryTimer);
             if (data.state === 'unavailable' || (data.state === 'active' && remaining <= 0)) {
+                if (active.source) {
+                    finishAutomatic(active);
+                    return;
+                }
                 if (data.dismiss === true) {
                     dismiss();
                     return;
@@ -268,7 +322,12 @@
                 throw new Error('Invalid device settings');
             }
             if (!active.devices.includes(currentDevice())) {
-                dismiss();
+                if (active.source) finishAutomatic(active);
+                else dismiss();
+                return;
+            }
+            if (active.source && !active.opened && (editingField() || conflictingModal())) {
+                finishAutomatic(active);
                 return;
             }
             const now = performance.now();
@@ -278,16 +337,26 @@
             active.countdownAt = data.countdownEndsAt === undefined ? Infinity : start + data.countdownEndsAt - data.serverNowMs;
             active.shownAt ??= now;
             active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
-            if (!checkClosing()) return;
+            if (!checkClosing()) {
+                if (active.source) scheduleAutomatic();
+                return;
+            }
             render(data.presentation, data.revision);
-            if (!show()) return;
-            expiryTimer = setTimeout(() => state(labels.unavailable), remaining);
+            if (!show()) {
+                if (active.source) scheduleAutomatic();
+                return;
+            }
+            expiryTimer = setTimeout(() => active.source ? close() : state(labels.unavailable), remaining);
             if (remaining > 10000) refreshTimer = setTimeout(refresh, remaining - 8000);
         } catch {
             if (current()) {
                 clearTimeout(expiryTimer);
-                state(labels.error, true);
-                show();
+                if (active.source) {
+                    finishAutomatic(active);
+                } else {
+                    state(labels.error, true);
+                    show();
+                }
             }
         } finally {
             clearTimeout(timeout);
@@ -295,13 +364,15 @@
         }
     }
 
-    function open(id, trigger, fallback = '') {
-        if (session?.id === id) return true;
+    function open(id, trigger, fallback = '', source = '') {
+        if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
         stop();
         clearTimeout(closingTimer);
-        session = { id, trigger, fallback, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
+        clearTimeout(automaticTimer);
+        if (!source) automaticDone = true;
+        session = { id, trigger, fallback, source, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
         closeButton.hidden = false;
         closeButton.textContent = '×';
         closeButton.setAttribute('aria-label', labels.close);
@@ -313,7 +384,7 @@
             if (preview.closeAfter) session.delayAt = performance.now() + preview.closeAfter * 1000;
             return checkClosing();
         }
-        if (!dialog.open) progress.hidden = false;
+        if (!source && !dialog.open) progress.hidden = false;
         refresh();
         return true;
     }
@@ -346,6 +417,7 @@
         if (id && validId(id)) open(Number(id), document.activeElement);
     }
     document.addEventListener('visibilitychange', () => {
+        scheduleAutomatic();
         if (!session) return;
         if (document.hidden) {
             stop();
@@ -358,6 +430,7 @@
         if (event.key === 'Escape' && session && !dialog.open) close(false);
     });
     function resize() {
+        scheduleAutomatic();
         if (!session) return;
         if (!session.devices.includes(currentDevice())) close();
         else if (pending) {
@@ -368,6 +441,19 @@
     tablet.addEventListener('change', resize);
     desktop.addEventListener('change', resize);
     addEventListener('hashchange', fragment);
-    addEventListener('pagehide', () => close(false));
+    addEventListener('pagehide', () => {
+        clearTimeout(automaticTimer);
+        close(false);
+    });
+    if (delayed.length) addEventListener('pageshow', scheduleAutomatic);
+    if (exits.length) {
+        document.addEventListener('pointerout', event => {
+            if (event.pointerType === 'mouse' && event.relatedTarget === null && event.clientY <= 10
+                && event.clientX > 0 && event.clientX < innerWidth && !event.buttons) {
+                tryAutomatic('exit');
+            }
+        }, { passive: true });
+    }
     fragment();
+    scheduleAutomatic();
 })();

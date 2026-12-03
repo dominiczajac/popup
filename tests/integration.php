@@ -52,6 +52,14 @@ $check( '#222' === $lightbox['background'] && '#ffffff' === Config::presentation
     && 0 === $lightbox['padding'] && 0 === $lightbox['backdrop_opacity'], 'Short HEX and zero padding or opacity round-trip' );
 $untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" srcset="https://example.invalid/photo.png 2x" alt="Example"></p>' );
 $check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
+$reject( static fn() => Config::from_form( array( 'open_after' => '-1' ), array() ), 'Timed opening rejects negative values' );
+$reject( static fn() => Config::from_form( array( 'open_after' => '86401' ), array() ), 'Timed opening rejects values beyond the allowed range' );
+$opening = Config::from_form( array( 'open_after' => '12', 'exit_intent' => '1' ), array() );
+$check( 12 === $opening['open_after'] && $opening['exit_intent'] && Config::valid( $opening ), 'Both opening triggers can be enabled individually per popup' );
+$previous = Config::from_form( array(), $opening );
+$cleared = Config::from_form( array( 'opening_controls' => '1', 'open_after' => '0' ), $opening );
+$check( 12 === $previous['open_after'] && $previous['exit_intent'] && 0 === $cleared['open_after'] && ! $cleared['exit_intent'],
+    'An older editor preserves trigger settings and the opening controls can disable both' );
 $reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => 'prefix /a/../b' ), array() ), 'Display rules reject ambiguous paths' );
 $rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
 $check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
@@ -70,9 +78,9 @@ $check( $legacy && 7 === $legacy['config_revision'] && 768 === $legacy['width'] 
 $input = array( 'message_html' => '<h2>Łódź &amp; oferta</h2><p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>' );
 $ids = array();
 add_shortcode( 'tickloom_test', static fn() => 'FIXTURE EXECUTED' );
-$call = static function ( int $id, bool $old_client = false ): array {
+$call = static function ( int $id, bool $old_client = false, array $params = array() ): array {
     $request = new WP_REST_Request( 'GET', '/tickloom-popups/v1/popups/' . $id . '/resolve' );
-    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) + ( $old_client ? array() : array( 'view' => 'lightbox' ) ) );
+    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) + ( $old_client ? array() : array( 'view' => 'lightbox' ) ) + $params );
     return rest_do_request( $request )->get_data();
 };
 try {
@@ -110,6 +118,25 @@ try {
     wp_delete_post( $long_popup, true );
     array_pop( $ids );
 
+
+    $automatic = array( 'open_after' => '12', 'exit_intent' => '1', 'message_html' => '<p>Automatic popup</p>' );
+    $ids[] = $automatic_id = Repository::save( 0, 0, 'Automatic fixture', 'draft', $automatic );
+    $check( ! in_array( $automatic_id, array_column( Repository::automatic( '' ), 'id' ), true ), 'Drafts are absent from automatic discovery' );
+    Repository::save( $automatic_id, 1, 'Automatic fixture', 'publish', $automatic );
+    $check( array( 'id' => $automatic_id, 'after' => 12, 'exit' => true, 'devices' => Targeting::DEVICES ) === Repository::automatic( '' )[0],
+        'Only the public ID and trigger settings enter automatic discovery' );
+    $check( true === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 11 ) )['dismiss']
+        && 'active' === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 12 ) )['state']
+        && 'active' === $call( $automatic_id, false, array( 'trigger' => 'exit' ) )['state'],
+        'The resolver enforces the saved delay and accepts the configured exit trigger' );
+    Repository::save( $automatic_id, 2, 'Automatic fixture', 'publish', array(
+        'opening_controls' => '1', 'open_after' => '0', 'message_html' => '<p>Still manual</p>',
+    ) );
+    $check( ! Repository::automatic( '' ) && 'active' === $call( $automatic_id )['state']
+        && true === $call( $automatic_id, false, array( 'trigger' => 'exit' ) )['dismiss'],
+        'Disabling automatic opening removes the hint and rejects a cached trigger while keeping manual opening' );
+    wp_delete_post( $automatic_id, true );
+    array_pop( $ids );
 
     $bench = array();
     foreach ( array( 1, 100 ) as $total ) {

@@ -151,6 +151,10 @@ final class Targeting {
         if ( count( $settings['devices'] ) !== count( self::DEVICES ) && ! in_array( $device, $settings['devices'], true ) ) {
             return false;
         }
+        return self::allows_page( $settings, $token );
+    }
+
+    public static function allows_page( array $settings, string $token ): bool {
         $include = $settings['include_rules'];
         $exclude = $settings['exclude_rules'];
         $scope = $settings['display_scope'];
