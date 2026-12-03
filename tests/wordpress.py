@@ -131,6 +131,8 @@ with sync_playwright() as playwright:
     admin.goto(base + '/wp-admin/admin.php?page=' + slug)
     admin.get_by_role('link', name='Add popup').click()
     editor = admin.locator('#tickloom-popup-editor')
+    expect(editor.get_by_label('Popup status')).to_have_value('publish')
+    editor.get_by_label('Popup status').select_option('draft')
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
     for removed in ('kind', 'public_heading', 'media_id', 'coupon_code', 'cta_label', 'cta_url', 'new_tab', 'preset'):
@@ -163,6 +165,7 @@ with sync_playwright() as playwright:
     check(visitor.request.get(resolve_url).status == 400 and api(visitor, resolve_url, 'bad').status == 400, 'The resolver requires the exact token format')
 
     admin.goto(save.headers['location'])
+    expect(editor.get_by_label('Popup status')).to_have_value('draft')
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
     preview_url = base + '/wp-admin/admin-post.php'
@@ -225,15 +228,16 @@ with sync_playwright() as playwright:
     uploader.locator('#tickloom_popup_message-tmce').click()
     expect(uploader.frame_locator('#tickloom_popup_message_ifr').locator(f'img.wp-image-{image_id}')).to_be_visible()
     uploader.get_by_label('Popup name').fill('Image-only fixture')
-    uploader.get_by_label('Popup status').select_option('publish')
+    expect(uploader.get_by_label('Popup status')).to_have_value('publish')
     uploader.get_by_role('button', name='Save popup').click()
     uploader.wait_for_url('**&saved=1')
+    expect(uploader.get_by_label('Popup status')).to_have_value('publish')
     image_popup_id = int(parse_qs(urlsplit(uploader.url).query)['edit'][0])
     image_only = visitor.new_page()
     image_only.set_viewport_size({'width': 1280, 'height': 720})
     image_only.goto(base + f'/#tickloom-popup-{image_popup_id}')
     expect(image_only.get_by_role('dialog', name='Popup').get_by_role('img', name='Synthetic blue swatch')).to_be_visible()
-    check(True, 'The native Media Library and Save popup produce a public image-only lightbox')
+    check(True, 'Save popup publishes a new image-only lightbox with the default status')
     image_only.close()
     uploader.close()
 
@@ -617,7 +621,7 @@ with sync_playwright() as playwright:
     expect(editor.get_by_label('Open on exit intent')).not_to_be_checked()
     open_fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     automatic_message = '<h2>Automatic opening</h2>'
-    open_fields.update(name='Automatic popup fixture', status='publish', message_html=automatic_message,
+    open_fields.update(name='Automatic popup fixture', message_html=automatic_message,
                        open_after='3', exit_intent='1', include_rules=str(automatic_page_id))
     automatic_save = admin.request.post(editor.get_attribute('action'), form=open_fields, max_redirects=0)
     assert automatic_save.status == 302, automatic_save.text()[-350:]

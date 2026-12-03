@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,7 +21,7 @@ Choose where each popup can open by device and by page or post. Customize or hid
 
 1. Install and activate Tickloom Popups. In multisite, activate it separately on each site.
 2. Open Tickloom Popups, select Add popup and enter a popup name.
-3. Write the content or choose Add image to insert an image. Set the appearance and display rules, choose Published under Schedule and status, and save.
+3. Write the content or choose Add image to insert an image. Set the appearance and display rules, then save to publish. Choose Draft under Schedule and status to keep a popup private.
 4. Under Opening, enable a delay or exit intent for automatic display. For manual opening, use a Popup button block or copy the shortcode from Embed codes.
 5. Visit a page that matches the display rules. Use Preview unsaved popup in the editor to inspect unpublished content and appearance privately.
 
@@ -58,6 +58,9 @@ Saved headings and Media Library images appear in the content editor. Existing p
 The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type and, for timed openings, the elapsed time in seconds. The plugin does not track visits or keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
 == Changelog ==
+
+= 0.4.1 =
+* Select Published by default for new popups and retain the saved status when editing.
 
 = 0.4.0 =
 * Open popups after a configurable delay or when the mouse leaves at the top of the viewport.

@@ -295,7 +295,7 @@ final class Admin {
         list( $start, $start_fold ) = Schedule::form_boundary( $schedule['start'], $schedule['timezone'] );
         list( $end, $end_fold ) = Schedule::form_boundary( $schedule['end'], $schedule['timezone'] );
         $fields = self::$submitted + array(
-            'name' => $post->post_title ?? '', 'status' => $post->post_status ?? 'draft', 'schedule' => $schedule['mode'],
+            'name' => $post->post_title ?? '', 'status' => $post->post_status ?? 'publish', 'schedule' => $schedule['mode'],
             'start' => $start, 'end' => $end, 'start_fold' => $start_fold, 'end_fold' => $end_fold,
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
             'paused' => self::$submitted ? '' : ( ! empty( $config['paused'] ) ? '1' : '' ),
