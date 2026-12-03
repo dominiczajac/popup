@@ -85,6 +85,13 @@
         body = el('div', 'tickloom-popup-body');
         body.tabIndex = -1;
         dialog.append(controls, heading, body);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && dialog.open && session?.escClose === false) {
+                // Prevent a native close request even in browsers without the closedby attribute.
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, { capture: true });
         dialog.addEventListener('cancel', event => {
             event.preventDefault();
             if (session?.escClose !== false) close();
@@ -165,6 +172,7 @@
         delete dialog.dataset.backdrop;
         delete dialog.dataset.closeX;
         delete dialog.dataset.closeY;
+        dialog.removeAttribute('closedby');
         session.escClose = true;
         session.backgroundClose = true;
         controls.hidden = false;
@@ -212,6 +220,8 @@
         controls.hidden = hideClose;
         closeButton.hidden = hideClose;
         session.escClose = offer.escClose !== false;
+        if (session.escClose) dialog.removeAttribute('closedby');
+        else dialog.setAttribute('closedby', 'none');
         session.backgroundClose = offer.backgroundClose !== false;
         dialog.dataset.closeX = offer.closeX || 'right';
         dialog.dataset.closeY = offer.closeY || 'top';

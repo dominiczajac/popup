@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-3.0-only.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Popups 0.4.6\n"
+"Project-Id-Version: Tickloom Popups 0.4.7\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"

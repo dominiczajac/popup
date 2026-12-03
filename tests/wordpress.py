@@ -720,11 +720,24 @@ with sync_playwright() as playwright:
               update_option('easy_countdown_timers', $timers, false);''')
         page.set_viewport_size({'width': 1280, 'height': 750})
         page.goto(destination + target_hash)
-        expect(page.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        locked_popup = page.get_by_role('dialog', name='Targeted offer')
+        expect(locked_popup).to_be_visible()
+        expect(locked_popup).to_have_attribute('closedby', 'none')
         expect(page.get_by_role('button', name='Dismiss offer')).to_have_count(0)
-        page.keyboard.press('Escape')
+        for _ in range(3):
+            page.keyboard.press('Escape')
+        expect(locked_popup).to_be_visible()
+        locked_popup.evaluate("""dialog => {
+            dialog.removeAttribute('closedby');
+            dialog.nativeCancelRequests = 0;
+            dialog.addEventListener('cancel', () => dialog.nativeCancelRequests++);
+        }""")
+        for _ in range(3):
+            page.keyboard.press('Escape')
+        check(locked_popup.evaluate('dialog => dialog.nativeCancelRequests') == 0,
+              'Repeated Escape is blocked before the native close request even without closedby')
         page.mouse.click(1, 1)
-        expect(page.get_by_role('dialog', name='Targeted offer')).to_be_visible()
+        expect(locked_popup).to_be_visible()
         check(True, 'A linked popup can ignore Escape and backdrop clicks until its timer expires')
         expect(page.locator('dialog[open]')).to_have_count(0, timeout=13000)
         page.goto(destination)
