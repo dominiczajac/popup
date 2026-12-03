@@ -50,6 +50,12 @@ $reject( static fn() => Config::from_form( array( 'border' => 'red' ), array() )
 $lightbox = Config::from_form( array( 'background' => '222', 'padding' => '0', 'backdrop_opacity' => '0' ), array() );
 $check( '#222' === $lightbox['background'] && '#ffffff' === Config::presentation( $lightbox )['foreground']
     && 0 === $lightbox['padding'] && 0 === $lightbox['backdrop_opacity'], 'Short HEX and zero padding or opacity round-trip' );
+unset( $lightbox['close_background_opacity'], $lightbox['close_border_width'], $lightbox['close_border_color'] );
+$previous_button = Config::presentation( Config::stored( $lightbox ) );
+$check( 100 === $previous_button['closeBackgroundOpacity'] && 0 === $previous_button['closeBorderWidth'],
+    'Older popups retain a solid button background and no visible border' );
+$reject( static fn() => Config::from_form( array( 'close_background_opacity' => '101' ), array() ), 'Button background opacity is bounded' );
+$reject( static fn() => Config::from_form( array( 'close_border_width' => '13' ), array() ), 'Close button border width is bounded' );
 $untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" srcset="https://example.invalid/photo.png 2x" alt="Example"></p>' );
 $check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
 $reject( static fn() => Config::from_form( array( 'open_after' => '-1' ), array() ), 'Timed opening rejects negative values' );

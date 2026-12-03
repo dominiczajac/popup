@@ -154,11 +154,17 @@ with sync_playwright() as playwright:
     expect(editor.get_by_label('Width (px)')).to_be_visible()
     size_mode.select_option('auto')
     check(True, 'The editor uses the lightbox fields and synchronizes the HEX input, picker and size controls')
+    close_settings = editor.get_by_role('group', name='Close button', exact=True)
+    for label in ('Close button background HEX', 'Close button text color HEX',
+                  'Close button border color HEX', 'Close button background opacity (%)', 'Close button border width (px)'):
+        expect(close_settings.get_by_label(label, exact=True)).to_be_visible()
+    check(True, 'All close button color, opacity and border controls are grouped with its settings')
     message_html = ('<h2>Łódź offer</h2><p>Świetna <strong>oferta</strong> <a href="/terms/">Terms</a>. [synthetic_text]</p>'
                     f'<p><img class="wp-image-{image_id}"></p>')
     fields.update(name='PRIVATE-LÓDŹ-001', message_html=message_html, size_mode='auto', padding='24',
                   background='#123456', backdrop='#543210', backdrop_opacity='53', border='#234567',
-                  close_background='#345678', close_color='#f0f1f2')
+                  close_background='#345678', close_color='#f0f1f2', close_background_opacity='40',
+                  close_border_width='3', close_border_color='#789abc')
     save = admin.request.post(action, form=fields, max_redirects=0)
     assert save.status == 302, save.text()[-350:]
     popup_id = int(parse_qs(urlsplit(save.headers['location']).query)['edit'][0])
@@ -169,6 +175,9 @@ with sync_playwright() as playwright:
 
     admin.goto(save.headers['location'])
     expect(pause_popup).to_be_checked()
+    expect(close_settings.get_by_label('Close button background opacity (%)')).to_have_value('40')
+    expect(close_settings.get_by_label('Close button border width (px)')).to_have_value('3')
+    expect(close_settings.get_by_label('Close button border color HEX')).to_have_value('#789abc')
     fields = editor.evaluate('form => Object.fromEntries(new FormData(form))')
     action = editor.get_attribute('action')
     preview_url = base + '/wp-admin/admin-post.php'
@@ -187,12 +196,20 @@ with sync_playwright() as playwright:
     admin.locator('#tickloom_popup_message-html').click()
     admin.locator('#tickloom_popup_message').fill('<h2>Unsaved preview offer</h2>')
     editor.get_by_label('Corner radius (px)').fill('27')
+    close_settings.get_by_label('Close button background opacity (%)').fill('0')
+    close_settings.get_by_label('Close button border width (px)').fill('0')
     with admin.context.expect_page() as opened:
         admin.get_by_role('button', name='Preview unsaved popup (new tab)').click()
     preview = opened.value
     preview.get_by_role('button', name='Open preview').click()
     expect(preview.get_by_role('dialog', name='Unsaved preview offer')).to_be_visible()
     expect(preview.get_by_role('dialog')).to_have_css('border-radius', '27px')
+    preview_close = preview.get_by_role('dialog').get_by_role('button', name='Close')
+    expect(preview_close).to_have_css('background-color', re.compile(r'^rgba\(\d+, \d+, \d+, 0\)$'))
+    expect(preview_close).to_have_css('border-top-width', '0px')
+    expect(preview_close).to_have_css('color', 'rgb(240, 241, 242)')
+    expect(preview_close).to_have_css('opacity', '1')
+    check(True, 'The preview can show a transparent close button without dimming its label or drawing a border')
     check(api(visitor, resolve_url).json()['state'] == 'unavailable', 'The authorized preview uses the unsaved form without publishing it')
     preview.close()
 
@@ -339,8 +356,11 @@ with sync_playwright() as playwright:
             && color(node, 'borderTopColor') === 'rgb(35, 69, 103)'
             && color(node, 'backgroundColor', '::backdrop') === 'rgb(84, 50, 16)'
             && color(node, 'opacity', '::backdrop') === '0.53'
-            && color(close, 'backgroundColor') === 'rgb(52, 86, 120)'
-            && color(close, 'color') === 'rgb(240, 241, 242)';
+            && color(close, 'backgroundColor') === 'rgba(52, 86, 120, 0.4)'
+            && color(close, 'color') === 'rgb(240, 241, 242)'
+            && color(close, 'opacity') === '1'
+            && color(close, 'borderTopWidth') === '3px'
+            && color(close, 'borderTopColor') === 'rgb(120, 154, 188)';
     }'''), 'Stored HEX values and opacity are applied to the live dialog, backdrop, border and close button')
     for width in (320, 768, 1280):
         page.set_viewport_size({'width': width, 'height': 650})

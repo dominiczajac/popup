@@ -202,8 +202,18 @@
             && (offer.escClose === undefined || typeof offer.escClose === 'boolean')
             && (offer.closeX === undefined || ['left', 'center', 'right'].includes(offer.closeX))
             && (offer.closeY === undefined || ['top', 'bottom'].includes(offer.closeY))
+            && (offer.closeBackgroundOpacity === undefined || bounded(offer.closeBackgroundOpacity, 0, 100))
+            && (offer.closeBorderWidth === undefined || bounded(offer.closeBorderWidth, 0, 12))
+            && (offer.closeBorderColor === undefined || hex(offer.closeBorderColor))
             && bounded(offer.closeAfter, 0, 86400)
             && [offer.background, offer.foreground, offer.backdrop, offer.border, offer.closeBackground, offer.closeColor].every(hex);
+    }
+
+    function colorWithOpacity(hex, opacity) {
+        const digits = hex.slice(1);
+        const pairs = digits.length === 3 ? [...digits].map(digit => digit.repeat(2)) : digits.match(/../g);
+        const channels = pairs.map(pair => Number.parseInt(pair, 16));
+        return `rgba(${channels.join(', ')}, ${opacity / 100})`;
     }
 
     function render(offer, revision) {
@@ -242,8 +252,10 @@
             'backdrop-opacity': offer.backdropOpacity / 100,
             'backdrop-blur': (offer.backdropBlur ?? 8) + 'px',
             border: offer.border,
-            'close-background': offer.closeBackground,
+            'close-background': colorWithOpacity(offer.closeBackground, offer.closeBackgroundOpacity ?? 100),
             'close-color': offer.closeColor,
+            'close-border-width': (offer.closeBorderWidth ?? 0) + 'px',
+            'close-border-color': offer.closeBorderColor ?? 'transparent',
         };
         for (const [name, value] of Object.entries(properties)) dialog.style.setProperty('--tickloom-popup-' + name, value);
         if (offer.borderRadius === undefined) dialog.style.removeProperty('--tickloom-popup-radius');

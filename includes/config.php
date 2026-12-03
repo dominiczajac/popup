@@ -16,6 +16,7 @@ final class Config {
         'border' => '#dcdcde',
         'close_background' => '#f0f3f9',
         'close_color' => '#172033',
+        'close_border_color' => '#dcdcde',
     );
     public const DIMENSIONS = array(
         'width' => array( 160, 2560, 544 ),
@@ -24,6 +25,8 @@ final class Config {
         'border_radius' => array( 0, 100, 12 ),
         'backdrop_opacity' => array( 0, 100, 74 ),
         'backdrop_blur' => array( 1, 24, 8 ),
+        'close_background_opacity' => array( 0, 100, 100 ),
+        'close_border_width' => array( 0, 12, 0 ),
     );
     public const BACKDROP_EFFECTS = array( 'color', 'blur' );
     public const CLOSE_X = array( 'left', 'center', 'right' );
@@ -38,6 +41,9 @@ final class Config {
         'border_radius' => self::DIMENSIONS['border_radius'][2],
         'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
         'background_close' => true, 'esc_close' => true, 'close_x' => 'right', 'close_y' => 'top',
+        'close_background_opacity' => self::DIMENSIONS['close_background_opacity'][2],
+        'close_border_width' => self::DIMENSIONS['close_border_width'][2],
+        'close_border_color' => self::COLORS['close_border_color'],
     );
     public const CLOSE_LABEL_LIMIT = 40;
     public const MESSAGE_LIMIT = 10000;
@@ -324,7 +330,10 @@ final class Config {
             'backdrop' => $value['backdrop'],
             'border' => $value['border'],
             'closeBackground' => $value['close_background'],
+            'closeBackgroundOpacity' => $value['close_background_opacity'],
             'closeColor' => $value['close_color'],
+            'closeBorderWidth' => $value['close_border_width'],
+            'closeBorderColor' => $value['close_border_color'],
             'closeLabel' => sanitize_text_field( $value['close_label'] ?? '' ),
             'hideClose' => $value['hide_close'] ?? false,
             'backgroundClose' => $value['background_close'],

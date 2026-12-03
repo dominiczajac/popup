@@ -420,8 +420,6 @@ final class Admin {
                 $labels = array(
                     'background' => __( 'Background color', 'tickloom-popups' ),
                     'border' => __( 'Border color', 'tickloom-popups' ),
-                    'close_background' => __( 'Close button background', 'tickloom-popups' ),
-                    'close_color' => __( 'Close button text color', 'tickloom-popups' ),
                 );
                 foreach ( $labels as $key => $label ) {
                     self::color_picker( $key, $label, $value( $key, Config::COLORS[ $key ] ) );
@@ -460,10 +458,10 @@ final class Admin {
                     ?>
                 </div>
             </div>
-            <h3><?php esc_html_e( 'Close button', 'tickloom-popups' ); ?></h3>
+            <h3 id="tickloom-popup-close-title"><?php esc_html_e( 'Close button', 'tickloom-popups' ); ?></h3>
             <input type="hidden" name="closing_controls" value="1">
             <input type="hidden" name="dismissal_controls" value="1">
-            <div class="tickloom-popup-fields">
+            <div class="tickloom-popup-fields" role="group" aria-labelledby="tickloom-popup-close-title">
                 <?php
                 self::field( 'close_label', __( 'Close button label', 'tickloom-popups' ), $value( 'close_label' ), Config::CLOSE_LABEL_LIMIT );
                 self::checkbox( 'hide_close', __( 'Hide close button', 'tickloom-popups' ), $value( 'hide_close' ) );
@@ -473,6 +471,16 @@ final class Admin {
                 self::select( 'close_y', __( 'Close button vertical position', 'tickloom-popups' ), $value( 'close_y', 'top' ), array(
                     'top' => __( 'Top', 'tickloom-popups' ), 'bottom' => __( 'Bottom', 'tickloom-popups' ),
                 ) );
+                $close_colors = array(
+                    'close_background' => __( 'Close button background', 'tickloom-popups' ),
+                    'close_color' => __( 'Close button text color', 'tickloom-popups' ),
+                    'close_border_color' => __( 'Close button border color', 'tickloom-popups' ),
+                );
+                foreach ( $close_colors as $key => $label ) {
+                    self::color_picker( $key, $label, $value( $key, Config::COLORS[ $key ] ) );
+                }
+                self::number( 'close_border_width', __( 'Close button border width (px)', 'tickloom-popups' ), $value );
+                self::number( 'close_background_opacity', __( 'Close button background opacity (%)', 'tickloom-popups' ), $value );
                 self::checkbox( 'background_close', __( 'Background close', 'tickloom-popups' ), $value( 'background_close' ) );
                 self::checkbox( 'esc_close', __( 'Esc close', 'tickloom-popups' ), $value( 'esc_close' ) );
                 self::number( 'close_after', __( 'Close after (seconds)', 'tickloom-popups' ), $value );

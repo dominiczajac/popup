@@ -129,6 +129,8 @@ a.tickloom-popup-trigger {
     overflow-wrap: anywhere;
     background: var(--tickloom-popup-close-background, #f0f3f9);
     color: var(--tickloom-popup-close-color, #172033);
+    border-width: var(--tickloom-popup-close-border-width, 0px);
+    border-color: var(--tickloom-popup-close-border-color, transparent);
     pointer-events: auto;
 }
 .tickloom-popup-dialog[data-close-y="bottom"] .tickloom-popup-close {
