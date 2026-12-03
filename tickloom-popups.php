@@ -8,7 +8,6 @@
  * License: GPL-3.0-only
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain: tickloom-popups
- * Domain Path: /languages
  */
 
 namespace Tickloom\Popups;
