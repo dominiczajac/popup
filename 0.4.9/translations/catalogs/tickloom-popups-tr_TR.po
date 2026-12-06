@@ -1,0 +1,873 @@
+# Tickloom Popups translations.
+# Distributed under GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Popups 0.4.9\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-popups/\n"
+"POT-Creation-Date: 2026-12-06T16:15:37+00:00\n"
+"PO-Revision-Date: 2026-12-06 17:00+0100\n"
+"Language-Team: tr_TR\n"
+"Language: tr_TR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: tickloom-popups\n"
+
+#. Plugin Name of the plugin
+#: tickloom-popups.php includes/admin.php:34 includes/admin.php:36
+#: includes/admin.php:249
+msgid "Tickloom Popups"
+msgstr "Tickloom Popups"
+
+#. Description of the plugin
+#: tickloom-popups.php
+msgid ""
+"Show configurable lightboxes with text and images, opened from links or "
+"automatic triggers."
+msgstr ""
+"Bağlantılarla veya otomatik tetikleyicilerle açılan, metin ve görsel içeren "
+"yapılandırılabilir açılır pencereler gösterin."
+
+#: includes/admin.php:36 includes/admin.php:258 includes/repository.php:19
+msgid "Popups"
+msgstr "Açılır pencereler"
+
+#: includes/admin.php:38 includes/admin.php:659
+msgid "Popup settings"
+msgstr "Açılır pencere ayarları"
+
+#: includes/admin.php:38
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: includes/admin.php:51 includes/admin.php:520
+msgid "Popup style declarations"
+msgstr "Açılır pencere stil bildirimleri"
+
+#: includes/admin.php:71
+msgid "Add image"
+msgstr "Görsel ekle"
+
+#: includes/admin.php:72
+msgid "Select a public image"
+msgstr "Herkese açık bir görsel seçin"
+
+#: includes/admin.php:73
+msgid "Insert image"
+msgstr "Görsel ekle"
+
+#: includes/admin.php:95
+msgid "You are not allowed to manage popups."
+msgstr "Açılır pencereleri yönetme izniniz yok."
+
+#: includes/admin.php:106
+msgid "Submit the popup form to make changes."
+msgstr "Değişiklik yapmak için açılır pencere formunu gönderin."
+
+#: includes/admin.php:120 includes/config.php:64
+msgid "A field has an invalid value or exceeds its length limit."
+msgstr "Bir alanın değeri geçersiz veya uzunluk sınırını aşıyor."
+
+#: includes/admin.php:147 includes/admin.php:159 includes/admin.php:206
+#: includes/admin.php:244 includes/repository.php:121
+msgid "The popup reference is invalid."
+msgstr "Açılır pencere başvurusu geçersiz."
+
+#: includes/admin.php:170
+msgid "Enter a popup name."
+msgstr "Açılır pencere için bir ad girin."
+
+#: includes/admin.php:220 includes/admin.php:223
+msgid "Unsaved popup preview"
+msgstr "Kaydedilmemiş açılır pencerenin ön izlemesi"
+
+#: includes/admin.php:224
+msgid "Open preview"
+msgstr "Ön izlemeyi aç"
+
+#: includes/admin.php:233
+msgid ""
+"Opening a popup sends its ID, a one-time request token, the page context and"
+" the screen size category to this website. An automatic opening also sends "
+"the trigger type, plus the elapsed time for timed openings or the scroll "
+"distance for scroll-based openings. The request omits cookies. If an "
+"automatic display limit is enabled, the browser stores timestamps locally "
+"for this site and popup. The limit uses timestamps from the last 30 days. "
+"Older entries are removed when the browser next checks a limit. The "
+"timestamps are not sent to the server. Tickloom Popups does not collect "
+"submissions or store visitor identifiers. Your hosting service may keep "
+"standard access logs."
+msgstr ""
+"Bir açılır pencere açıldığında kimliği, tek kullanımlık istek belirteci, "
+"sayfa bağlamı ve ekran boyutu kategorisi bu siteye gönderilir. Otomatik "
+"açılışta tetikleyici türü ve duruma göre geçen süre veya kaydırma mesafesi "
+"de gönderilir. İstek çerez içermez. Otomatik gösterim sınırı etkinse "
+"tarayıcı bu site ve açılır pencere için zaman damgalarını yerel olarak "
+"saklar. Sınır, son 30 güne ait zaman damgalarını kullanır. Eski kayıtlar, "
+"tarayıcı sınırı bir sonraki denetlediğinde silinir. Zaman damgaları sunucuya"
+" gönderilmez. Tickloom Popups form gönderimlerini toplamaz ve ziyaretçi "
+"tanımlayıcılarını saklamaz. Barındırma sağlayıcınız standart erişim "
+"günlükleri tutabilir."
+
+#: includes/admin.php:250
+msgid "Popup navigation"
+msgstr "Açılır pencere gezinmesi"
+
+#: includes/admin.php:252
+msgid "Back to popups"
+msgstr "Açılır pencerelere dön"
+
+#: includes/admin.php:254
+msgid "Add popup"
+msgstr "Açılır pencere ekle"
+
+#: includes/admin.php:267
+msgid "Trash"
+msgstr "Çöp kutusu"
+
+#: includes/admin.php:267
+msgid "Active"
+msgstr "Etkin"
+
+#: includes/admin.php:267
+msgid "Scheduled"
+msgstr "Zamanlandı"
+
+#: includes/admin.php:268
+msgid "Ended"
+msgstr "Sona erdi"
+
+#: includes/admin.php:268
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+#: includes/admin.php:268
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+#: includes/admin.php:280 includes/admin.php:356
+msgid "Popup name"
+msgstr "Açılır pencere adı"
+
+#: includes/admin.php:281
+msgid "Status"
+msgstr "Durum"
+
+#: includes/admin.php:282
+msgid "Actions"
+msgstr "İşlemler"
+
+#: includes/admin.php:284
+msgid "Create your first popup to see it here."
+msgstr "İlk açılır pencerenizi oluşturduğunuzda burada görünür."
+
+#: includes/admin.php:305
+msgid "Restore paused"
+msgstr "Duraklatılmış olarak geri yükle"
+
+#: includes/admin.php:307
+msgid "Edit"
+msgstr "Düzenle"
+
+#: includes/admin.php:308
+msgid "Duplicate"
+msgstr "Çoğalt"
+
+#: includes/admin.php:309
+msgid "Move to trash"
+msgstr "Çöp kutusuna taşı"
+
+#: includes/admin.php:317
+msgid "Previous page"
+msgstr "Önceki sayfa"
+
+#: includes/admin.php:318
+msgid "Next page"
+msgstr "Sonraki sayfa"
+
+#: includes/admin.php:347
+msgid "Popup saved."
+msgstr "Açılır pencere kaydedildi."
+
+#: includes/admin.php:355
+msgid "Edit popup"
+msgstr "Açılır pencereyi düzenle"
+
+#: includes/admin.php:355
+msgid "New popup"
+msgstr "Yeni açılır pencere"
+
+#: includes/admin.php:357
+msgid "The name appears only in the administration area."
+msgstr "Ad yalnızca yönetim alanında görünür."
+
+#: includes/admin.php:358
+msgid "Content"
+msgstr "İçerik"
+
+#: includes/admin.php:363
+msgid "Opening"
+msgstr "Açma tetikleyicileri"
+
+#: includes/admin.php:367
+msgid "Open after (seconds)"
+msgstr "Şu süre sonra aç (saniye)"
+
+#: includes/admin.php:368
+msgid "Open after scrolling (px)"
+msgstr "Kaydırdıktan sonra aç (px)"
+
+#: includes/admin.php:371
+msgid ""
+"The delay starts when the page loads. Scroll distance is measured from the "
+"top of the page. Enter 0 to disable either trigger."
+msgstr ""
+"Gecikme, sayfa yüklenince başlar. Kaydırma mesafesi sayfanın üstünden "
+"ölçülür. İlgili tetikleyiciyi kapatmak için 0 girin."
+
+#: includes/admin.php:372
+msgid "Open on exit intent"
+msgstr "Çıkış niyeti algılandığında aç"
+
+#: includes/admin.php:373
+msgid ""
+"Exit intent detects a mouse leaving through the top of the browser viewport."
+" The first trigger to show a popup wins. Automatic opening is limited to "
+"once per page visit."
+msgstr ""
+"Fare işaretçisi tarayıcının görünür alanının üst kenarından çıktığında çıkış"
+" niyeti algılanır. Bir açılır pencereyi ilk gösteren tetikleyici "
+"önceliklidir. Her sayfa ziyaretinde yalnızca bir otomatik açılışa izin "
+"verilir."
+
+#: includes/admin.php:376
+msgid "Automatic display limit"
+msgstr "Otomatik gösterim sınırı"
+
+#: includes/admin.php:377
+msgid "Limit period"
+msgstr "Sınır dönemi"
+
+#: includes/admin.php:378
+msgid "Day"
+msgstr "Gün"
+
+#: includes/admin.php:379
+msgid "Week"
+msgstr "Hafta"
+
+#: includes/admin.php:380
+msgid "Month"
+msgstr "Ay"
+
+#: includes/admin.php:384
+msgid ""
+"Use 0 for no extra limit. The limit counts automatic openings in this "
+"browser over the previous 24 hours, 7 days or 30 days. Manual opening is "
+"separate."
+msgstr ""
+"Ek sınır olmaması için 0 girin. Sınır bu tarayıcıda son 24 saat, 7 gün veya "
+"30 gün içindeki otomatik açılışları sayar. Elle açma ayrı değerlendirilir."
+
+#: includes/admin.php:388
+msgid "Save popup"
+msgstr "Açılır pencereyi kaydet"
+
+#: includes/admin.php:392
+msgid "Unsaved preview"
+msgstr "Kaydedilmemiş ön izleme"
+
+#: includes/admin.php:394
+msgid "Preview unsaved popup (new tab)"
+msgstr "Kaydedilmemiş açılır pencereyi ön izle (yeni sekme)"
+
+#: includes/admin.php:398
+msgid "Embed codes"
+msgstr "Yerleştirme kodları"
+
+#: includes/admin.php:399
+msgid ""
+"Use the ID in the Popup button block. Paste the direct link into a Promo "
+"Bars button or place the shortcode next to a countdown. Choose a destination"
+" that loads Popups."
+msgstr ""
+"Kimliği “Açılır pencere düğmesi” bloğunda kullanın. Doğrudan bağlantıyı bir "
+"Promo Bars düğmesine yapıştırın veya kısa kodu bir geri sayımın yanına "
+"yerleştirin. Popups eklentisinin yüklendiği bir hedef seçin."
+
+#: includes/admin.php:400
+msgid "Shortcode"
+msgstr "Kısa kod"
+
+#: includes/admin.php:402
+msgid "Open popup"
+msgstr "Açılır pencereyi aç"
+
+#: includes/admin.php:404
+msgid "Direct link"
+msgstr "Doğrudan bağlantı"
+
+#: includes/admin.php:426
+msgid ""
+"Paste a Tickloom Countdown Timers shortcode into the content to show a live "
+"timer."
+msgstr ""
+"Canlı bir sayaç göstermek için içeriğe bir Tickloom Countdown Timers kısa "
+"kodu yapıştırın."
+
+#: includes/admin.php:434
+msgid "Appearance"
+msgstr "Görünüm"
+
+#: includes/admin.php:435
+msgid "Colors"
+msgstr "Renkler"
+
+#: includes/admin.php:439
+msgid "Background color"
+msgstr "Arka plan rengi"
+
+#: includes/admin.php:440
+msgid "Border color"
+msgstr "Kenarlık rengi"
+
+#: includes/admin.php:447
+msgid "Backdrop"
+msgstr "Sayfa arka planı"
+
+#: includes/admin.php:448
+msgid "Backdrop effect"
+msgstr "Sayfa arka planı efekti"
+
+#: includes/admin.php:449
+msgid "Dim with a color"
+msgstr "Renkle karart"
+
+#: includes/admin.php:449
+msgid "Blur the page"
+msgstr "Sayfayı bulanıklaştır"
+
+#: includes/admin.php:453
+msgid "Backdrop color"
+msgstr "Sayfa arka planı rengi"
+
+#: includes/admin.php:454
+msgid "Backdrop opacity (%)"
+msgstr "Sayfa arka planı opaklığı (%)"
+
+#: includes/admin.php:458
+msgid "Backdrop blur (px)"
+msgstr "Sayfa bulanıklığı (px)"
+
+#: includes/admin.php:460
+msgid "Size"
+msgstr "Boyut"
+
+#: includes/admin.php:462
+msgid "Size mode"
+msgstr "Boyut modu"
+
+#: includes/admin.php:463
+msgid "Auto (fit to content)"
+msgstr "Otomatik (içeriğe sığdır)"
+
+#: includes/admin.php:463
+msgid "Custom (pixels)"
+msgstr "Özel (piksel)"
+
+#: includes/admin.php:467
+msgid "Width (px)"
+msgstr "Genişlik (px)"
+
+#: includes/admin.php:468
+msgid "Height (px)"
+msgstr "Yükseklik (px)"
+
+#: includes/admin.php:471
+msgid ""
+"Auto uses the image width or fits the text. Custom dimensions include "
+"padding and border. Set height to 0 to fit the content. The popup adapts to "
+"smaller screens."
+msgstr ""
+"Otomatik mod görselin genişliğini kullanır veya metne uyum sağlar. Özel "
+"boyutlara iç boşluk ve kenarlık dahildir. İçeriğe uydurmak için yüksekliği 0"
+" yapın. Açılır pencere daha küçük ekranlara uyum sağlar."
+
+#: includes/admin.php:474
+msgid "Padding (px)"
+msgstr "İç boşluk (px)"
+
+#: includes/admin.php:475
+msgid "Corner radius (px)"
+msgstr "Köşe yarıçapı (px)"
+
+#: includes/admin.php:479
+msgid "Close button"
+msgstr "Kapatma düğmesi"
+
+#: includes/admin.php:484
+msgid "Close button label"
+msgstr "Kapatma düğmesi etiketi"
+
+#: includes/admin.php:485
+msgid "Hide close button"
+msgstr "Kapatma düğmesini gizle"
+
+#: includes/admin.php:486
+msgid "Close button horizontal position"
+msgstr "Kapatma düğmesinin yatay konumu"
+
+#: includes/admin.php:487
+msgid "Left"
+msgstr "Sol"
+
+#: includes/admin.php:487
+msgid "Center"
+msgstr "Orta"
+
+#: includes/admin.php:487
+msgid "Right"
+msgstr "Sağ"
+
+#: includes/admin.php:489
+msgid "Close button vertical position"
+msgstr "Kapatma düğmesinin dikey konumu"
+
+#: includes/admin.php:490
+msgid "Top"
+msgstr "Üst"
+
+#: includes/admin.php:490
+msgid "Bottom"
+msgstr "Alt"
+
+#: includes/admin.php:493
+msgid "Close button background"
+msgstr "Kapatma düğmesinin arka planı"
+
+#: includes/admin.php:494
+msgid "Close button text color"
+msgstr "Kapatma düğmesinin metin rengi"
+
+#: includes/admin.php:495
+msgid "Close button border color"
+msgstr "Kapatma düğmesinin kenarlık rengi"
+
+#: includes/admin.php:500
+msgid "Close button border width (px)"
+msgstr "Kapatma düğmesinin kenarlık kalınlığı (px)"
+
+#: includes/admin.php:501
+msgid "Close button background opacity (%)"
+msgstr "Kapatma düğmesinin arka plan opaklığı (%)"
+
+#: includes/admin.php:502
+msgid "Background close"
+msgstr "Arka plana tıklayınca kapat"
+
+#: includes/admin.php:503
+msgid "Esc close"
+msgstr "Esc ile kapat"
+
+#: includes/admin.php:504
+msgid "Close after (seconds)"
+msgstr "Şu süre sonra kapat (saniye)"
+
+#: includes/admin.php:506
+msgid "No linked timer"
+msgstr "Bağlı sayaç yok"
+
+#. translators: %s: saved timer ID.
+#: includes/admin.php:508
+#, php-format
+msgid "Unavailable timer (%s)"
+msgstr "Sayaç kullanılamıyor (%s)"
+
+#: includes/admin.php:510
+msgid "Close at the end of this Tickloom timer"
+msgstr "Bu Tickloom sayacı bitince kapat"
+
+#: includes/admin.php:513
+msgid ""
+"Background close lets visitors close the popup by clicking or tapping "
+"outside it. Use 0 to turn off the closing delay."
+msgstr ""
+"Arka plandan kapatma, ziyaretçilerin pencerenin dışına tıklayarak veya "
+"dokunarak pencereyi kapatmasını sağlar. Gecikmeli kapatmayı kapatmak için 0 "
+"girin."
+
+#: includes/admin.php:514
+msgid ""
+"The close button stays available when both the Esc key and automatic closing"
+" are unavailable."
+msgstr ""
+"Esc ile kapatma ve otomatik kapatma kullanılamadığında kapatma düğmesi "
+"kullanılabilir kalır."
+
+#: includes/admin.php:515
+msgid ""
+"A linked timer closes the popup at its deadline and prevents later openings."
+" If a delay is also set, the earlier event closes it. An unavailable timer "
+"is ignored until it is available again."
+msgstr ""
+"Bağlı sayaç sona erdiğinde açılır pencere kapanır ve daha sonra açılamaz. "
+"Kapatma gecikmesi de ayarlandıysa önce gerçekleşen olay pencereyi kapatır. "
+"Kullanılamayan sayaç yeniden kullanılabilir olana kadar yok sayılır."
+
+#: includes/admin.php:517
+msgid "Activate Tickloom Countdown Timers to choose a timer."
+msgstr ""
+"Bir sayaç seçmek için Tickloom Countdown Timers eklentisini etkinleştirin."
+
+#: includes/admin.php:519
+msgid "Custom CSS"
+msgstr "Özel CSS"
+
+#: includes/admin.php:526
+msgid ""
+"Custom CSS overrides the corresponding appearance settings for this popup."
+msgstr ""
+"Özel CSS bu açılır pencerenin ilgili görünüm ayarlarını geçersiz kılar."
+
+#: includes/admin.php:527
+msgid "Enter one supported declaration per line."
+msgstr "Her satıra desteklenen bir CSS bildirimi girin."
+
+#: includes/admin.php:537
+msgid "Mobile"
+msgstr "Mobil"
+
+#: includes/admin.php:537
+msgid "Tablet"
+msgstr "Tabletler"
+
+#: includes/admin.php:537
+msgid "Desktop"
+msgstr "Masaüstü"
+
+#: includes/admin.php:540
+msgid "Display rules"
+msgstr "Görüntüleme kuralları"
+
+#: includes/admin.php:542
+msgid "Display on"
+msgstr "Gösterileceği yer"
+
+#: includes/admin.php:543
+msgid "Entire site"
+msgstr "Tüm site"
+
+#: includes/admin.php:543
+msgid "All posts"
+msgstr "Tüm yazılar"
+
+#: includes/admin.php:544
+msgid "All pages"
+msgstr "Tüm sayfalar"
+
+#: includes/admin.php:544
+msgid "Homepage"
+msgstr "Ana sayfa"
+
+#: includes/admin.php:546
+msgid "Include rules"
+msgstr "Dahil etme kuralları"
+
+#: includes/admin.php:546
+msgid "Exclude rules"
+msgstr "Hariç tutma kuralları"
+
+#: includes/admin.php:554
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions take precedence."
+msgstr ""
+"Her satıra bir kural girin, örneğin 123, exact /offers veya prefix /shop. "
+"Dahil etme kuralları seçilen kapsama istisnalar ekler. “Tüm site” seçiliyse "
+"gösterim eşleşen öğelerle sınırlıdır. Hariç tutma kuralları önceliklidir."
+
+#. translators: %s: comma-separated post and page IDs.
+#: includes/admin.php:559
+#, php-format
+msgid "This popup is also limited to your previously selected IDs: %s."
+msgstr "Bu açılır pencere daha önce seçtiğiniz kimliklerle de sınırlıdır: %s."
+
+#: includes/admin.php:561
+msgid ""
+"Your previous global setting selected no pages, so it blocks this popup."
+msgstr ""
+"Önceki genel ayarınızda hiç sayfa seçilmediğinden bu açılır pencere "
+"gösterilmez."
+
+#: includes/admin.php:563
+msgid "Use only the display rules above"
+msgstr "Yalnızca yukarıdaki gösterim kurallarını kullan"
+
+#: includes/admin.php:566
+msgid "Devices"
+msgstr "Cihazlar"
+
+#: includes/admin.php:573
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the popup"
+" on all devices."
+msgstr ""
+"Cihaz türü, tarayıcının görünür alanının genişliğine göre belirlenir. Hiçbir"
+" seçenek işaretlenmezse açılır pencere tüm cihazlarda gösterilir."
+
+#: includes/admin.php:579
+msgid "Unambiguous time"
+msgstr "Tek anlamlı saat"
+
+#: includes/admin.php:579
+msgid "First occurrence"
+msgstr "İlk tekrar"
+
+#: includes/admin.php:579
+msgid "Second occurrence"
+msgstr "İkinci tekrar"
+
+#: includes/admin.php:582
+msgid "Schedule and status"
+msgstr "Zamanlama ve durum"
+
+#: includes/admin.php:585
+msgid "Schedule"
+msgstr "Zamanlama"
+
+#: includes/admin.php:585
+msgid "Always"
+msgstr "Her zaman"
+
+#: includes/admin.php:585
+msgid "One date range"
+msgstr "Tek tarih aralığı"
+
+#. translators: %s: saved time zone.
+#: includes/admin.php:588
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "Tarih aralığı saat dilimi: %s"
+
+#: includes/admin.php:591
+msgid "Start"
+msgstr "Başlangıç"
+
+#: includes/admin.php:592
+msgid "Start if the hour repeats"
+msgstr "Saat tekrarlanırsa başlangıç"
+
+#: includes/admin.php:593
+msgid "End"
+msgstr "Bitiş"
+
+#: includes/admin.php:594
+msgid "End if the hour repeats"
+msgstr "Saat tekrarlanırsa bitiş"
+
+#: includes/admin.php:597
+msgid "Leave a date empty for an open start or end."
+msgstr ""
+"Başlangıç ya da bitiş için sınır koymak istemiyorsanız ilgili tarihi boş "
+"bırakın."
+
+#: includes/admin.php:599
+msgid "Pause this popup"
+msgstr "Bu açılır pencereyi duraklat"
+
+#. translators: %s: color role.
+#: includes/admin.php:627
+#, php-format
+msgid "%s HEX"
+msgstr "%s için HEX"
+
+#. translators: %s: color role.
+#: includes/admin.php:630
+#, php-format
+msgid "Choose %s"
+msgstr "%s seç"
+
+#: includes/admin.php:663
+msgid "Set display rules in each popup editor."
+msgstr ""
+"Gösterim kurallarını her açılır pencerenin düzenleyicisinde ayarlayın."
+
+#: includes/admin.php:665
+msgid "Remove popup data when this plugin is deleted"
+msgstr "Bu eklenti silindiğinde açılır pencere verilerini kaldır"
+
+#: includes/admin.php:677
+msgid "You do not have permission to manage popups."
+msgstr "Açılır pencereleri yönetme izniniz yok."
+
+#: includes/config.php:72
+msgid "Choose one of the available settings."
+msgstr "Mevcut ayarlardan birini seçin."
+
+#: includes/config.php:173
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "Renkleri #123456 biçiminde, onaltılık sayı olarak girin."
+
+#. translators: 1: minimum value, 2: maximum value.
+#: includes/config.php:186
+#, php-format
+msgid "Enter a whole number from %1$d to %2$d."
+msgstr "%1$d ile %2$d arasında bir tam sayı girin."
+
+#: includes/countdown.php:118
+msgid "Countdown timer"
+msgstr "Geri sayım"
+
+#: includes/countdown.php:127
+msgid "Choose an available Tickloom timer."
+msgstr "Kullanılabilir bir Tickloom sayacı seçin."
+
+#: includes/custom-css.php:32
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "Özel CSS en fazla 2048 bayt olabilir."
+
+#: includes/custom-css.php:42
+msgid ""
+"Enter supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr ""
+"Geçerli değerler içeren desteklenen CSS bildirimlerini girin. Seçiciler, "
+"URL’ler ve konumlandırma kuralları kullanılamaz."
+
+#: includes/frontend.php:77 includes/frontend.php:187
+msgid "Popup"
+msgstr "Açılır pencere"
+
+#: includes/frontend.php:78
+msgid "Loading popup…"
+msgstr "Açılır pencere yükleniyor…"
+
+#: includes/frontend.php:79
+msgid "This popup is currently unavailable."
+msgstr "Bu açılır pencere şu anda kullanılamıyor."
+
+#: includes/frontend.php:80
+msgid "The popup could not be loaded. Try again or close this window."
+msgstr ""
+"Açılır pencere yüklenemedi. Yeniden deneyin veya bu pencereyi kapatın."
+
+#: includes/frontend.php:81
+msgid "Close"
+msgstr "Kapat"
+
+#: includes/frontend.php:82
+msgid "Try again"
+msgstr "Yeniden dene"
+
+#: includes/frontend.php:129
+msgid ""
+"This page is using an older popup script. Refresh the page to load the full "
+"popup."
+msgstr ""
+"Bu sayfa eski bir açılır pencere betiği kullanıyor. Pencerenin tamamını "
+"yüklemek için sayfayı yenileyin."
+
+#: includes/repository.php:98
+msgid ""
+"A popup is being updated or the database cannot lock edits. Reload and try "
+"again."
+msgstr ""
+"Bir açılır pencere güncelleniyor veya veritabanı düzenlemeleri "
+"kilitleyemiyor. Sayfayı yenileyip tekrar deneyin."
+
+#: includes/repository.php:113
+msgid "The popup changed since you opened it. Reload before trying again."
+msgstr ""
+"Açılır pencere siz açtıktan sonra değişti. Yeniden denemeden önce sayfayı "
+"yükleyin."
+
+#: includes/repository.php:128
+msgid "Restore this popup from the trash before editing it."
+msgstr "Düzenlemeden önce bu açılır pencereyi çöpten geri yükleyin."
+
+#. translators: %s: source popup name.
+#: includes/repository.php:150
+#, php-format
+msgid "Copy of %s"
+msgstr "%s kopyası"
+
+#: includes/repository.php:159
+msgid "This action is unavailable for the popup."
+msgstr "Bu işlem açılır pencere için kullanılamıyor."
+
+#: includes/repository.php:172
+msgid "The popup could not be created."
+msgstr "Açılır pencere oluşturulamadı."
+
+#: includes/repository.php:192
+msgid "The popup configuration could not be saved."
+msgstr "Açılır pencere yapılandırması kaydedilemedi."
+
+#: includes/repository.php:206
+msgid "The popup status could not be saved."
+msgstr "Açılır pencerenin durumu kaydedilemedi."
+
+#: includes/schedule.php:18
+msgid "Enter a valid local date and time."
+msgstr "Geçerli bir yerel tarih ve saat girin."
+
+#: includes/schedule.php:40
+msgid "This local time does not exist. Choose another time."
+msgstr "Bu yerel saat mevcut değil. Başka bir saat seçin."
+
+#: includes/schedule.php:43
+msgid "This time occurs twice. Choose the first or second occurrence."
+msgstr ""
+"Bu yerel saat iki kez gerçekleşir. İlk veya ikinci gerçekleşmeyi seçin."
+
+#: includes/schedule.php:56
+msgid "Start must be before end."
+msgstr "Başlangıç bitişten önce olmalıdır."
+
+#: includes/targeting.php:83
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr ""
+"Bir yazı veya sayfa kimliği girin ya da exact veya prefix ifadesinden sonra "
+"/ ile başlayan bir yol yazın."
+
+#: includes/targeting.php:88
+msgid "Keep each set of display rules within 8,192 bytes."
+msgstr "Her görüntüleme kuralı kümesini 8192 baytla sınırlayın."
+
+#: tickloom-popups.php:35
+msgid "Activate Tickloom Popups separately on each site."
+msgstr "Tickloom Popups eklentisini her sitede ayrı ayrı etkinleştirin."
+
+#: assets/block.js:8
+msgid "Popup ID"
+msgstr "Açılır pencere kimliği"
+
+#: assets/block.js:9
+msgid "Button label"
+msgstr "Düğme etiketi"
+
+#: assets/block.js:10
+msgid "Fallback address"
+msgstr "Yedek adres"
+
+#: assets/block.js:17
+msgid ""
+"Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback "
+"address."
+msgstr ""
+"Bir açılır pencere kimliği, bir etiket ve HTTP, HTTPS veya siteye göreli bir"
+" yedek adres girin."
+
+#: blocks/popup-button/block.json
+msgctxt "block title"
+msgid "Popup button"
+msgstr "Açılır pencere düğmesi"
+
+#: blocks/popup-button/block.json
+msgctxt "block description"
+msgid "Open a Tickloom popup from a link with a fallback destination."
+msgstr "Yedek hedefi olan bir bağlantıdan bir Tickloom açılır penceresi açın."

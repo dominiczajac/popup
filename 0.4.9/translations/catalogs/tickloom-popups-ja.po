@@ -1,0 +1,828 @@
+# Tickloom Popups translations.
+# Distributed under GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Popups 0.4.9\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-popups/\n"
+"POT-Creation-Date: 2026-12-06T16:15:37+00:00\n"
+"PO-Revision-Date: 2026-12-06 17:00+0100\n"
+"Language-Team: ja\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: tickloom-popups\n"
+
+#. Plugin Name of the plugin
+#: tickloom-popups.php includes/admin.php:34 includes/admin.php:36
+#: includes/admin.php:249
+msgid "Tickloom Popups"
+msgstr "Tickloom Popups"
+
+#. Description of the plugin
+#: tickloom-popups.php
+msgid ""
+"Show configurable lightboxes with text and images, opened from links or "
+"automatic triggers."
+msgstr "テキストや画像を含むライトボックスを設定し、リンクや自動トリガーから表示できます。"
+
+#: includes/admin.php:36 includes/admin.php:258 includes/repository.php:19
+msgid "Popups"
+msgstr "ポップアップ"
+
+#: includes/admin.php:38 includes/admin.php:659
+msgid "Popup settings"
+msgstr "ポップアップ設定"
+
+#: includes/admin.php:38
+msgid "Settings"
+msgstr "設定"
+
+#: includes/admin.php:51 includes/admin.php:520
+msgid "Popup style declarations"
+msgstr "ポップアップのスタイル宣言"
+
+#: includes/admin.php:71
+msgid "Add image"
+msgstr "画像を追加"
+
+#: includes/admin.php:72
+msgid "Select a public image"
+msgstr "公開画像を選択"
+
+#: includes/admin.php:73
+msgid "Insert image"
+msgstr "画像を挿入"
+
+#: includes/admin.php:95
+msgid "You are not allowed to manage popups."
+msgstr "ポップアップを管理する権限がありません。"
+
+#: includes/admin.php:106
+msgid "Submit the popup form to make changes."
+msgstr "変更するにはポップアップのフォームを送信してください。"
+
+#: includes/admin.php:120 includes/config.php:64
+msgid "A field has an invalid value or exceeds its length limit."
+msgstr "入力値が無効なフィールドか、長さの上限を超えたフィールドがあります。"
+
+#: includes/admin.php:147 includes/admin.php:159 includes/admin.php:206
+#: includes/admin.php:244 includes/repository.php:121
+msgid "The popup reference is invalid."
+msgstr "ポップアップの参照が無効です。"
+
+#: includes/admin.php:170
+msgid "Enter a popup name."
+msgstr "ポップアップ名を入力してください。"
+
+#: includes/admin.php:220 includes/admin.php:223
+msgid "Unsaved popup preview"
+msgstr "未保存のポップアップのプレビュー"
+
+#: includes/admin.php:224
+msgid "Open preview"
+msgstr "プレビューを開く"
+
+#: includes/admin.php:233
+msgid ""
+"Opening a popup sends its ID, a one-time request token, the page context and"
+" the screen size category to this website. An automatic opening also sends "
+"the trigger type, plus the elapsed time for timed openings or the scroll "
+"distance for scroll-based openings. The request omits cookies. If an "
+"automatic display limit is enabled, the browser stores timestamps locally "
+"for this site and popup. The limit uses timestamps from the last 30 days. "
+"Older entries are removed when the browser next checks a limit. The "
+"timestamps are not sent to the server. Tickloom Popups does not collect "
+"submissions or store visitor identifiers. Your hosting service may keep "
+"standard access logs."
+msgstr ""
+"ポップアップを開くと、その "
+"ID、使い捨てのリクエストトークン、ページのコンテキスト、画面サイズの区分がこのサイトに送信されます。自動表示では、トリガーの種類と、遅延による表示の場合は経過時間、スクロールによる表示の場合はスクロール距離も送信されます。リクエストには"
+" Cookie が含まれません。自動表示回数の上限を有効にすると、ブラウザーはこのサイトとポップアップの表示時刻を端末内に保存します。上限の判定には過去"
+" 30 日間の記録を使用し、古い記録は次回の判定時に削除されます。表示時刻はサーバーに送信されません。Tickloom Popups "
+"は送信されたフォームデータを収集せず、訪問者の識別子も保存しません。ホスティングサービスが標準のアクセスログを保持する場合があります。"
+
+#: includes/admin.php:250
+msgid "Popup navigation"
+msgstr "ポップアップのナビゲーション"
+
+#: includes/admin.php:252
+msgid "Back to popups"
+msgstr "ポップアップ一覧に戻る"
+
+#: includes/admin.php:254
+msgid "Add popup"
+msgstr "ポップアップを追加"
+
+#: includes/admin.php:267
+msgid "Trash"
+msgstr "ゴミ箱"
+
+#: includes/admin.php:267
+msgid "Active"
+msgstr "有効"
+
+#: includes/admin.php:267
+msgid "Scheduled"
+msgstr "予約済み"
+
+#: includes/admin.php:268
+msgid "Ended"
+msgstr "終了"
+
+#: includes/admin.php:268
+msgid "Paused"
+msgstr "一時停止中"
+
+#: includes/admin.php:268
+msgid "Unavailable"
+msgstr "利用不可"
+
+#: includes/admin.php:280 includes/admin.php:356
+msgid "Popup name"
+msgstr "ポップアップ名"
+
+#: includes/admin.php:281
+msgid "Status"
+msgstr "ステータス"
+
+#: includes/admin.php:282
+msgid "Actions"
+msgstr "操作"
+
+#: includes/admin.php:284
+msgid "Create your first popup to see it here."
+msgstr "最初のポップアップを作成すると、ここに表示されます。"
+
+#: includes/admin.php:305
+msgid "Restore paused"
+msgstr "一時停止の状態で復元"
+
+#: includes/admin.php:307
+msgid "Edit"
+msgstr "編集"
+
+#: includes/admin.php:308
+msgid "Duplicate"
+msgstr "複製"
+
+#: includes/admin.php:309
+msgid "Move to trash"
+msgstr "ゴミ箱へ移動"
+
+#: includes/admin.php:317
+msgid "Previous page"
+msgstr "前のページ"
+
+#: includes/admin.php:318
+msgid "Next page"
+msgstr "次のページ"
+
+#: includes/admin.php:347
+msgid "Popup saved."
+msgstr "ポップアップを保存しました。"
+
+#: includes/admin.php:355
+msgid "Edit popup"
+msgstr "ポップアップを編集"
+
+#: includes/admin.php:355
+msgid "New popup"
+msgstr "新しいポップアップ"
+
+#: includes/admin.php:357
+msgid "The name appears only in the administration area."
+msgstr "名前は管理画面にのみ表示されます。"
+
+#: includes/admin.php:358
+msgid "Content"
+msgstr "コンテンツ"
+
+#: includes/admin.php:363
+msgid "Opening"
+msgstr "表示条件"
+
+#: includes/admin.php:367
+msgid "Open after (seconds)"
+msgstr "表示までの遅延（秒）"
+
+#: includes/admin.php:368
+msgid "Open after scrolling (px)"
+msgstr "スクロール後に表示（px）"
+
+#: includes/admin.php:371
+msgid ""
+"The delay starts when the page loads. Scroll distance is measured from the "
+"top of the page. Enter 0 to disable either trigger."
+msgstr ""
+"ページの読み込み時に遅延時間の計測が始まります。スクロール距離はページ上端から測ります。各トリガーを無効にするには 0 を入力してください。"
+
+#: includes/admin.php:372
+msgid "Open on exit intent"
+msgstr "離脱を検知したときに表示"
+
+#: includes/admin.php:373
+msgid ""
+"Exit intent detects a mouse leaving through the top of the browser viewport."
+" The first trigger to show a popup wins. Automatic opening is limited to "
+"once per page visit."
+msgstr ""
+"マウスポインターがブラウザーの表示領域の上端から出たときに、離脱しようとしていると判断します。最初にポップアップを表示したトリガーが優先されます。自動表示はページの訪問ごとに"
+" 1 回までです。"
+
+#: includes/admin.php:376
+msgid "Automatic display limit"
+msgstr "自動表示回数の上限"
+
+#: includes/admin.php:377
+msgid "Limit period"
+msgstr "上限の集計期間"
+
+#: includes/admin.php:378
+msgid "Day"
+msgstr "日"
+
+#: includes/admin.php:379
+msgid "Week"
+msgstr "週"
+
+#: includes/admin.php:380
+msgid "Month"
+msgstr "月"
+
+#: includes/admin.php:384
+msgid ""
+"Use 0 for no extra limit. The limit counts automatic openings in this "
+"browser over the previous 24 hours, 7 days or 30 days. Manual opening is "
+"separate."
+msgstr ""
+"追加の上限を設けない場合は 0 を入力します。上限は、このブラウザーで過去 24 時間、7 日間、または 30 "
+"日間に自動表示された回数を数えます。手動で開く操作は別扱いです。"
+
+#: includes/admin.php:388
+msgid "Save popup"
+msgstr "ポップアップを保存"
+
+#: includes/admin.php:392
+msgid "Unsaved preview"
+msgstr "未保存のプレビュー"
+
+#: includes/admin.php:394
+msgid "Preview unsaved popup (new tab)"
+msgstr "未保存のポップアップをプレビュー（新しいタブ）"
+
+#: includes/admin.php:398
+msgid "Embed codes"
+msgstr "埋め込みコード"
+
+#: includes/admin.php:399
+msgid ""
+"Use the ID in the Popup button block. Paste the direct link into a Promo "
+"Bars button or place the shortcode next to a countdown. Choose a destination"
+" that loads Popups."
+msgstr ""
+"「ポップアップボタン」ブロックで ID を指定します。Promo Bars "
+"のボタンに直接リンクを貼るか、カウントダウンの横にショートコードを置きます。Popups が読み込まれるページをリンク先に選んでください。"
+
+#: includes/admin.php:400
+msgid "Shortcode"
+msgstr "ショートコード"
+
+#: includes/admin.php:402
+msgid "Open popup"
+msgstr "ポップアップを開く"
+
+#: includes/admin.php:404
+msgid "Direct link"
+msgstr "直接リンク"
+
+#: includes/admin.php:426
+msgid ""
+"Paste a Tickloom Countdown Timers shortcode into the content to show a live "
+"timer."
+msgstr "Tickloom Countdown Timers のショートコードをコンテンツに貼り付けると、カウントダウンが表示されます。"
+
+#: includes/admin.php:434
+msgid "Appearance"
+msgstr "外観"
+
+#: includes/admin.php:435
+msgid "Colors"
+msgstr "色"
+
+#: includes/admin.php:439
+msgid "Background color"
+msgstr "背景色"
+
+#: includes/admin.php:440
+msgid "Border color"
+msgstr "枠線の色"
+
+#: includes/admin.php:447
+msgid "Backdrop"
+msgstr "背後のページ"
+
+#: includes/admin.php:448
+msgid "Backdrop effect"
+msgstr "背後のページの効果"
+
+#: includes/admin.php:449
+msgid "Dim with a color"
+msgstr "指定の色で暗くする"
+
+#: includes/admin.php:449
+msgid "Blur the page"
+msgstr "ページをぼかす"
+
+#: includes/admin.php:453
+msgid "Backdrop color"
+msgstr "背後のページの色"
+
+#: includes/admin.php:454
+msgid "Backdrop opacity (%)"
+msgstr "背後のページの不透明度（%）"
+
+#: includes/admin.php:458
+msgid "Backdrop blur (px)"
+msgstr "ページのぼかし（px）"
+
+#: includes/admin.php:460
+msgid "Size"
+msgstr "サイズ"
+
+#: includes/admin.php:462
+msgid "Size mode"
+msgstr "サイズ設定"
+
+#: includes/admin.php:463
+msgid "Auto (fit to content)"
+msgstr "自動（コンテンツに合わせる）"
+
+#: includes/admin.php:463
+msgid "Custom (pixels)"
+msgstr "カスタム（ピクセル）"
+
+#: includes/admin.php:467
+msgid "Width (px)"
+msgstr "幅（px）"
+
+#: includes/admin.php:468
+msgid "Height (px)"
+msgstr "高さ（px）"
+
+#: includes/admin.php:471
+msgid ""
+"Auto uses the image width or fits the text. Custom dimensions include "
+"padding and border. Set height to 0 to fit the content. The popup adapts to "
+"smaller screens."
+msgstr ""
+"自動モードでは画像の幅を使うか、テキストに合わせます。カスタム寸法には内側の余白と枠線が含まれます。高さを 0 "
+"にするとコンテンツに合わせます。小さな画面ではポップアップのサイズが調整されます。"
+
+#: includes/admin.php:474
+msgid "Padding (px)"
+msgstr "内側の余白（px）"
+
+#: includes/admin.php:475
+msgid "Corner radius (px)"
+msgstr "角の丸み（px）"
+
+#: includes/admin.php:479
+msgid "Close button"
+msgstr "閉じるボタン"
+
+#: includes/admin.php:484
+msgid "Close button label"
+msgstr "閉じるボタンのラベル"
+
+#: includes/admin.php:485
+msgid "Hide close button"
+msgstr "閉じるボタンを非表示"
+
+#: includes/admin.php:486
+msgid "Close button horizontal position"
+msgstr "閉じるボタンの水平位置"
+
+#: includes/admin.php:487
+msgid "Left"
+msgstr "左"
+
+#: includes/admin.php:487
+msgid "Center"
+msgstr "中央"
+
+#: includes/admin.php:487
+msgid "Right"
+msgstr "右"
+
+#: includes/admin.php:489
+msgid "Close button vertical position"
+msgstr "閉じるボタンの垂直位置"
+
+#: includes/admin.php:490
+msgid "Top"
+msgstr "上部"
+
+#: includes/admin.php:490
+msgid "Bottom"
+msgstr "下部"
+
+#: includes/admin.php:493
+msgid "Close button background"
+msgstr "閉じるボタンの背景"
+
+#: includes/admin.php:494
+msgid "Close button text color"
+msgstr "閉じるボタンの文字色"
+
+#: includes/admin.php:495
+msgid "Close button border color"
+msgstr "閉じるボタンの枠線色"
+
+#: includes/admin.php:500
+msgid "Close button border width (px)"
+msgstr "閉じるボタンの枠線の太さ（px）"
+
+#: includes/admin.php:501
+msgid "Close button background opacity (%)"
+msgstr "閉じるボタンの背景の不透明度（%）"
+
+#: includes/admin.php:502
+msgid "Background close"
+msgstr "背景をクリックして閉じる"
+
+#: includes/admin.php:503
+msgid "Esc close"
+msgstr "Esc キーで閉じる"
+
+#: includes/admin.php:504
+msgid "Close after (seconds)"
+msgstr "閉じるまでの遅延（秒）"
+
+#: includes/admin.php:506
+msgid "No linked timer"
+msgstr "連携タイマーなし"
+
+#. translators: %s: saved timer ID.
+#: includes/admin.php:508
+#, php-format
+msgid "Unavailable timer (%s)"
+msgstr "利用できないタイマー（%s）"
+
+#: includes/admin.php:510
+msgid "Close at the end of this Tickloom timer"
+msgstr "この Tickloom タイマーの終了時に閉じる"
+
+#: includes/admin.php:513
+msgid ""
+"Background close lets visitors close the popup by clicking or tapping "
+"outside it. Use 0 to turn off the closing delay."
+msgstr "背景をクリックまたはタップすると、ポップアップを閉じられます。時間による自動終了を無効にするには 0 を指定してください。"
+
+#: includes/admin.php:514
+msgid ""
+"The close button stays available when both the Esc key and automatic closing"
+" are unavailable."
+msgstr "Esc キーと自動終了のどちらも使えない場合は、閉じるボタンが表示されます。"
+
+#: includes/admin.php:515
+msgid ""
+"A linked timer closes the popup at its deadline and prevents later openings."
+" If a delay is also set, the earlier event closes it. An unavailable timer "
+"is ignored until it is available again."
+msgstr ""
+"連携したタイマーが終了するとポップアップが閉じ、その後は開かなくなります。閉じるまでの遅延も設定されている場合は、早く発生した方で閉じます。利用できないタイマーは、利用可能になるまで無視されます。"
+
+#: includes/admin.php:517
+msgid "Activate Tickloom Countdown Timers to choose a timer."
+msgstr "タイマーを選ぶには Tickloom Countdown Timers を有効にしてください。"
+
+#: includes/admin.php:519
+msgid "Custom CSS"
+msgstr "カスタム CSS"
+
+#: includes/admin.php:526
+msgid ""
+"Custom CSS overrides the corresponding appearance settings for this popup."
+msgstr "カスタム CSS は、このポップアップの対応する外観設定を上書きします。"
+
+#: includes/admin.php:527
+msgid "Enter one supported declaration per line."
+msgstr "対応している CSS 宣言を 1 行に 1 つずつ入力してください。"
+
+#: includes/admin.php:537
+msgid "Mobile"
+msgstr "モバイル"
+
+#: includes/admin.php:537
+msgid "Tablet"
+msgstr "タブレット"
+
+#: includes/admin.php:537
+msgid "Desktop"
+msgstr "デスクトップ"
+
+#: includes/admin.php:540
+msgid "Display rules"
+msgstr "表示ルール"
+
+#: includes/admin.php:542
+msgid "Display on"
+msgstr "表示先"
+
+#: includes/admin.php:543
+msgid "Entire site"
+msgstr "サイト全体"
+
+#: includes/admin.php:543
+msgid "All posts"
+msgstr "すべての投稿"
+
+#: includes/admin.php:544
+msgid "All pages"
+msgstr "すべての固定ページ"
+
+#: includes/admin.php:544
+msgid "Homepage"
+msgstr "ホームページ"
+
+#: includes/admin.php:546
+msgid "Include rules"
+msgstr "対象に含めるルール"
+
+#: includes/admin.php:546
+msgid "Exclude rules"
+msgstr "対象から除外するルール"
+
+#: includes/admin.php:554
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions take precedence."
+msgstr ""
+"1 行に 1 つのルールを入力します。例: 123、exact /offers、prefix "
+"/shop。追加ルールにより、選んだ範囲の外にも表示できます。「サイト全体」の場合、追加ルールに一致する項目だけに表示します。除外ルールが優先されます。"
+
+#. translators: %s: comma-separated post and page IDs.
+#: includes/admin.php:559
+#, php-format
+msgid "This popup is also limited to your previously selected IDs: %s."
+msgstr "このポップアップは、以前選択した ID にも限定されます: %s。"
+
+#: includes/admin.php:561
+msgid ""
+"Your previous global setting selected no pages, so it blocks this popup."
+msgstr "以前の全体設定でページが選ばれていないため、このポップアップは表示されません。"
+
+#: includes/admin.php:563
+msgid "Use only the display rules above"
+msgstr "上記の表示ルールのみ使用する"
+
+#: includes/admin.php:566
+msgid "Devices"
+msgstr "デバイス"
+
+#: includes/admin.php:573
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the popup"
+" on all devices."
+msgstr "端末の種類はブラウザーの表示領域の幅で判定します。どの項目も選ばない場合は、すべての端末に表示されます。"
+
+#: includes/admin.php:579
+msgid "Unambiguous time"
+msgstr "重複しない時刻"
+
+#: includes/admin.php:579
+msgid "First occurrence"
+msgstr "1 回目"
+
+#: includes/admin.php:579
+msgid "Second occurrence"
+msgstr "2 回目"
+
+#: includes/admin.php:582
+msgid "Schedule and status"
+msgstr "スケジュールとステータス"
+
+#: includes/admin.php:585
+msgid "Schedule"
+msgstr "スケジュール"
+
+#: includes/admin.php:585
+msgid "Always"
+msgstr "常時"
+
+#: includes/admin.php:585
+msgid "One date range"
+msgstr "単一の日付範囲"
+
+#. translators: %s: saved time zone.
+#: includes/admin.php:588
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "日付範囲のタイムゾーン：%s"
+
+#: includes/admin.php:591
+msgid "Start"
+msgstr "開始"
+
+#: includes/admin.php:592
+msgid "Start if the hour repeats"
+msgstr "同じ時刻が 2 回ある場合の開始"
+
+#: includes/admin.php:593
+msgid "End"
+msgstr "終了"
+
+#: includes/admin.php:594
+msgid "End if the hour repeats"
+msgstr "同じ時刻が 2 回ある場合の終了"
+
+#: includes/admin.php:597
+msgid "Leave a date empty for an open start or end."
+msgstr "開始日または終了日を指定しない場合は、対応する日付を空欄のままにしてください。"
+
+#: includes/admin.php:599
+msgid "Pause this popup"
+msgstr "このポップアップを一時停止"
+
+#. translators: %s: color role.
+#: includes/admin.php:627
+#, php-format
+msgid "%s HEX"
+msgstr "%s の HEX"
+
+#. translators: %s: color role.
+#: includes/admin.php:630
+#, php-format
+msgid "Choose %s"
+msgstr "%s を選択"
+
+#: includes/admin.php:663
+msgid "Set display rules in each popup editor."
+msgstr "表示ルールは各ポップアップの編集画面で設定します。"
+
+#: includes/admin.php:665
+msgid "Remove popup data when this plugin is deleted"
+msgstr "このプラグインを削除するときにポップアップのデータも削除する"
+
+#: includes/admin.php:677
+msgid "You do not have permission to manage popups."
+msgstr "ポップアップを管理する権限がありません。"
+
+#: includes/config.php:72
+msgid "Choose one of the available settings."
+msgstr "利用可能な設定の1つを選択します。"
+
+#: includes/config.php:173
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "色は #123456 の形式で 16 進数で指定してください。"
+
+#. translators: 1: minimum value, 2: maximum value.
+#: includes/config.php:186
+#, php-format
+msgid "Enter a whole number from %1$d to %2$d."
+msgstr "%1$d から %2$d までの整数を入力してください。"
+
+#: includes/countdown.php:118
+msgid "Countdown timer"
+msgstr "カウントダウン"
+
+#: includes/countdown.php:127
+msgid "Choose an available Tickloom timer."
+msgstr "利用可能な Tickloom タイマーを選んでください。"
+
+#: includes/custom-css.php:32
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "カスタム CSS は 2,048 バイト以内で入力してください。"
+
+#: includes/custom-css.php:42
+msgid ""
+"Enter supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr "対応している CSS 宣言と有効な値を入力してください。セレクター、URL、位置指定のルールは使用できません。"
+
+#: includes/frontend.php:77 includes/frontend.php:187
+msgid "Popup"
+msgstr "ポップアップ"
+
+#: includes/frontend.php:78
+msgid "Loading popup…"
+msgstr "ポップアップを読み込み中…"
+
+#: includes/frontend.php:79
+msgid "This popup is currently unavailable."
+msgstr "このポップアップは現在利用できません。"
+
+#: includes/frontend.php:80
+msgid "The popup could not be loaded. Try again or close this window."
+msgstr "ポップアップを読み込めませんでした。もう一度試すか、このウィンドウを閉じてください。"
+
+#: includes/frontend.php:81
+msgid "Close"
+msgstr "閉じる"
+
+#: includes/frontend.php:82
+msgid "Try again"
+msgstr "再試行"
+
+#: includes/frontend.php:129
+msgid ""
+"This page is using an older popup script. Refresh the page to load the full "
+"popup."
+msgstr "このページは古いポップアップスクリプトを使用しています。完全なポップアップを表示するにはページを再読み込みしてください。"
+
+#: includes/repository.php:98
+msgid ""
+"A popup is being updated or the database cannot lock edits. Reload and try "
+"again."
+msgstr "ポップアップの更新中か、データベースが編集をロックできません。ページを再読み込みしてやり直してください。"
+
+#: includes/repository.php:113
+msgid "The popup changed since you opened it. Reload before trying again."
+msgstr "開いた後にポップアップが変更されました。ページを再読み込みしてからやり直してください。"
+
+#: includes/repository.php:128
+msgid "Restore this popup from the trash before editing it."
+msgstr "編集する前に、このポップアップをゴミ箱から復元してください。"
+
+#. translators: %s: source popup name.
+#: includes/repository.php:150
+#, php-format
+msgid "Copy of %s"
+msgstr "%s のコピー"
+
+#: includes/repository.php:159
+msgid "This action is unavailable for the popup."
+msgstr "このポップアップには、この操作を実行できません。"
+
+#: includes/repository.php:172
+msgid "The popup could not be created."
+msgstr "ポップアップを作成できませんでした。"
+
+#: includes/repository.php:192
+msgid "The popup configuration could not be saved."
+msgstr "ポップアップ設定を保存できませんでした。"
+
+#: includes/repository.php:206
+msgid "The popup status could not be saved."
+msgstr "ポップアップの状態を保存できませんでした。"
+
+#: includes/schedule.php:18
+msgid "Enter a valid local date and time."
+msgstr "有効な現地の日付と時刻を入力してください。"
+
+#: includes/schedule.php:40
+msgid "This local time does not exist. Choose another time."
+msgstr "この現地時刻は存在しません。別の時刻を選んでください。"
+
+#: includes/schedule.php:43
+msgid "This time occurs twice. Choose the first or second occurrence."
+msgstr "この時刻は 2 回発生します。1 回目または 2 回目を選んでください。"
+
+#: includes/schedule.php:56
+msgid "Start must be before end."
+msgstr "開始は終了より前にしてください。"
+
+#: includes/targeting.php:83
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr "投稿または固定ページの ID を入力するか、exact または prefix に続けて / で始まるパスを入力してください。"
+
+#: includes/targeting.php:88
+msgid "Keep each set of display rules within 8,192 bytes."
+msgstr "表示ルールの各セットは 8,192 バイト以内で入力してください。"
+
+#: tickloom-popups.php:35
+msgid "Activate Tickloom Popups separately on each site."
+msgstr "Tickloom Popups は各サイトで個別に有効化してください。"
+
+#: assets/block.js:8
+msgid "Popup ID"
+msgstr "ポップアップ ID"
+
+#: assets/block.js:9
+msgid "Button label"
+msgstr "ボタンのラベル"
+
+#: assets/block.js:10
+msgid "Fallback address"
+msgstr "代替リンク先"
+
+#: assets/block.js:17
+msgid ""
+"Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback "
+"address."
+msgstr "ポップアップ ID、ラベル、HTTP または HTTPS の URL もしくはサイト相対パスの代替リンク先を入力してください。"
+
+#: blocks/popup-button/block.json
+msgctxt "block title"
+msgid "Popup button"
+msgstr "ポップアップボタン"
+
+#: blocks/popup-button/block.json
+msgctxt "block description"
+msgid "Open a Tickloom popup from a link with a fallback destination."
+msgstr "代替リンク先を持つリンクから Tickloom のポップアップを開きます。"

@@ -1,0 +1,875 @@
+# Tickloom Popups translations.
+# Distributed under GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Popups 0.4.9\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-popups/\n"
+"POT-Creation-Date: 2026-12-06T16:15:37+00:00\n"
+"PO-Revision-Date: 2026-12-06 17:00+0100\n"
+"Language-Team: ru_RU\n"
+"Language: ru_RU\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"X-Domain: tickloom-popups\n"
+
+#. Plugin Name of the plugin
+#: tickloom-popups.php includes/admin.php:34 includes/admin.php:36
+#: includes/admin.php:249
+msgid "Tickloom Popups"
+msgstr "Tickloom Popups"
+
+#. Description of the plugin
+#: tickloom-popups.php
+msgid ""
+"Show configurable lightboxes with text and images, opened from links or "
+"automatic triggers."
+msgstr ""
+"Показывайте настраиваемые всплывающие окна с текстом и изображениями, "
+"открывающиеся по ссылке или автоматически."
+
+#: includes/admin.php:36 includes/admin.php:258 includes/repository.php:19
+msgid "Popups"
+msgstr "Всплывающие окна"
+
+#: includes/admin.php:38 includes/admin.php:659
+msgid "Popup settings"
+msgstr "Настройки всплывающих окон"
+
+#: includes/admin.php:38
+msgid "Settings"
+msgstr "Настройки"
+
+#: includes/admin.php:51 includes/admin.php:520
+msgid "Popup style declarations"
+msgstr "Объявления стилей всплывающего окна"
+
+#: includes/admin.php:71
+msgid "Add image"
+msgstr "Добавить изображение"
+
+#: includes/admin.php:72
+msgid "Select a public image"
+msgstr "Выберите общедоступное изображение"
+
+#: includes/admin.php:73
+msgid "Insert image"
+msgstr "Вставить изображение"
+
+#: includes/admin.php:95
+msgid "You are not allowed to manage popups."
+msgstr "У вас нет прав на управление всплывающими окнами."
+
+#: includes/admin.php:106
+msgid "Submit the popup form to make changes."
+msgstr "Отправьте форму всплывающего окна, чтобы внести изменения."
+
+#: includes/admin.php:120 includes/config.php:64
+msgid "A field has an invalid value or exceeds its length limit."
+msgstr ""
+"В одном из полей недопустимое значение или превышена максимальная длина."
+
+#: includes/admin.php:147 includes/admin.php:159 includes/admin.php:206
+#: includes/admin.php:244 includes/repository.php:121
+msgid "The popup reference is invalid."
+msgstr "Недопустимая ссылка на всплывающее окно."
+
+#: includes/admin.php:170
+msgid "Enter a popup name."
+msgstr "Введите название всплывающего окна."
+
+#: includes/admin.php:220 includes/admin.php:223
+msgid "Unsaved popup preview"
+msgstr "Предпросмотр несохранённого всплывающего окна"
+
+#: includes/admin.php:224
+msgid "Open preview"
+msgstr "Открыть предпросмотр"
+
+#: includes/admin.php:233
+msgid ""
+"Opening a popup sends its ID, a one-time request token, the page context and"
+" the screen size category to this website. An automatic opening also sends "
+"the trigger type, plus the elapsed time for timed openings or the scroll "
+"distance for scroll-based openings. The request omits cookies. If an "
+"automatic display limit is enabled, the browser stores timestamps locally "
+"for this site and popup. The limit uses timestamps from the last 30 days. "
+"Older entries are removed when the browser next checks a limit. The "
+"timestamps are not sent to the server. Tickloom Popups does not collect "
+"submissions or store visitor identifiers. Your hosting service may keep "
+"standard access logs."
+msgstr ""
+"При открытии всплывающего окна на этот сайт передаются его ID, одноразовый "
+"токен запроса, контекст страницы и категория размера экрана. При "
+"автоматическом открытии также передаются тип условия показа и, в зависимости"
+" от него, прошедшее время или расстояние прокрутки. Запрос отправляется без "
+"файлов cookie. Если включён лимит автоматических показов, браузер хранит "
+"метки времени локально для этого сайта и окна. Лимит использует метки за "
+"последние 30 дней. Старые записи удаляются при следующей проверке лимита. "
+"Метки времени не передаются на сервер. Tickloom Popups не собирает "
+"отправленные данные и не хранит идентификаторы посетителей. Хостинг-"
+"провайдер может вести стандартные журналы доступа."
+
+#: includes/admin.php:250
+msgid "Popup navigation"
+msgstr "Навигация по всплывающим окнам"
+
+#: includes/admin.php:252
+msgid "Back to popups"
+msgstr "Назад к всплывающим окнам"
+
+#: includes/admin.php:254
+msgid "Add popup"
+msgstr "Добавить всплывающее окно"
+
+#: includes/admin.php:267
+msgid "Trash"
+msgstr "Корзина"
+
+#: includes/admin.php:267
+msgid "Active"
+msgstr "Активна"
+
+#: includes/admin.php:267
+msgid "Scheduled"
+msgstr "Запланирована"
+
+#: includes/admin.php:268
+msgid "Ended"
+msgstr "Завершена"
+
+#: includes/admin.php:268
+msgid "Paused"
+msgstr "Приостановлена"
+
+#: includes/admin.php:268
+msgid "Unavailable"
+msgstr "Недоступно"
+
+#: includes/admin.php:280 includes/admin.php:356
+msgid "Popup name"
+msgstr "Название всплывающего окна"
+
+#: includes/admin.php:281
+msgid "Status"
+msgstr "Статус"
+
+#: includes/admin.php:282
+msgid "Actions"
+msgstr "Действия"
+
+#: includes/admin.php:284
+msgid "Create your first popup to see it here."
+msgstr "Создайте первое всплывающее окно, чтобы оно появилось здесь."
+
+#: includes/admin.php:305
+msgid "Restore paused"
+msgstr "Восстановить с паузой"
+
+#: includes/admin.php:307
+msgid "Edit"
+msgstr "Изменить"
+
+#: includes/admin.php:308
+msgid "Duplicate"
+msgstr "Дублировать"
+
+#: includes/admin.php:309
+msgid "Move to trash"
+msgstr "Переместить в корзину"
+
+#: includes/admin.php:317
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+#: includes/admin.php:318
+msgid "Next page"
+msgstr "Следующая страница"
+
+#: includes/admin.php:347
+msgid "Popup saved."
+msgstr "Всплывающее окно сохранено."
+
+#: includes/admin.php:355
+msgid "Edit popup"
+msgstr "Редактировать всплывающее окно"
+
+#: includes/admin.php:355
+msgid "New popup"
+msgstr "Новое всплывающее окно"
+
+#: includes/admin.php:357
+msgid "The name appears only in the administration area."
+msgstr "Название отображается только в панели администратора."
+
+#: includes/admin.php:358
+msgid "Content"
+msgstr "Содержимое"
+
+#: includes/admin.php:363
+msgid "Opening"
+msgstr "Условия показа"
+
+#: includes/admin.php:367
+msgid "Open after (seconds)"
+msgstr "Показать через (секунд)"
+
+#: includes/admin.php:368
+msgid "Open after scrolling (px)"
+msgstr "Показать после прокрутки (пкс)"
+
+#: includes/admin.php:371
+msgid ""
+"The delay starts when the page loads. Scroll distance is measured from the "
+"top of the page. Enter 0 to disable either trigger."
+msgstr ""
+"Задержка отсчитывается с момента загрузки страницы. Расстояние прокрутки "
+"измеряется от её верхнего края. Введите 0, чтобы отключить соответствующее "
+"условие показа."
+
+#: includes/admin.php:372
+msgid "Open on exit intent"
+msgstr "Показать при намерении уйти"
+
+#: includes/admin.php:373
+msgid ""
+"Exit intent detects a mouse leaving through the top of the browser viewport."
+" The first trigger to show a popup wins. Automatic opening is limited to "
+"once per page visit."
+msgstr ""
+"Намерение уйти определяется, когда указатель мыши покидает видимую область "
+"браузера через верхний край. Срабатывает первое условие, которое показывает "
+"окно. За одно посещение страницы окно автоматически открывается не более "
+"одного раза."
+
+#: includes/admin.php:376
+msgid "Automatic display limit"
+msgstr "Лимит автоматических показов"
+
+#: includes/admin.php:377
+msgid "Limit period"
+msgstr "Период действия лимита"
+
+#: includes/admin.php:378
+msgid "Day"
+msgstr "День"
+
+#: includes/admin.php:379
+msgid "Week"
+msgstr "Неделя"
+
+#: includes/admin.php:380
+msgid "Month"
+msgstr "Месяц"
+
+#: includes/admin.php:384
+msgid ""
+"Use 0 for no extra limit. The limit counts automatic openings in this "
+"browser over the previous 24 hours, 7 days or 30 days. Manual opening is "
+"separate."
+msgstr ""
+"Введите 0, чтобы отключить дополнительное ограничение. Лимит учитывает "
+"автоматические открытия в этом браузере за последние 24 часа, 7 или 30 дней."
+" Ручное открытие учитывается отдельно."
+
+#: includes/admin.php:388
+msgid "Save popup"
+msgstr "Сохранить всплывающее окно"
+
+#: includes/admin.php:392
+msgid "Unsaved preview"
+msgstr "Предпросмотр несохранённых изменений"
+
+#: includes/admin.php:394
+msgid "Preview unsaved popup (new tab)"
+msgstr "Предпросмотр несохранённого окна (новая вкладка)"
+
+#: includes/admin.php:398
+msgid "Embed codes"
+msgstr "Коды вставки"
+
+#: includes/admin.php:399
+msgid ""
+"Use the ID in the Popup button block. Paste the direct link into a Promo "
+"Bars button or place the shortcode next to a countdown. Choose a destination"
+" that loads Popups."
+msgstr ""
+"Укажите ID в блоке «Кнопка всплывающего окна». Вставьте прямую ссылку в "
+"кнопку Promo Bars или добавьте шорткод рядом с таймером. Выберите страницу "
+"назначения, на которой загружается Popups."
+
+#: includes/admin.php:400
+msgid "Shortcode"
+msgstr "Шорткод"
+
+#: includes/admin.php:402
+msgid "Open popup"
+msgstr "Открыть всплывающее окно"
+
+#: includes/admin.php:404
+msgid "Direct link"
+msgstr "Прямая ссылка"
+
+#: includes/admin.php:426
+msgid ""
+"Paste a Tickloom Countdown Timers shortcode into the content to show a live "
+"timer."
+msgstr ""
+"Вставьте шорткод Tickloom Countdown Timers в содержимое, чтобы показать "
+"работающий таймер."
+
+#: includes/admin.php:434
+msgid "Appearance"
+msgstr "Внешний вид"
+
+#: includes/admin.php:435
+msgid "Colors"
+msgstr "Цвета"
+
+#: includes/admin.php:439
+msgid "Background color"
+msgstr "Цвет фона"
+
+#: includes/admin.php:440
+msgid "Border color"
+msgstr "Цвет рамки"
+
+#: includes/admin.php:447
+msgid "Backdrop"
+msgstr "Фон страницы"
+
+#: includes/admin.php:448
+msgid "Backdrop effect"
+msgstr "Эффект фона страницы"
+
+#: includes/admin.php:449
+msgid "Dim with a color"
+msgstr "Затемнить цветом"
+
+#: includes/admin.php:449
+msgid "Blur the page"
+msgstr "Размыть страницу"
+
+#: includes/admin.php:453
+msgid "Backdrop color"
+msgstr "Цвет фона страницы"
+
+#: includes/admin.php:454
+msgid "Backdrop opacity (%)"
+msgstr "Непрозрачность фона страницы (%)"
+
+#: includes/admin.php:458
+msgid "Backdrop blur (px)"
+msgstr "Размытие страницы (пкс)"
+
+#: includes/admin.php:460
+msgid "Size"
+msgstr "Размер"
+
+#: includes/admin.php:462
+msgid "Size mode"
+msgstr "Режим размера"
+
+#: includes/admin.php:463
+msgid "Auto (fit to content)"
+msgstr "Авто (по содержимому)"
+
+#: includes/admin.php:463
+msgid "Custom (pixels)"
+msgstr "Свой размер (пиксели)"
+
+#: includes/admin.php:467
+msgid "Width (px)"
+msgstr "Ширина (пкс)"
+
+#: includes/admin.php:468
+msgid "Height (px)"
+msgstr "Высота (пкс)"
+
+#: includes/admin.php:471
+msgid ""
+"Auto uses the image width or fits the text. Custom dimensions include "
+"padding and border. Set height to 0 to fit the content. The popup adapts to "
+"smaller screens."
+msgstr ""
+"В режиме «Авто» ширина определяется изображением или подстраивается под "
+"текст. Заданные размеры включают внутренний отступ и рамку. Укажите высоту "
+"0, чтобы подстроить её под содержимое. Окно адаптируется к маленьким "
+"экранам."
+
+#: includes/admin.php:474
+msgid "Padding (px)"
+msgstr "Внутренний отступ (пкс)"
+
+#: includes/admin.php:475
+msgid "Corner radius (px)"
+msgstr "Радиус скругления (px)"
+
+#: includes/admin.php:479
+msgid "Close button"
+msgstr "Кнопка закрытия"
+
+#: includes/admin.php:484
+msgid "Close button label"
+msgstr "Подпись кнопки закрытия"
+
+#: includes/admin.php:485
+msgid "Hide close button"
+msgstr "Скрыть кнопку закрытия"
+
+#: includes/admin.php:486
+msgid "Close button horizontal position"
+msgstr "Положение кнопки закрытия по горизонтали"
+
+#: includes/admin.php:487
+msgid "Left"
+msgstr "Слева"
+
+#: includes/admin.php:487
+msgid "Center"
+msgstr "По центру"
+
+#: includes/admin.php:487
+msgid "Right"
+msgstr "Справа"
+
+#: includes/admin.php:489
+msgid "Close button vertical position"
+msgstr "Положение кнопки закрытия по вертикали"
+
+#: includes/admin.php:490
+msgid "Top"
+msgstr "Вверху"
+
+#: includes/admin.php:490
+msgid "Bottom"
+msgstr "Внизу"
+
+#: includes/admin.php:493
+msgid "Close button background"
+msgstr "Фон кнопки закрытия"
+
+#: includes/admin.php:494
+msgid "Close button text color"
+msgstr "Цвет текста кнопки закрытия"
+
+#: includes/admin.php:495
+msgid "Close button border color"
+msgstr "Цвет рамки кнопки закрытия"
+
+#: includes/admin.php:500
+msgid "Close button border width (px)"
+msgstr "Толщина рамки кнопки закрытия (пкс)"
+
+#: includes/admin.php:501
+msgid "Close button background opacity (%)"
+msgstr "Непрозрачность фона кнопки закрытия (%)"
+
+#: includes/admin.php:502
+msgid "Background close"
+msgstr "Закрывать нажатием на фон"
+
+#: includes/admin.php:503
+msgid "Esc close"
+msgstr "Закрывать клавишей Esc"
+
+#: includes/admin.php:504
+msgid "Close after (seconds)"
+msgstr "Закрыть через (секунд)"
+
+#: includes/admin.php:506
+msgid "No linked timer"
+msgstr "Нет связанного таймера"
+
+#. translators: %s: saved timer ID.
+#: includes/admin.php:508
+#, php-format
+msgid "Unavailable timer (%s)"
+msgstr "Таймер недоступен (%s)"
+
+#: includes/admin.php:510
+msgid "Close at the end of this Tickloom timer"
+msgstr "Закрыть по завершении этого таймера Tickloom"
+
+#: includes/admin.php:513
+msgid ""
+"Background close lets visitors close the popup by clicking or tapping "
+"outside it. Use 0 to turn off the closing delay."
+msgstr ""
+"Закрытие по фону позволяет посетителям закрыть окно щелчком или касанием за "
+"его пределами. Укажите 0, чтобы отключить закрытие с задержкой."
+
+#: includes/admin.php:514
+msgid ""
+"The close button stays available when both the Esc key and automatic closing"
+" are unavailable."
+msgstr ""
+"Кнопка закрытия остаётся доступной, если закрытие по Esc и автоматическое "
+"закрытие недоступны."
+
+#: includes/admin.php:515
+msgid ""
+"A linked timer closes the popup at its deadline and prevents later openings."
+" If a delay is also set, the earlier event closes it. An unavailable timer "
+"is ignored until it is available again."
+msgstr ""
+"Связанный таймер закрывает окно по истечении времени и блокирует последующие"
+" открытия. Если также задана задержка, окно закрывается по первому из двух "
+"событий. Недоступный таймер игнорируется, пока снова не станет доступен."
+
+#: includes/admin.php:517
+msgid "Activate Tickloom Countdown Timers to choose a timer."
+msgstr "Активируйте Tickloom Countdown Timers, чтобы выбрать таймер."
+
+#: includes/admin.php:519
+msgid "Custom CSS"
+msgstr "Пользовательский CSS"
+
+#: includes/admin.php:526
+msgid ""
+"Custom CSS overrides the corresponding appearance settings for this popup."
+msgstr ""
+"Пользовательский CSS переопределяет соответствующие настройки оформления "
+"этого окна."
+
+#: includes/admin.php:527
+msgid "Enter one supported declaration per line."
+msgstr "Вводите по одному поддерживаемому объявлению CSS на строку."
+
+#: includes/admin.php:537
+msgid "Mobile"
+msgstr "Телефон"
+
+#: includes/admin.php:537
+msgid "Tablet"
+msgstr "Планшет"
+
+#: includes/admin.php:537
+msgid "Desktop"
+msgstr "Компьютер"
+
+#: includes/admin.php:540
+msgid "Display rules"
+msgstr "Правила показа"
+
+#: includes/admin.php:542
+msgid "Display on"
+msgstr "Показывать на"
+
+#: includes/admin.php:543
+msgid "Entire site"
+msgstr "Весь сайт"
+
+#: includes/admin.php:543
+msgid "All posts"
+msgstr "Все записи"
+
+#: includes/admin.php:544
+msgid "All pages"
+msgstr "Все страницы"
+
+#: includes/admin.php:544
+msgid "Homepage"
+msgstr "Главная страница"
+
+#: includes/admin.php:546
+msgid "Include rules"
+msgstr "Правила включения"
+
+#: includes/admin.php:546
+msgid "Exclude rules"
+msgstr "Правила исключения"
+
+#: includes/admin.php:554
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions take precedence."
+msgstr ""
+"Вводите по одному правилу в строке, например 123, exact /offers или prefix "
+"/shop. Правила включения добавляют исключения к выбранной области. При "
+"выборе «Весь сайт» показ ограничивается совпадающими записями. Исключения "
+"имеют приоритет."
+
+#. translators: %s: comma-separated post and page IDs.
+#: includes/admin.php:559
+#, php-format
+msgid "This popup is also limited to your previously selected IDs: %s."
+msgstr "Это всплывающее окно также ограничено ранее выбранными ID: %s."
+
+#: includes/admin.php:561
+msgid ""
+"Your previous global setting selected no pages, so it blocks this popup."
+msgstr ""
+"В прежних общих настройках не было выбрано ни одной страницы, поэтому это "
+"окно не показывается."
+
+#: includes/admin.php:563
+msgid "Use only the display rules above"
+msgstr "Использовать только приведённые выше правила показа"
+
+#: includes/admin.php:566
+msgid "Devices"
+msgstr "Устройства"
+
+#: includes/admin.php:573
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the popup"
+" on all devices."
+msgstr ""
+"Тип устройства определяется по ширине видимой области браузера. Если ничего "
+"не отметить, окно показывается на всех устройствах."
+
+#: includes/admin.php:579
+msgid "Unambiguous time"
+msgstr "Однозначное время"
+
+#: includes/admin.php:579
+msgid "First occurrence"
+msgstr "Первое вхождение"
+
+#: includes/admin.php:579
+msgid "Second occurrence"
+msgstr "Второе вхождение"
+
+#: includes/admin.php:582
+msgid "Schedule and status"
+msgstr "Расписание и статус"
+
+#: includes/admin.php:585
+msgid "Schedule"
+msgstr "Расписание"
+
+#: includes/admin.php:585
+msgid "Always"
+msgstr "Всегда"
+
+#: includes/admin.php:585
+msgid "One date range"
+msgstr "Один диапазон дат"
+
+#. translators: %s: saved time zone.
+#: includes/admin.php:588
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "Часовой пояс диапазона дат: %s"
+
+#: includes/admin.php:591
+msgid "Start"
+msgstr "Начало"
+
+#: includes/admin.php:592
+msgid "Start if the hour repeats"
+msgstr "Начало при повторении часа"
+
+#: includes/admin.php:593
+msgid "End"
+msgstr "Окончание"
+
+#: includes/admin.php:594
+msgid "End if the hour repeats"
+msgstr "Окончание при повторении часа"
+
+#: includes/admin.php:597
+msgid "Leave a date empty for an open start or end."
+msgstr ""
+"Оставьте дату начала или окончания пустой, чтобы не задавать соответствующую"
+" границу."
+
+#: includes/admin.php:599
+msgid "Pause this popup"
+msgstr "Приостановить это всплывающее окно"
+
+#. translators: %s: color role.
+#: includes/admin.php:627
+#, php-format
+msgid "%s HEX"
+msgstr "HEX для «%s»"
+
+#. translators: %s: color role.
+#: includes/admin.php:630
+#, php-format
+msgid "Choose %s"
+msgstr "Выбрать «%s»"
+
+#: includes/admin.php:663
+msgid "Set display rules in each popup editor."
+msgstr "Настраивайте правила показа в редакторе каждого окна."
+
+#: includes/admin.php:665
+msgid "Remove popup data when this plugin is deleted"
+msgstr "Удалять данные всплывающих окон при удалении этого плагина"
+
+#: includes/admin.php:677
+msgid "You do not have permission to manage popups."
+msgstr "У вас нет прав на управление всплывающими окнами."
+
+#: includes/config.php:72
+msgid "Choose one of the available settings."
+msgstr "Выберите один из имеющихся настроек."
+
+#: includes/config.php:173
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "Используйте шестнадцатеричные коды цветов в формате #123456."
+
+#. translators: 1: minimum value, 2: maximum value.
+#: includes/config.php:186
+#, php-format
+msgid "Enter a whole number from %1$d to %2$d."
+msgstr "Введите целое число от %1$d до %2$d."
+
+#: includes/countdown.php:118
+msgid "Countdown timer"
+msgstr "Таймер обратного отсчёта"
+
+#: includes/countdown.php:127
+msgid "Choose an available Tickloom timer."
+msgstr "Выберите доступный таймер Tickloom."
+
+#: includes/custom-css.php:32
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "Размер пользовательского CSS не должен превышать 2048 байт."
+
+#: includes/custom-css.php:42
+msgid ""
+"Enter supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr ""
+"Введите поддерживаемые объявления CSS с допустимыми значениями. Селекторы, "
+"URL-адреса и правила позиционирования не поддерживаются."
+
+#: includes/frontend.php:77 includes/frontend.php:187
+msgid "Popup"
+msgstr "Всплывающее окно"
+
+#: includes/frontend.php:78
+msgid "Loading popup…"
+msgstr "Загрузка всплывающего окна…"
+
+#: includes/frontend.php:79
+msgid "This popup is currently unavailable."
+msgstr "Это всплывающее окно сейчас недоступно."
+
+#: includes/frontend.php:80
+msgid "The popup could not be loaded. Try again or close this window."
+msgstr ""
+"Не удалось загрузить всплывающее окно. Повторите попытку или закройте его."
+
+#: includes/frontend.php:81
+msgid "Close"
+msgstr "Закрыть"
+
+#: includes/frontend.php:82
+msgid "Try again"
+msgstr "Повторить попытку"
+
+#: includes/frontend.php:129
+msgid ""
+"This page is using an older popup script. Refresh the page to load the full "
+"popup."
+msgstr ""
+"На странице используется устаревший скрипт. Обновите страницу, чтобы "
+"полностью загрузить всплывающее окно."
+
+#: includes/repository.php:98
+msgid ""
+"A popup is being updated or the database cannot lock edits. Reload and try "
+"again."
+msgstr ""
+"Всплывающее окно обновляется, или база данных не может заблокировать "
+"изменения. Перезагрузите страницу и повторите попытку."
+
+#: includes/repository.php:113
+msgid "The popup changed since you opened it. Reload before trying again."
+msgstr ""
+"Окно изменилось после того, как вы его открыли. Обновите страницу перед "
+"повторной попыткой."
+
+#: includes/repository.php:128
+msgid "Restore this popup from the trash before editing it."
+msgstr "Перед редактированием восстановите это окно из корзины."
+
+#. translators: %s: source popup name.
+#: includes/repository.php:150
+#, php-format
+msgid "Copy of %s"
+msgstr "Копия %s"
+
+#: includes/repository.php:159
+msgid "This action is unavailable for the popup."
+msgstr "Это действие недоступно для данного окна."
+
+#: includes/repository.php:172
+msgid "The popup could not be created."
+msgstr "Не удалось создать всплывающее окно."
+
+#: includes/repository.php:192
+msgid "The popup configuration could not be saved."
+msgstr "Не удалось сохранить настройки всплывающего окна."
+
+#: includes/repository.php:206
+msgid "The popup status could not be saved."
+msgstr "Не удалось сохранить статус всплывающего окна."
+
+#: includes/schedule.php:18
+msgid "Enter a valid local date and time."
+msgstr "Введите допустимые местные дату и время."
+
+#: includes/schedule.php:40
+msgid "This local time does not exist. Choose another time."
+msgstr "Такого местного времени не существует. Выберите другое время."
+
+#: includes/schedule.php:43
+msgid "This time occurs twice. Choose the first or second occurrence."
+msgstr "Это время наступает дважды. Выберите первое или второе наступление."
+
+#: includes/schedule.php:56
+msgid "Start must be before end."
+msgstr "Начало должно быть раньше окончания."
+
+#: includes/targeting.php:83
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr ""
+"Введите ID записи или страницы либо используйте exact или prefix, указав "
+"после него путь, начинающийся с / ."
+
+#: includes/targeting.php:88
+msgid "Keep each set of display rules within 8,192 bytes."
+msgstr "Каждый набор правил показа должен занимать не более 8192 байт."
+
+#: tickloom-popups.php:35
+msgid "Activate Tickloom Popups separately on each site."
+msgstr "Активируйте Tickloom Popups отдельно на каждом сайте."
+
+#: assets/block.js:8
+msgid "Popup ID"
+msgstr "ID всплывающего окна"
+
+#: assets/block.js:9
+msgid "Button label"
+msgstr "Текст кнопки"
+
+#: assets/block.js:10
+msgid "Fallback address"
+msgstr "Резервный адрес"
+
+#: assets/block.js:17
+msgid ""
+"Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback "
+"address."
+msgstr ""
+"Введите ID всплывающего окна, подпись и резервный адрес HTTP, HTTPS или "
+"относительный путь на сайте."
+
+#: blocks/popup-button/block.json
+msgctxt "block title"
+msgid "Popup button"
+msgstr "Кнопка всплывающего окна"
+
+#: blocks/popup-button/block.json
+msgctxt "block description"
+msgid "Open a Tickloom popup from a link with a fallback destination."
+msgstr "Откройте всплывающее окно Tickloom по ссылке с резервным адресом."

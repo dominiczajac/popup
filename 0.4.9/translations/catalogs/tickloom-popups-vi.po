@@ -1,0 +1,862 @@
+# Tickloom Popups translations.
+# Distributed under GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Popups 0.4.9\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-popups/\n"
+"POT-Creation-Date: 2026-12-06T16:15:37+00:00\n"
+"PO-Revision-Date: 2026-12-06 17:00+0100\n"
+"Language-Team: vi\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: tickloom-popups\n"
+
+#. Plugin Name of the plugin
+#: tickloom-popups.php includes/admin.php:34 includes/admin.php:36
+#: includes/admin.php:249
+msgid "Tickloom Popups"
+msgstr "Tickloom Popups"
+
+#. Description of the plugin
+#: tickloom-popups.php
+msgid ""
+"Show configurable lightboxes with text and images, opened from links or "
+"automatic triggers."
+msgstr ""
+"Hiển thị cửa sổ lightbox có thể tùy chỉnh với văn bản và hình ảnh, mở qua "
+"liên kết hoặc điều kiện tự động."
+
+#: includes/admin.php:36 includes/admin.php:258 includes/repository.php:19
+msgid "Popups"
+msgstr "Cửa sổ bật lên"
+
+#: includes/admin.php:38 includes/admin.php:659
+msgid "Popup settings"
+msgstr "Cài đặt cửa sổ bật lên"
+
+#: includes/admin.php:38
+msgid "Settings"
+msgstr "Cài đặt"
+
+#: includes/admin.php:51 includes/admin.php:520
+msgid "Popup style declarations"
+msgstr "Khai báo kiểu của cửa sổ bật lên"
+
+#: includes/admin.php:71
+msgid "Add image"
+msgstr "Thêm hình ảnh"
+
+#: includes/admin.php:72
+msgid "Select a public image"
+msgstr "Chọn hình ảnh công khai"
+
+#: includes/admin.php:73
+msgid "Insert image"
+msgstr "Chèn hình ảnh"
+
+#: includes/admin.php:95
+msgid "You are not allowed to manage popups."
+msgstr "Bạn không có quyền quản lý cửa sổ bật lên."
+
+#: includes/admin.php:106
+msgid "Submit the popup form to make changes."
+msgstr "Gửi biểu mẫu cửa sổ bật lên để thực hiện thay đổi."
+
+#: includes/admin.php:120 includes/config.php:64
+msgid "A field has an invalid value or exceeds its length limit."
+msgstr "Một trường chứa giá trị không hợp lệ hoặc vượt quá độ dài cho phép."
+
+#: includes/admin.php:147 includes/admin.php:159 includes/admin.php:206
+#: includes/admin.php:244 includes/repository.php:121
+msgid "The popup reference is invalid."
+msgstr "Tham chiếu đến cửa sổ bật lên không hợp lệ."
+
+#: includes/admin.php:170
+msgid "Enter a popup name."
+msgstr "Nhập tên cửa sổ bật lên."
+
+#: includes/admin.php:220 includes/admin.php:223
+msgid "Unsaved popup preview"
+msgstr "Xem trước cửa sổ bật lên chưa lưu"
+
+#: includes/admin.php:224
+msgid "Open preview"
+msgstr "Mở bản xem trước"
+
+#: includes/admin.php:233
+msgid ""
+"Opening a popup sends its ID, a one-time request token, the page context and"
+" the screen size category to this website. An automatic opening also sends "
+"the trigger type, plus the elapsed time for timed openings or the scroll "
+"distance for scroll-based openings. The request omits cookies. If an "
+"automatic display limit is enabled, the browser stores timestamps locally "
+"for this site and popup. The limit uses timestamps from the last 30 days. "
+"Older entries are removed when the browser next checks a limit. The "
+"timestamps are not sent to the server. Tickloom Popups does not collect "
+"submissions or store visitor identifiers. Your hosting service may keep "
+"standard access logs."
+msgstr ""
+"Khi mở cửa sổ bật lên, trang web nhận được ID của cửa sổ, mã yêu cầu dùng "
+"một lần, ngữ cảnh trang và nhóm kích thước màn hình. Khi cửa sổ tự động mở, "
+"yêu cầu còn gửi loại điều kiện mở cùng thời gian đã trôi qua hoặc khoảng "
+"cách cuộn, tùy điều kiện. Yêu cầu không gửi cookie. Nếu bật giới hạn hiển "
+"thị tự động, trình duyệt lưu mốc thời gian trên thiết bị cho trang web và "
+"cửa sổ này. Giới hạn sử dụng các mốc trong 30 ngày gần nhất. Mục cũ hơn bị "
+"xóa vào lần kiểm tra giới hạn tiếp theo. Các mốc thời gian không được gửi "
+"đến máy chủ. Tickloom Popups không thu thập nội dung gửi lên hoặc lưu mã "
+"định danh khách truy cập. Nhà cung cấp dịch vụ lưu trữ có thể giữ nhật ký "
+"truy cập thông thường."
+
+#: includes/admin.php:250
+msgid "Popup navigation"
+msgstr "Điều hướng cửa sổ bật lên"
+
+#: includes/admin.php:252
+msgid "Back to popups"
+msgstr "Quay lại danh sách cửa sổ bật lên"
+
+#: includes/admin.php:254
+msgid "Add popup"
+msgstr "Thêm cửa sổ bật lên"
+
+#: includes/admin.php:267
+msgid "Trash"
+msgstr "Thùng rác"
+
+#: includes/admin.php:267
+msgid "Active"
+msgstr "Đang hoạt động"
+
+#: includes/admin.php:267
+msgid "Scheduled"
+msgstr "Đã lên lịch"
+
+#: includes/admin.php:268
+msgid "Ended"
+msgstr "Đã kết thúc"
+
+#: includes/admin.php:268
+msgid "Paused"
+msgstr "Đã tạm dừng"
+
+#: includes/admin.php:268
+msgid "Unavailable"
+msgstr "Không khả dụng"
+
+#: includes/admin.php:280 includes/admin.php:356
+msgid "Popup name"
+msgstr "Tên cửa sổ bật lên"
+
+#: includes/admin.php:281
+msgid "Status"
+msgstr "Trạng thái"
+
+#: includes/admin.php:282
+msgid "Actions"
+msgstr "Tác vụ"
+
+#: includes/admin.php:284
+msgid "Create your first popup to see it here."
+msgstr "Tạo cửa sổ bật lên đầu tiên để thấy nó ở đây."
+
+#: includes/admin.php:305
+msgid "Restore paused"
+msgstr "Khôi phục ở trạng thái tạm dừng"
+
+#: includes/admin.php:307
+msgid "Edit"
+msgstr "Chỉnh sửa"
+
+#: includes/admin.php:308
+msgid "Duplicate"
+msgstr "Nhân bản"
+
+#: includes/admin.php:309
+msgid "Move to trash"
+msgstr "Chuyển vào thùng rác"
+
+#: includes/admin.php:317
+msgid "Previous page"
+msgstr "Trang trước"
+
+#: includes/admin.php:318
+msgid "Next page"
+msgstr "Trang sau"
+
+#: includes/admin.php:347
+msgid "Popup saved."
+msgstr "Đã lưu cửa sổ bật lên."
+
+#: includes/admin.php:355
+msgid "Edit popup"
+msgstr "Chỉnh sửa cửa sổ bật lên"
+
+#: includes/admin.php:355
+msgid "New popup"
+msgstr "Cửa sổ bật lên mới"
+
+#: includes/admin.php:357
+msgid "The name appears only in the administration area."
+msgstr "Tên chỉ hiển thị trong khu vực quản trị."
+
+#: includes/admin.php:358
+msgid "Content"
+msgstr "Nội dung"
+
+#: includes/admin.php:363
+msgid "Opening"
+msgstr "Điều kiện mở"
+
+#: includes/admin.php:367
+msgid "Open after (seconds)"
+msgstr "Mở sau (giây)"
+
+#: includes/admin.php:368
+msgid "Open after scrolling (px)"
+msgstr "Mở sau khi cuộn (px)"
+
+#: includes/admin.php:371
+msgid ""
+"The delay starts when the page loads. Scroll distance is measured from the "
+"top of the page. Enter 0 to disable either trigger."
+msgstr ""
+"Thời gian chờ bắt đầu khi trang tải. Khoảng cách cuộn được đo từ đầu trang. "
+"Nhập 0 để tắt điều kiện mở tương ứng."
+
+#: includes/admin.php:372
+msgid "Open on exit intent"
+msgstr "Mở khi phát hiện ý định rời trang"
+
+#: includes/admin.php:373
+msgid ""
+"Exit intent detects a mouse leaving through the top of the browser viewport."
+" The first trigger to show a popup wins. Automatic opening is limited to "
+"once per page visit."
+msgstr ""
+"Ý định rời trang được phát hiện khi con trỏ chuột đi ra khỏi mép trên của "
+"vùng hiển thị trong trình duyệt. Điều kiện đầu tiên hiển thị được cửa sổ sẽ "
+"được ưu tiên. Mỗi lượt truy cập trang chỉ có một lần mở tự động."
+
+#: includes/admin.php:376
+msgid "Automatic display limit"
+msgstr "Giới hạn số lần hiển thị tự động"
+
+#: includes/admin.php:377
+msgid "Limit period"
+msgstr "Khoảng thời gian áp dụng giới hạn"
+
+#: includes/admin.php:378
+msgid "Day"
+msgstr "Ban ngày"
+
+#: includes/admin.php:379
+msgid "Week"
+msgstr "Tuần"
+
+#: includes/admin.php:380
+msgid "Month"
+msgstr "Tháng"
+
+#: includes/admin.php:384
+msgid ""
+"Use 0 for no extra limit. The limit counts automatic openings in this "
+"browser over the previous 24 hours, 7 days or 30 days. Manual opening is "
+"separate."
+msgstr ""
+"Nhập 0 nếu không muốn đặt giới hạn bổ sung. Giới hạn đếm số lần mở tự động "
+"trong trình duyệt này trong 24 giờ, 7 ngày hoặc 30 ngày vừa qua. Lượt mở thủ"
+" công được tính riêng."
+
+#: includes/admin.php:388
+msgid "Save popup"
+msgstr "Lưu cửa sổ bật lên"
+
+#: includes/admin.php:392
+msgid "Unsaved preview"
+msgstr "Xem trước thay đổi chưa lưu"
+
+#: includes/admin.php:394
+msgid "Preview unsaved popup (new tab)"
+msgstr "Xem trước cửa sổ chưa lưu (thẻ mới)"
+
+#: includes/admin.php:398
+msgid "Embed codes"
+msgstr "Mã nhúng"
+
+#: includes/admin.php:399
+msgid ""
+"Use the ID in the Popup button block. Paste the direct link into a Promo "
+"Bars button or place the shortcode next to a countdown. Choose a destination"
+" that loads Popups."
+msgstr ""
+"Dùng ID trong khối “Nút cửa sổ bật lên”. Dán liên kết trực tiếp vào nút "
+"Promo Bars hoặc đặt mã ngắn cạnh bộ đếm ngược. Chọn trang đích có tải "
+"Popups."
+
+#: includes/admin.php:400
+msgid "Shortcode"
+msgstr "Mã ngắn"
+
+#: includes/admin.php:402
+msgid "Open popup"
+msgstr "Mở cửa sổ bật lên"
+
+#: includes/admin.php:404
+msgid "Direct link"
+msgstr "Liên kết trực tiếp"
+
+#: includes/admin.php:426
+msgid ""
+"Paste a Tickloom Countdown Timers shortcode into the content to show a live "
+"timer."
+msgstr ""
+"Dán mã ngắn của Tickloom Countdown Timers vào nội dung để hiển thị bộ đếm "
+"ngược trực tiếp."
+
+#: includes/admin.php:434
+msgid "Appearance"
+msgstr "Giao diện"
+
+#: includes/admin.php:435
+msgid "Colors"
+msgstr "Màu sắc"
+
+#: includes/admin.php:439
+msgid "Background color"
+msgstr "Màu nền"
+
+#: includes/admin.php:440
+msgid "Border color"
+msgstr "Màu viền"
+
+#: includes/admin.php:447
+msgid "Backdrop"
+msgstr "Nền trang"
+
+#: includes/admin.php:448
+msgid "Backdrop effect"
+msgstr "Hiệu ứng nền trang"
+
+#: includes/admin.php:449
+msgid "Dim with a color"
+msgstr "Làm tối bằng màu"
+
+#: includes/admin.php:449
+msgid "Blur the page"
+msgstr "Làm mờ trang"
+
+#: includes/admin.php:453
+msgid "Backdrop color"
+msgstr "Màu nền trang"
+
+#: includes/admin.php:454
+msgid "Backdrop opacity (%)"
+msgstr "Độ mờ đục của nền trang (%)"
+
+#: includes/admin.php:458
+msgid "Backdrop blur (px)"
+msgstr "Độ mờ của trang (px)"
+
+#: includes/admin.php:460
+msgid "Size"
+msgstr "Kích thước"
+
+#: includes/admin.php:462
+msgid "Size mode"
+msgstr "Chế độ kích thước"
+
+#: includes/admin.php:463
+msgid "Auto (fit to content)"
+msgstr "Tự động (vừa với nội dung)"
+
+#: includes/admin.php:463
+msgid "Custom (pixels)"
+msgstr "Tùy chỉnh (pixel)"
+
+#: includes/admin.php:467
+msgid "Width (px)"
+msgstr "Chiều rộng (px)"
+
+#: includes/admin.php:468
+msgid "Height (px)"
+msgstr "Chiều cao (px)"
+
+#: includes/admin.php:471
+msgid ""
+"Auto uses the image width or fits the text. Custom dimensions include "
+"padding and border. Set height to 0 to fit the content. The popup adapts to "
+"smaller screens."
+msgstr ""
+"Chế độ tự động dùng chiều rộng của hình ảnh hoặc điều chỉnh theo văn bản. "
+"Kích thước tùy chỉnh bao gồm phần đệm và viền. Đặt chiều cao là 0 để vừa với"
+" nội dung. Cửa sổ tự điều chỉnh trên màn hình nhỏ hơn."
+
+#: includes/admin.php:474
+msgid "Padding (px)"
+msgstr "Khoảng đệm (px)"
+
+#: includes/admin.php:475
+msgid "Corner radius (px)"
+msgstr "Bán kính góc (px)"
+
+#: includes/admin.php:479
+msgid "Close button"
+msgstr "Nút đóng"
+
+#: includes/admin.php:484
+msgid "Close button label"
+msgstr "Nhãn nút đóng"
+
+#: includes/admin.php:485
+msgid "Hide close button"
+msgstr "Ẩn nút đóng"
+
+#: includes/admin.php:486
+msgid "Close button horizontal position"
+msgstr "Vị trí ngang của nút đóng"
+
+#: includes/admin.php:487
+msgid "Left"
+msgstr "Trái"
+
+#: includes/admin.php:487
+msgid "Center"
+msgstr "Giữa"
+
+#: includes/admin.php:487
+msgid "Right"
+msgstr "Phải"
+
+#: includes/admin.php:489
+msgid "Close button vertical position"
+msgstr "Vị trí dọc của nút đóng"
+
+#: includes/admin.php:490
+msgid "Top"
+msgstr "Trên cùng"
+
+#: includes/admin.php:490
+msgid "Bottom"
+msgstr "Dưới cùng"
+
+#: includes/admin.php:493
+msgid "Close button background"
+msgstr "Nền nút đóng"
+
+#: includes/admin.php:494
+msgid "Close button text color"
+msgstr "Màu chữ nút đóng"
+
+#: includes/admin.php:495
+msgid "Close button border color"
+msgstr "Màu viền nút đóng"
+
+#: includes/admin.php:500
+msgid "Close button border width (px)"
+msgstr "Độ dày viền nút đóng (px)"
+
+#: includes/admin.php:501
+msgid "Close button background opacity (%)"
+msgstr "Độ mờ đục nền nút đóng (%)"
+
+#: includes/admin.php:502
+msgid "Background close"
+msgstr "Đóng khi nhấp vào nền"
+
+#: includes/admin.php:503
+msgid "Esc close"
+msgstr "Đóng bằng phím Esc"
+
+#: includes/admin.php:504
+msgid "Close after (seconds)"
+msgstr "Đóng sau (giây)"
+
+#: includes/admin.php:506
+msgid "No linked timer"
+msgstr "Không có bộ đếm liên kết"
+
+#. translators: %s: saved timer ID.
+#: includes/admin.php:508
+#, php-format
+msgid "Unavailable timer (%s)"
+msgstr "Bộ đếm không khả dụng (%s)"
+
+#: includes/admin.php:510
+msgid "Close at the end of this Tickloom timer"
+msgstr "Đóng khi bộ đếm Tickloom này kết thúc"
+
+#: includes/admin.php:513
+msgid ""
+"Background close lets visitors close the popup by clicking or tapping "
+"outside it. Use 0 to turn off the closing delay."
+msgstr ""
+"Tùy chọn đóng bằng nền cho phép khách đóng cửa sổ bằng cách nhấp hoặc chạm "
+"bên ngoài. Nhập 0 để tắt đóng theo thời gian."
+
+#: includes/admin.php:514
+msgid ""
+"The close button stays available when both the Esc key and automatic closing"
+" are unavailable."
+msgstr "Nút đóng vẫn khả dụng khi không thể đóng bằng phím Esc hoặc tự động."
+
+#: includes/admin.php:515
+msgid ""
+"A linked timer closes the popup at its deadline and prevents later openings."
+" If a delay is also set, the earlier event closes it. An unavailable timer "
+"is ignored until it is available again."
+msgstr ""
+"Bộ đếm được liên kết sẽ đóng cửa sổ khi hết thời gian và ngăn mở lại. Nếu "
+"cũng đặt thời gian chờ đóng, sự kiện đến trước sẽ đóng cửa sổ. Bộ đếm không "
+"khả dụng sẽ bị bỏ qua cho đến khi khả dụng trở lại."
+
+#: includes/admin.php:517
+msgid "Activate Tickloom Countdown Timers to choose a timer."
+msgstr "Kích hoạt Tickloom Countdown Timers để chọn bộ đếm."
+
+#: includes/admin.php:519
+msgid "Custom CSS"
+msgstr "CSS tùy chỉnh"
+
+#: includes/admin.php:526
+msgid ""
+"Custom CSS overrides the corresponding appearance settings for this popup."
+msgstr "CSS tùy chỉnh ghi đè các cài đặt giao diện tương ứng của cửa sổ này."
+
+#: includes/admin.php:527
+msgid "Enter one supported declaration per line."
+msgstr "Nhập một khai báo CSS được hỗ trợ trên mỗi dòng."
+
+#: includes/admin.php:537
+msgid "Mobile"
+msgstr "Điện thoại"
+
+#: includes/admin.php:537
+msgid "Tablet"
+msgstr "Máy tính bảng"
+
+#: includes/admin.php:537
+msgid "Desktop"
+msgstr "Máy tính"
+
+#: includes/admin.php:540
+msgid "Display rules"
+msgstr "Quy tắc hiển thị"
+
+#: includes/admin.php:542
+msgid "Display on"
+msgstr "Hiển thị trên"
+
+#: includes/admin.php:543
+msgid "Entire site"
+msgstr "Toàn bộ trang web"
+
+#: includes/admin.php:543
+msgid "All posts"
+msgstr "Tất cả bài viết"
+
+#: includes/admin.php:544
+msgid "All pages"
+msgstr "Tất cả trang"
+
+#: includes/admin.php:544
+msgid "Homepage"
+msgstr "Trang chủ"
+
+#: includes/admin.php:546
+msgid "Include rules"
+msgstr "Quy tắc bao gồm"
+
+#: includes/admin.php:546
+msgid "Exclude rules"
+msgstr "Quy tắc loại trừ"
+
+#: includes/admin.php:554
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions take precedence."
+msgstr ""
+"Nhập mỗi dòng một quy tắc, ví dụ 123, exact /offers hoặc prefix /shop. Quy "
+"tắc bao gồm thêm ngoại lệ vào phạm vi đã chọn. Khi chọn “Toàn bộ trang web”,"
+" chỉ các mục khớp mới được hiển thị. Quy tắc loại trừ được ưu tiên."
+
+#. translators: %s: comma-separated post and page IDs.
+#: includes/admin.php:559
+#, php-format
+msgid "This popup is also limited to your previously selected IDs: %s."
+msgstr ""
+"Cửa sổ bật lên này cũng chỉ áp dụng cho các ID bạn đã chọn trước đó: %s."
+
+#: includes/admin.php:561
+msgid ""
+"Your previous global setting selected no pages, so it blocks this popup."
+msgstr "Cài đặt chung trước đây không chọn trang nào, nên cửa sổ này bị chặn."
+
+#: includes/admin.php:563
+msgid "Use only the display rules above"
+msgstr "Chỉ dùng các quy tắc hiển thị ở trên"
+
+#: includes/admin.php:566
+msgid "Devices"
+msgstr "Thiết bị"
+
+#: includes/admin.php:573
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the popup"
+" on all devices."
+msgstr ""
+"Loại thiết bị được xác định theo chiều rộng vùng hiển thị của trình duyệt. "
+"Nếu không chọn ô nào, cửa sổ sẽ hiển thị trên mọi thiết bị."
+
+#: includes/admin.php:579
+msgid "Unambiguous time"
+msgstr "Thời điểm không trùng lặp"
+
+#: includes/admin.php:579
+msgid "First occurrence"
+msgstr "Lần xuất hiện thứ nhất"
+
+#: includes/admin.php:579
+msgid "Second occurrence"
+msgstr "Lần xuất hiện thứ hai"
+
+#: includes/admin.php:582
+msgid "Schedule and status"
+msgstr "Lịch và trạng thái"
+
+#: includes/admin.php:585
+msgid "Schedule"
+msgstr "Lịch"
+
+#: includes/admin.php:585
+msgid "Always"
+msgstr "Luôn luôn"
+
+#: includes/admin.php:585
+msgid "One date range"
+msgstr "Một khoảng ngày"
+
+#. translators: %s: saved time zone.
+#: includes/admin.php:588
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "Múi giờ của khoảng ngày: %s"
+
+#: includes/admin.php:591
+msgid "Start"
+msgstr "Bắt đầu"
+
+#: includes/admin.php:592
+msgid "Start if the hour repeats"
+msgstr "Bắt đầu nếu giờ lặp lại"
+
+#: includes/admin.php:593
+msgid "End"
+msgstr "Kết thúc"
+
+#: includes/admin.php:594
+msgid "End if the hour repeats"
+msgstr "Kết thúc nếu giờ lặp lại"
+
+#: includes/admin.php:597
+msgid "Leave a date empty for an open start or end."
+msgstr ""
+"Để trống ngày bắt đầu hoặc kết thúc nếu không muốn đặt giới hạn tương ứng."
+
+#: includes/admin.php:599
+msgid "Pause this popup"
+msgstr "Tạm dừng cửa sổ bật lên này"
+
+#. translators: %s: color role.
+#: includes/admin.php:627
+#, php-format
+msgid "%s HEX"
+msgstr "Mã HEX của %s"
+
+#. translators: %s: color role.
+#: includes/admin.php:630
+#, php-format
+msgid "Choose %s"
+msgstr "Chọn %s"
+
+#: includes/admin.php:663
+msgid "Set display rules in each popup editor."
+msgstr "Đặt quy tắc hiển thị trong trình chỉnh sửa của từng cửa sổ."
+
+#: includes/admin.php:665
+msgid "Remove popup data when this plugin is deleted"
+msgstr "Xóa dữ liệu cửa sổ bật lên khi xóa plugin này"
+
+#: includes/admin.php:677
+msgid "You do not have permission to manage popups."
+msgstr "Bạn không có quyền quản lý cửa sổ bật lên."
+
+#: includes/config.php:72
+msgid "Choose one of the available settings."
+msgstr "Chọn một trong các thiết lập có sẵn."
+
+#: includes/config.php:173
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "Dùng màu hệ thập lục phân theo định dạng #123456."
+
+#. translators: 1: minimum value, 2: maximum value.
+#: includes/config.php:186
+#, php-format
+msgid "Enter a whole number from %1$d to %2$d."
+msgstr "Nhập số nguyên từ %1$d đến %2$d."
+
+#: includes/countdown.php:118
+msgid "Countdown timer"
+msgstr "Đồng hồ đếm ngược"
+
+#: includes/countdown.php:127
+msgid "Choose an available Tickloom timer."
+msgstr "Chọn một bộ đếm Tickloom khả dụng."
+
+#: includes/custom-css.php:32
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "CSS tùy chỉnh không được vượt quá 2.048 byte."
+
+#: includes/custom-css.php:42
+msgid ""
+"Enter supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr ""
+"Nhập các khai báo CSS được hỗ trợ với giá trị hợp lệ. Không được dùng bộ "
+"chọn, URL hoặc quy tắc định vị."
+
+#: includes/frontend.php:77 includes/frontend.php:187
+msgid "Popup"
+msgstr "Cửa sổ bật lên"
+
+#: includes/frontend.php:78
+msgid "Loading popup…"
+msgstr "Đang tải cửa sổ bật lên…"
+
+#: includes/frontend.php:79
+msgid "This popup is currently unavailable."
+msgstr "Cửa sổ bật lên này hiện không khả dụng."
+
+#: includes/frontend.php:80
+msgid "The popup could not be loaded. Try again or close this window."
+msgstr "Không thể tải cửa sổ bật lên. Hãy thử lại hoặc đóng cửa sổ này."
+
+#: includes/frontend.php:81
+msgid "Close"
+msgstr "Đóng"
+
+#: includes/frontend.php:82
+msgid "Try again"
+msgstr "Thử lại"
+
+#: includes/frontend.php:129
+msgid ""
+"This page is using an older popup script. Refresh the page to load the full "
+"popup."
+msgstr ""
+"Trang này đang dùng tập lệnh cửa sổ bật lên cũ. Hãy tải lại trang để hiển "
+"thị cửa sổ đầy đủ."
+
+#: includes/repository.php:98
+msgid ""
+"A popup is being updated or the database cannot lock edits. Reload and try "
+"again."
+msgstr ""
+"Một cửa sổ đang được cập nhật hoặc cơ sở dữ liệu không thể khóa thao tác "
+"chỉnh sửa. Hãy tải lại trang rồi thử lại."
+
+#: includes/repository.php:113
+msgid "The popup changed since you opened it. Reload before trying again."
+msgstr ""
+"Cửa sổ đã thay đổi kể từ lúc bạn mở. Hãy tải lại trang trước khi thử lại."
+
+#: includes/repository.php:128
+msgid "Restore this popup from the trash before editing it."
+msgstr "Hãy khôi phục cửa sổ này từ thùng rác trước khi chỉnh sửa."
+
+#. translators: %s: source popup name.
+#: includes/repository.php:150
+#, php-format
+msgid "Copy of %s"
+msgstr "Bản sao của %s"
+
+#: includes/repository.php:159
+msgid "This action is unavailable for the popup."
+msgstr "Không thể thực hiện thao tác này với cửa sổ bật lên."
+
+#: includes/repository.php:172
+msgid "The popup could not be created."
+msgstr "Không thể tạo cửa sổ bật lên."
+
+#: includes/repository.php:192
+msgid "The popup configuration could not be saved."
+msgstr "Không thể lưu cấu hình cửa sổ bật lên."
+
+#: includes/repository.php:206
+msgid "The popup status could not be saved."
+msgstr "Không thể lưu trạng thái cửa sổ bật lên."
+
+#: includes/schedule.php:18
+msgid "Enter a valid local date and time."
+msgstr "Nhập ngày và giờ địa phương hợp lệ."
+
+#: includes/schedule.php:40
+msgid "This local time does not exist. Choose another time."
+msgstr "Giờ địa phương này không tồn tại. Hãy chọn một giờ khác."
+
+#: includes/schedule.php:43
+msgid "This time occurs twice. Choose the first or second occurrence."
+msgstr "Thời điểm này xảy ra hai lần. Chọn lần thứ nhất hoặc lần thứ hai."
+
+#: includes/schedule.php:56
+msgid "Start must be before end."
+msgstr "Thời điểm bắt đầu phải trước thời điểm kết thúc."
+
+#: includes/targeting.php:83
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr ""
+"Nhập ID bài viết hoặc trang, hoặc dùng exact hay prefix theo sau bằng đường "
+"dẫn bắt đầu với / ."
+
+#: includes/targeting.php:88
+msgid "Keep each set of display rules within 8,192 bytes."
+msgstr "Mỗi nhóm quy tắc hiển thị được giới hạn ở 8192 byte."
+
+#: tickloom-popups.php:35
+msgid "Activate Tickloom Popups separately on each site."
+msgstr "Kích hoạt Tickloom Popups riêng trên từng trang web."
+
+#: assets/block.js:8
+msgid "Popup ID"
+msgstr "ID cửa sổ bật lên"
+
+#: assets/block.js:9
+msgid "Button label"
+msgstr "Nhãn nút"
+
+#: assets/block.js:10
+msgid "Fallback address"
+msgstr "Địa chỉ dự phòng"
+
+#: assets/block.js:17
+msgid ""
+"Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback "
+"address."
+msgstr ""
+"Nhập ID cửa sổ bật lên, nhãn và địa chỉ dự phòng HTTP, HTTPS hoặc đường dẫn "
+"tương đối với trang web."
+
+#: blocks/popup-button/block.json
+msgctxt "block title"
+msgid "Popup button"
+msgstr "Nút cửa sổ bật lên"
+
+#: blocks/popup-button/block.json
+msgctxt "block description"
+msgid "Open a Tickloom popup from a link with a fallback destination."
+msgstr "Mở cửa sổ bật lên Tickloom bằng liên kết có đích dự phòng."

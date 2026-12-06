@@ -1,0 +1,819 @@
+# Tickloom Popups translations.
+# Distributed under GPL-3.0-only.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tickloom Popups 0.4.9\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tickloom-popups/\n"
+"POT-Creation-Date: 2026-12-06T16:15:37+00:00\n"
+"PO-Revision-Date: 2026-12-06 17:00+0100\n"
+"Language-Team: zh_CN\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: tickloom-popups\n"
+
+#. Plugin Name of the plugin
+#: tickloom-popups.php includes/admin.php:34 includes/admin.php:36
+#: includes/admin.php:249
+msgid "Tickloom Popups"
+msgstr "Tickloom Popups"
+
+#. Description of the plugin
+#: tickloom-popups.php
+msgid ""
+"Show configurable lightboxes with text and images, opened from links or "
+"automatic triggers."
+msgstr "显示包含文字和图片的可配置灯箱弹窗，可通过链接或自动条件打开。"
+
+#: includes/admin.php:36 includes/admin.php:258 includes/repository.php:19
+msgid "Popups"
+msgstr "弹窗"
+
+#: includes/admin.php:38 includes/admin.php:659
+msgid "Popup settings"
+msgstr "弹窗设置"
+
+#: includes/admin.php:38
+msgid "Settings"
+msgstr "设置"
+
+#: includes/admin.php:51 includes/admin.php:520
+msgid "Popup style declarations"
+msgstr "弹窗样式声明"
+
+#: includes/admin.php:71
+msgid "Add image"
+msgstr "添加图片"
+
+#: includes/admin.php:72
+msgid "Select a public image"
+msgstr "选择公开图片"
+
+#: includes/admin.php:73
+msgid "Insert image"
+msgstr "插入图片"
+
+#: includes/admin.php:95
+msgid "You are not allowed to manage popups."
+msgstr "您无权管理弹窗。"
+
+#: includes/admin.php:106
+msgid "Submit the popup form to make changes."
+msgstr "请提交弹窗表单以应用更改。"
+
+#: includes/admin.php:120 includes/config.php:64
+msgid "A field has an invalid value or exceeds its length limit."
+msgstr "某个字段的值无效或超出长度限制。"
+
+#: includes/admin.php:147 includes/admin.php:159 includes/admin.php:206
+#: includes/admin.php:244 includes/repository.php:121
+msgid "The popup reference is invalid."
+msgstr "弹窗引用无效。"
+
+#: includes/admin.php:170
+msgid "Enter a popup name."
+msgstr "请输入弹窗名称。"
+
+#: includes/admin.php:220 includes/admin.php:223
+msgid "Unsaved popup preview"
+msgstr "未保存弹窗的预览"
+
+#: includes/admin.php:224
+msgid "Open preview"
+msgstr "打开预览"
+
+#: includes/admin.php:233
+msgid ""
+"Opening a popup sends its ID, a one-time request token, the page context and"
+" the screen size category to this website. An automatic opening also sends "
+"the trigger type, plus the elapsed time for timed openings or the scroll "
+"distance for scroll-based openings. The request omits cookies. If an "
+"automatic display limit is enabled, the browser stores timestamps locally "
+"for this site and popup. The limit uses timestamps from the last 30 days. "
+"Older entries are removed when the browser next checks a limit. The "
+"timestamps are not sent to the server. Tickloom Popups does not collect "
+"submissions or store visitor identifiers. Your hosting service may keep "
+"standard access logs."
+msgstr ""
+"打开弹窗时，其 "
+"ID、一次性请求令牌、页面上下文和屏幕尺寸类别会发送到此站点。自动打开时还会发送触发类型，以及定时触发已经过去的时间或滚动触发的滚动距离。请求不携带 "
+"Cookie。启用自动显示次数限制后，浏览器会在本地保存此站点和弹窗的时间戳。限制使用过去 30 "
+"天的时间戳，较早的记录会在下次检查限制时删除。时间戳不会发送到服务器。Tickloom Popups "
+"不收集提交内容，也不保存访客标识。您的托管服务商可能会保留常规访问日志。"
+
+#: includes/admin.php:250
+msgid "Popup navigation"
+msgstr "弹窗导航"
+
+#: includes/admin.php:252
+msgid "Back to popups"
+msgstr "返回弹窗列表"
+
+#: includes/admin.php:254
+msgid "Add popup"
+msgstr "添加弹窗"
+
+#: includes/admin.php:267
+msgid "Trash"
+msgstr "回收站"
+
+#: includes/admin.php:267
+msgid "Active"
+msgstr "进行中"
+
+#: includes/admin.php:267
+msgid "Scheduled"
+msgstr "已安排"
+
+#: includes/admin.php:268
+msgid "Ended"
+msgstr "已结束"
+
+#: includes/admin.php:268
+msgid "Paused"
+msgstr "已暂停"
+
+#: includes/admin.php:268
+msgid "Unavailable"
+msgstr "不可用"
+
+#: includes/admin.php:280 includes/admin.php:356
+msgid "Popup name"
+msgstr "弹窗名称"
+
+#: includes/admin.php:281
+msgid "Status"
+msgstr "状态"
+
+#: includes/admin.php:282
+msgid "Actions"
+msgstr "操作"
+
+#: includes/admin.php:284
+msgid "Create your first popup to see it here."
+msgstr "创建第一个弹窗后，它会显示在这里。"
+
+#: includes/admin.php:305
+msgid "Restore paused"
+msgstr "恢复为暂停状态"
+
+#: includes/admin.php:307
+msgid "Edit"
+msgstr "编辑"
+
+#: includes/admin.php:308
+msgid "Duplicate"
+msgstr "复制"
+
+#: includes/admin.php:309
+msgid "Move to trash"
+msgstr "移至回收站"
+
+#: includes/admin.php:317
+msgid "Previous page"
+msgstr "上一页"
+
+#: includes/admin.php:318
+msgid "Next page"
+msgstr "下一页"
+
+#: includes/admin.php:347
+msgid "Popup saved."
+msgstr "已保存弹窗。"
+
+#: includes/admin.php:355
+msgid "Edit popup"
+msgstr "编辑弹窗"
+
+#: includes/admin.php:355
+msgid "New popup"
+msgstr "新建弹窗"
+
+#: includes/admin.php:357
+msgid "The name appears only in the administration area."
+msgstr "名称仅显示在管理后台。"
+
+#: includes/admin.php:358
+msgid "Content"
+msgstr "内容"
+
+#: includes/admin.php:363
+msgid "Opening"
+msgstr "打开条件"
+
+#: includes/admin.php:367
+msgid "Open after (seconds)"
+msgstr "延迟打开（秒）"
+
+#: includes/admin.php:368
+msgid "Open after scrolling (px)"
+msgstr "滚动后打开（像素）"
+
+#: includes/admin.php:371
+msgid ""
+"The delay starts when the page loads. Scroll distance is measured from the "
+"top of the page. Enter 0 to disable either trigger."
+msgstr "延迟从页面加载时开始计算。滚动距离从页面顶部测量。输入 0 可禁用对应的触发条件。"
+
+#: includes/admin.php:372
+msgid "Open on exit intent"
+msgstr "检测到离开意图时打开"
+
+#: includes/admin.php:373
+msgid ""
+"Exit intent detects a mouse leaving through the top of the browser viewport."
+" The first trigger to show a popup wins. Automatic opening is limited to "
+"once per page visit."
+msgstr "当鼠标指针从浏览器可视区域顶部移出时，会检测到离开意图。以第一个成功显示弹窗的触发条件为准。每次访问页面最多自动打开一次。"
+
+#: includes/admin.php:376
+msgid "Automatic display limit"
+msgstr "自动显示次数上限"
+
+#: includes/admin.php:377
+msgid "Limit period"
+msgstr "限制周期"
+
+#: includes/admin.php:378
+msgid "Day"
+msgstr "日"
+
+#: includes/admin.php:379
+msgid "Week"
+msgstr "周"
+
+#: includes/admin.php:380
+msgid "Month"
+msgstr "月"
+
+#: includes/admin.php:384
+msgid ""
+"Use 0 for no extra limit. The limit counts automatic openings in this "
+"browser over the previous 24 hours, 7 days or 30 days. Manual opening is "
+"separate."
+msgstr "输入 0 表示不设额外限制。限制统计此浏览器在过去 24 小时、7 天或 30 天内自动打开的次数。手动打开单独处理。"
+
+#: includes/admin.php:388
+msgid "Save popup"
+msgstr "保存弹窗"
+
+#: includes/admin.php:392
+msgid "Unsaved preview"
+msgstr "未保存的预览"
+
+#: includes/admin.php:394
+msgid "Preview unsaved popup (new tab)"
+msgstr "预览未保存的弹窗（新标签页）"
+
+#: includes/admin.php:398
+msgid "Embed codes"
+msgstr "嵌入代码"
+
+#: includes/admin.php:399
+msgid ""
+"Use the ID in the Popup button block. Paste the direct link into a Promo "
+"Bars button or place the shortcode next to a countdown. Choose a destination"
+" that loads Popups."
+msgstr ""
+"在“弹窗按钮”区块中使用该 ID。将直接链接粘贴到 Promo Bars 按钮中，或在倒计时旁放置简码。请选择会加载 Popups 的目标页面。"
+
+#: includes/admin.php:400
+msgid "Shortcode"
+msgstr "简码"
+
+#: includes/admin.php:402
+msgid "Open popup"
+msgstr "打开弹窗"
+
+#: includes/admin.php:404
+msgid "Direct link"
+msgstr "直接链接"
+
+#: includes/admin.php:426
+msgid ""
+"Paste a Tickloom Countdown Timers shortcode into the content to show a live "
+"timer."
+msgstr "在内容中粘贴 Tickloom Countdown Timers 的简码，即可显示实时倒计时。"
+
+#: includes/admin.php:434
+msgid "Appearance"
+msgstr "外观"
+
+#: includes/admin.php:435
+msgid "Colors"
+msgstr "颜色"
+
+#: includes/admin.php:439
+msgid "Background color"
+msgstr "背景颜色"
+
+#: includes/admin.php:440
+msgid "Border color"
+msgstr "边框颜色"
+
+#: includes/admin.php:447
+msgid "Backdrop"
+msgstr "页面背景"
+
+#: includes/admin.php:448
+msgid "Backdrop effect"
+msgstr "页面背景效果"
+
+#: includes/admin.php:449
+msgid "Dim with a color"
+msgstr "用颜色调暗"
+
+#: includes/admin.php:449
+msgid "Blur the page"
+msgstr "模糊页面"
+
+#: includes/admin.php:453
+msgid "Backdrop color"
+msgstr "页面背景颜色"
+
+#: includes/admin.php:454
+msgid "Backdrop opacity (%)"
+msgstr "页面背景不透明度（%）"
+
+#: includes/admin.php:458
+msgid "Backdrop blur (px)"
+msgstr "页面模糊半径（像素）"
+
+#: includes/admin.php:460
+msgid "Size"
+msgstr "尺寸"
+
+#: includes/admin.php:462
+msgid "Size mode"
+msgstr "尺寸模式"
+
+#: includes/admin.php:463
+msgid "Auto (fit to content)"
+msgstr "自动（适应内容）"
+
+#: includes/admin.php:463
+msgid "Custom (pixels)"
+msgstr "自定义（像素）"
+
+#: includes/admin.php:467
+msgid "Width (px)"
+msgstr "宽度（像素）"
+
+#: includes/admin.php:468
+msgid "Height (px)"
+msgstr "高度（像素）"
+
+#: includes/admin.php:471
+msgid ""
+"Auto uses the image width or fits the text. Custom dimensions include "
+"padding and border. Set height to 0 to fit the content. The popup adapts to "
+"smaller screens."
+msgstr "自动模式使用图片宽度，或根据文字调整尺寸。自定义尺寸包含内边距和边框。将高度设为 0 可适应内容。弹窗会适配较小的屏幕。"
+
+#: includes/admin.php:474
+msgid "Padding (px)"
+msgstr "内边距（像素）"
+
+#: includes/admin.php:475
+msgid "Corner radius (px)"
+msgstr "圆角半径（px）"
+
+#: includes/admin.php:479
+msgid "Close button"
+msgstr "关闭按钮"
+
+#: includes/admin.php:484
+msgid "Close button label"
+msgstr "关闭按钮标签"
+
+#: includes/admin.php:485
+msgid "Hide close button"
+msgstr "隐藏关闭按钮"
+
+#: includes/admin.php:486
+msgid "Close button horizontal position"
+msgstr "关闭按钮的水平位置"
+
+#: includes/admin.php:487
+msgid "Left"
+msgstr "左对齐"
+
+#: includes/admin.php:487
+msgid "Center"
+msgstr "居中"
+
+#: includes/admin.php:487
+msgid "Right"
+msgstr "右对齐"
+
+#: includes/admin.php:489
+msgid "Close button vertical position"
+msgstr "关闭按钮的垂直位置"
+
+#: includes/admin.php:490
+msgid "Top"
+msgstr "顶部"
+
+#: includes/admin.php:490
+msgid "Bottom"
+msgstr "底部"
+
+#: includes/admin.php:493
+msgid "Close button background"
+msgstr "关闭按钮背景"
+
+#: includes/admin.php:494
+msgid "Close button text color"
+msgstr "关闭按钮文字颜色"
+
+#: includes/admin.php:495
+msgid "Close button border color"
+msgstr "关闭按钮边框颜色"
+
+#: includes/admin.php:500
+msgid "Close button border width (px)"
+msgstr "关闭按钮边框宽度（像素）"
+
+#: includes/admin.php:501
+msgid "Close button background opacity (%)"
+msgstr "关闭按钮背景不透明度（%）"
+
+#: includes/admin.php:502
+msgid "Background close"
+msgstr "点击背景关闭"
+
+#: includes/admin.php:503
+msgid "Esc close"
+msgstr "按 Esc 关闭"
+
+#: includes/admin.php:504
+msgid "Close after (seconds)"
+msgstr "延迟关闭（秒）"
+
+#: includes/admin.php:506
+msgid "No linked timer"
+msgstr "未关联倒计时"
+
+#. translators: %s: saved timer ID.
+#: includes/admin.php:508
+#, php-format
+msgid "Unavailable timer (%s)"
+msgstr "倒计时不可用（%s）"
+
+#: includes/admin.php:510
+msgid "Close at the end of this Tickloom timer"
+msgstr "此 Tickloom 倒计时结束时关闭"
+
+#: includes/admin.php:513
+msgid ""
+"Background close lets visitors close the popup by clicking or tapping "
+"outside it. Use 0 to turn off the closing delay."
+msgstr "启用背景关闭后，访客可点击或轻触弹窗外部将其关闭。输入 0 可停用延迟关闭。"
+
+#: includes/admin.php:514
+msgid ""
+"The close button stays available when both the Esc key and automatic closing"
+" are unavailable."
+msgstr "当 Esc 关闭和自动关闭均不可用时，关闭按钮仍会保留。"
+
+#: includes/admin.php:515
+msgid ""
+"A linked timer closes the popup at its deadline and prevents later openings."
+" If a delay is also set, the earlier event closes it. An unavailable timer "
+"is ignored until it is available again."
+msgstr "关联的倒计时结束时会关闭弹窗，并阻止后续打开。如果还设置了关闭延迟，则由先发生的事件关闭弹窗。倒计时不可用时会暂时忽略，直到恢复可用。"
+
+#: includes/admin.php:517
+msgid "Activate Tickloom Countdown Timers to choose a timer."
+msgstr "启用 Tickloom Countdown Timers 后即可选择倒计时。"
+
+#: includes/admin.php:519
+msgid "Custom CSS"
+msgstr "自定义 CSS"
+
+#: includes/admin.php:526
+msgid ""
+"Custom CSS overrides the corresponding appearance settings for this popup."
+msgstr "自定义 CSS 会覆盖此弹窗的相应外观设置。"
+
+#: includes/admin.php:527
+msgid "Enter one supported declaration per line."
+msgstr "每行输入一条受支持的 CSS 声明。"
+
+#: includes/admin.php:537
+msgid "Mobile"
+msgstr "手机"
+
+#: includes/admin.php:537
+msgid "Tablet"
+msgstr "平板电脑"
+
+#: includes/admin.php:537
+msgid "Desktop"
+msgstr "桌面设备"
+
+#: includes/admin.php:540
+msgid "Display rules"
+msgstr "显示规则"
+
+#: includes/admin.php:542
+msgid "Display on"
+msgstr "显示位置"
+
+#: includes/admin.php:543
+msgid "Entire site"
+msgstr "整个站点"
+
+#: includes/admin.php:543
+msgid "All posts"
+msgstr "所有文章"
+
+#: includes/admin.php:544
+msgid "All pages"
+msgstr "所有页面"
+
+#: includes/admin.php:544
+msgid "Homepage"
+msgstr "首页"
+
+#: includes/admin.php:546
+msgid "Include rules"
+msgstr "包含规则"
+
+#: includes/admin.php:546
+msgid "Exclude rules"
+msgstr "排除规则"
+
+#: includes/admin.php:554
+msgid ""
+"Use one rule per line, for example 123, exact /offers, or prefix /shop. "
+"Includes add exceptions to the selected scope. With Entire site selected, "
+"includes limit display to matching entries. Exclusions take precedence."
+msgstr ""
+"每行输入一条规则，例如 123、exact /offers 或 prefix "
+"/shop。包含规则可为选定范围添加例外。选中“整个站点”时，仅在匹配的条目上显示。排除规则优先。"
+
+#. translators: %s: comma-separated post and page IDs.
+#: includes/admin.php:559
+#, php-format
+msgid "This popup is also limited to your previously selected IDs: %s."
+msgstr "此弹窗还受先前选择的 ID 限制：%s。"
+
+#: includes/admin.php:561
+msgid ""
+"Your previous global setting selected no pages, so it blocks this popup."
+msgstr "此前的全局设置未选择任何页面，因此会阻止显示此弹窗。"
+
+#: includes/admin.php:563
+msgid "Use only the display rules above"
+msgstr "仅使用上面的显示规则"
+
+#: includes/admin.php:566
+msgid "Devices"
+msgstr "设备"
+
+#: includes/admin.php:573
+msgid ""
+"Device types use viewport width. Leaving all boxes unchecked shows the popup"
+" on all devices."
+msgstr "设备类型按浏览器可视区域的宽度划分。若不勾选任何选项，弹窗会在所有设备上显示。"
+
+#: includes/admin.php:579
+msgid "Unambiguous time"
+msgstr "无歧义时间"
+
+#: includes/admin.php:579
+msgid "First occurrence"
+msgstr "第一次出现"
+
+#: includes/admin.php:579
+msgid "Second occurrence"
+msgstr "第二次出现"
+
+#: includes/admin.php:582
+msgid "Schedule and status"
+msgstr "时间安排与状态"
+
+#: includes/admin.php:585
+msgid "Schedule"
+msgstr "时间安排"
+
+#: includes/admin.php:585
+msgid "Always"
+msgstr "始终"
+
+#: includes/admin.php:585
+msgid "One date range"
+msgstr "单个日期范围"
+
+#. translators: %s: saved time zone.
+#: includes/admin.php:588
+#, php-format
+msgid "Date range time zone: %s"
+msgstr "日期范围时区：%s"
+
+#: includes/admin.php:591
+msgid "Start"
+msgstr "开始"
+
+#: includes/admin.php:592
+msgid "Start if the hour repeats"
+msgstr "如果时间重复，选择开始时间"
+
+#: includes/admin.php:593
+msgid "End"
+msgstr "结束"
+
+#: includes/admin.php:594
+msgid "End if the hour repeats"
+msgstr "如果时间重复，选择结束时间"
+
+#: includes/admin.php:597
+msgid "Leave a date empty for an open start or end."
+msgstr "若不限制开始或结束日期，请将对应字段留空。"
+
+#: includes/admin.php:599
+msgid "Pause this popup"
+msgstr "暂停此弹窗"
+
+#. translators: %s: color role.
+#: includes/admin.php:627
+#, php-format
+msgid "%s HEX"
+msgstr "%s的十六进制颜色值"
+
+#. translators: %s: color role.
+#: includes/admin.php:630
+#, php-format
+msgid "Choose %s"
+msgstr "选择%s"
+
+#: includes/admin.php:663
+msgid "Set display rules in each popup editor."
+msgstr "在各弹窗的编辑器中设置显示规则。"
+
+#: includes/admin.php:665
+msgid "Remove popup data when this plugin is deleted"
+msgstr "删除此插件时清除弹窗数据"
+
+#: includes/admin.php:677
+msgid "You do not have permission to manage popups."
+msgstr "您无权管理弹窗。"
+
+#: includes/config.php:72
+msgid "Choose one of the available settings."
+msgstr "选择可用的设置之一。"
+
+#: includes/config.php:173
+msgid "Use hexadecimal colors in the format #123456."
+msgstr "请使用 #123456 格式的十六进制颜色值。"
+
+#. translators: 1: minimum value, 2: maximum value.
+#: includes/config.php:186
+#, php-format
+msgid "Enter a whole number from %1$d to %2$d."
+msgstr "请输入 %1$d 到 %2$d 之间的整数。"
+
+#: includes/countdown.php:118
+msgid "Countdown timer"
+msgstr "倒计时"
+
+#: includes/countdown.php:127
+msgid "Choose an available Tickloom timer."
+msgstr "请选择可用的 Tickloom 倒计时。"
+
+#: includes/custom-css.php:32
+msgid "Keep custom CSS within 2,048 bytes."
+msgstr "自定义 CSS 不得超过 2,048 字节。"
+
+#: includes/custom-css.php:42
+msgid ""
+"Enter supported CSS declarations with valid values. Selectors, URLs and "
+"positioning rules are unavailable."
+msgstr "请输入受支持的 CSS 声明和有效值。不能使用选择器、URL 或定位规则。"
+
+#: includes/frontend.php:77 includes/frontend.php:187
+msgid "Popup"
+msgstr "弹窗"
+
+#: includes/frontend.php:78
+msgid "Loading popup…"
+msgstr "正在加载弹窗…"
+
+#: includes/frontend.php:79
+msgid "This popup is currently unavailable."
+msgstr "此弹窗暂时不可用。"
+
+#: includes/frontend.php:80
+msgid "The popup could not be loaded. Try again or close this window."
+msgstr "无法加载弹窗。请重试或关闭此窗口。"
+
+#: includes/frontend.php:81
+msgid "Close"
+msgstr "关闭"
+
+#: includes/frontend.php:82
+msgid "Try again"
+msgstr "重试"
+
+#: includes/frontend.php:129
+msgid ""
+"This page is using an older popup script. Refresh the page to load the full "
+"popup."
+msgstr "此页面使用旧版弹窗脚本。请刷新页面以加载完整弹窗。"
+
+#: includes/repository.php:98
+msgid ""
+"A popup is being updated or the database cannot lock edits. Reload and try "
+"again."
+msgstr "弹窗正在更新，或数据库无法锁定编辑。请重新加载页面后重试。"
+
+#: includes/repository.php:113
+msgid "The popup changed since you opened it. Reload before trying again."
+msgstr "弹窗在打开后已发生变化。请先重新加载页面再重试。"
+
+#: includes/repository.php:128
+msgid "Restore this popup from the trash before editing it."
+msgstr "编辑前请先从回收站恢复此弹窗。"
+
+#. translators: %s: source popup name.
+#: includes/repository.php:150
+#, php-format
+msgid "Copy of %s"
+msgstr "%s 的副本"
+
+#: includes/repository.php:159
+msgid "This action is unavailable for the popup."
+msgstr "此弹窗不支持该操作。"
+
+#: includes/repository.php:172
+msgid "The popup could not be created."
+msgstr "无法创建弹窗。"
+
+#: includes/repository.php:192
+msgid "The popup configuration could not be saved."
+msgstr "无法保存弹窗配置。"
+
+#: includes/repository.php:206
+msgid "The popup status could not be saved."
+msgstr "无法保存弹窗状态。"
+
+#: includes/schedule.php:18
+msgid "Enter a valid local date and time."
+msgstr "请输入有效的本地日期和时间。"
+
+#: includes/schedule.php:40
+msgid "This local time does not exist. Choose another time."
+msgstr "此本地时间不存在。请选择其他时间。"
+
+#: includes/schedule.php:43
+msgid "This time occurs twice. Choose the first or second occurrence."
+msgstr "此本地时间出现两次。请选择第一次或第二次出现的时间。"
+
+#: includes/schedule.php:56
+msgid "Start must be before end."
+msgstr "开始时间必须早于结束时间。"
+
+#: includes/targeting.php:83
+msgid ""
+"Enter a post or page ID, or use exact or prefix followed by a path beginning"
+" with /."
+msgstr "请输入文章或页面的 ID，或在 exact 或 prefix 后输入以 / 开头的路径。"
+
+#: includes/targeting.php:88
+msgid "Keep each set of display rules within 8,192 bytes."
+msgstr "每组显示规则不得超过 8192 字节。"
+
+#: tickloom-popups.php:35
+msgid "Activate Tickloom Popups separately on each site."
+msgstr "请在每个站点上分别启用 Tickloom Popups。"
+
+#: assets/block.js:8
+msgid "Popup ID"
+msgstr "弹窗 ID"
+
+#: assets/block.js:9
+msgid "Button label"
+msgstr "按钮文字"
+
+#: assets/block.js:10
+msgid "Fallback address"
+msgstr "备用地址"
+
+#: assets/block.js:17
+msgid ""
+"Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback "
+"address."
+msgstr "请输入弹窗 ID、标签，以及使用 HTTP、HTTPS 或站点相对路径的备用地址。"
+
+#: blocks/popup-button/block.json
+msgctxt "block title"
+msgid "Popup button"
+msgstr "弹窗按钮"
+
+#: blocks/popup-button/block.json
+msgctxt "block description"
+msgid "Open a Tickloom popup from a link with a fallback destination."
+msgstr "通过带有备用地址的链接打开 Tickloom 弹窗。"

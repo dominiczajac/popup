@@ -1,0 +1,233 @@
+{
+  "version": "0.4.9",
+  "source_commit": "4b9f6c901d7cb92c19fcc2d6af93ff619db36064",
+  "svn_revision": 3848154,
+  "locales": [
+    "de_DE",
+    "es_ES",
+    "fr_FR",
+    "it_IT",
+    "ja",
+    "nl_NL",
+    "pl_PL",
+    "pt_BR",
+    "ru_RU",
+    "tr_TR",
+    "vi",
+    "zh_CN"
+  ],
+  "strings_per_locale": 181,
+  "gutenberg_strings_per_locale": 4,
+  "verified_wordpress": {
+    "minimum": {
+      "wordpress": "6.4",
+      "php": "8.4.27",
+      "locales": {
+        "de_DE": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "es_ES": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "fr_FR": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "it_IT": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "ja": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "nl_NL": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "pl_PL": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "pt_BR": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "ru_RU": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "tr_TR": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "vi": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "zh_CN": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        }
+      }
+    },
+    "current": {
+      "wordpress": "7.1.4",
+      "php": "8.4.27",
+      "locales": {
+        "de_DE": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "es_ES": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "fr_FR": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "it_IT": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "ja": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "nl_NL": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "pl_PL": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "pt_BR": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "ru_RU": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "tr_TR": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "vi": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        },
+        "zh_CN": {
+          "messages": 181,
+          "gutenberg_strings": 4,
+          "contextual_strings": 2,
+          "format_strings": 7
+        }
+      }
+    }
+  },
+  "sha256": {
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "README.md": "42956739a7cf12b1dce75ed6d3d03e2856f7b147102cc6c5da7abe2ffdd312dd",
+    "catalogs/tickloom-popups-de_DE-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "ca767a872e748252e1e4a3a8536d2eecdcd953f4d3cdf9c2fc2e5fc07ebaa8ea",
+    "catalogs/tickloom-popups-de_DE.mo": "13d43705f9f1de2e8445c92fb77b772540477c7eb07ef4adf1710a72af4bdaef",
+    "catalogs/tickloom-popups-de_DE.po": "8166e35edb361db607b70418ae7215c9fd24e432605ef926258f21b8853ee15b",
+    "catalogs/tickloom-popups-es_ES-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "8a4e9d96a794506d03b77cd05ce82444a50dd0d43102f4918a4760d7c345728f",
+    "catalogs/tickloom-popups-es_ES.mo": "d36be864cec34e8f7f52cf974589350c6d23aafe2acf4e3390dbb4a73148c9ec",
+    "catalogs/tickloom-popups-es_ES.po": "310c359e763a3766d96977fb0fca30b3145bbf2d860ca2e090cb599c5d1d0670",
+    "catalogs/tickloom-popups-fr_FR-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "fc29ba510364dd2f63d749de27bd8997cee26828863582dfa2c797a2164e0eb8",
+    "catalogs/tickloom-popups-fr_FR.mo": "3584a3a8a1ff20241c5b75d5b58fefd5998d7efc26aace676c9e302b06980467",
+    "catalogs/tickloom-popups-fr_FR.po": "90dbfd9d41d3593f84621358512efa9d08dce4088f4fa164ef8f4e5d8b267c6c",
+    "catalogs/tickloom-popups-it_IT-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "1afaf080ae09685422de06354438f08322727d633fdcd1a2e9637d622665e8e8",
+    "catalogs/tickloom-popups-it_IT.mo": "62722be2d51a6770e981ee6fecaa99d2f9a739f9d635036c290b05f8d62a9909",
+    "catalogs/tickloom-popups-it_IT.po": "56539f1c65d2bca0322dd7edeec94fc6625c9dbd33f42b82c342d86f7cebb779",
+    "catalogs/tickloom-popups-ja-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "0c0c0bc8ef0e2a87e3dfe44a0652159255fafafc39f49a58407ba6342ed05917",
+    "catalogs/tickloom-popups-ja.mo": "bbe0c667958e68155e7781941255b41a6c601da66b7db99510f952d49aefd526",
+    "catalogs/tickloom-popups-ja.po": "b0f4def540ea4d10d2c89e2c84f2e67c842a6021867d52210bc06bf11c70e443",
+    "catalogs/tickloom-popups-nl_NL-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "60a12deb5881b5f81d5cde165f56059f98ebba74ce07c99c35872f9dbc0ea28f",
+    "catalogs/tickloom-popups-nl_NL.mo": "0af22c5d75b69b9dad3518ed508a8a68734c63327b9bffb69939d8b10cd1e3a5",
+    "catalogs/tickloom-popups-nl_NL.po": "ab33100d66ed6af2f812717483630a8496da5112fc681cad4bf5c109a09a4cf0",
+    "catalogs/tickloom-popups-pl_PL-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "28af6562d97e9b804e8d187c20d46c38ae0b5a013324ed77c5bb4d559bd665d3",
+    "catalogs/tickloom-popups-pl_PL.mo": "a97e6e7b9da4dfdd4d0ab357f69bf568c86dadb66f3b96c457064f6194bb0a03",
+    "catalogs/tickloom-popups-pl_PL.po": "bda043c1eadd89450ae4a857b799edcccf1639f15f10e8de35d68aebea157e12",
+    "catalogs/tickloom-popups-pt_BR-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "94d5c56e19b4d3ccd84a3bd893cadf6a14372180ccd15897889b90d77da1f479",
+    "catalogs/tickloom-popups-pt_BR.mo": "db4d99e61fd81f1cc74c8c1ddd5b15c00ee1c09f23a8922ad864d97ee1bfb11b",
+    "catalogs/tickloom-popups-pt_BR.po": "e06a1fd3398cd685ce52acb5be7c69e44eff9a0ecd8ce1a21029db02be098434",
+    "catalogs/tickloom-popups-ru_RU-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "8ca88c1877a47902495f172c60961ca5bbe346a755b08a1abc5a58809d5ea183",
+    "catalogs/tickloom-popups-ru_RU.mo": "54f3e8e7bd8e4c56e30bf0cd0f2ced58fe93c8bf12c9e3dec8a6d66551b28be3",
+    "catalogs/tickloom-popups-ru_RU.po": "45f063f4a492c26ca3ad3cc755559b45eb20662b1d156a2d582f35d0620dfdf0",
+    "catalogs/tickloom-popups-tr_TR-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "c69bca12765340663e98f3780d2f89401bb96665a572125ef3057200bb09db3c",
+    "catalogs/tickloom-popups-tr_TR.mo": "41907122ed1b5dcb5d8b2fbaf778268b3b4e80a180d4a2a19e2fbed27d901433",
+    "catalogs/tickloom-popups-tr_TR.po": "d8d5eec5fc69654a6db79eaa3059460f7dc83f355875974b7db2ae4d7dd11fe6",
+    "catalogs/tickloom-popups-vi-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "2582ee70b3a0dbe1c340c81fe4dcd3324d04a0d84e1d3fe6c6da0e4c28b3bf7a",
+    "catalogs/tickloom-popups-vi.mo": "fb70f0c17086d6b8f1d19defbd56408d316cbe639991fc096e731b2068b3fd0f",
+    "catalogs/tickloom-popups-vi.po": "6137abd56aea3f4ac74eb7b09c6e98a9f97892b2710e90b4eb2621d0b1138ef6",
+    "catalogs/tickloom-popups-zh_CN-2ae0e65a8f4b45bd3ce393d95bb4c31f.json": "fce62881fbf0faac37b27d0433e884fe7024572fc61c169c9f9e24000a547128",
+    "catalogs/tickloom-popups-zh_CN.mo": "f0f7bb1f64e1834549f5776a0b34c51984e5c27df8f99ca3aab3e1078aef8ff9",
+    "catalogs/tickloom-popups-zh_CN.po": "9659fc2d33a524f6f691387a46f11699f532cc9fdd21963cd3d9ba389e99f1c4",
+    "catalogs/tickloom-popups.pot": "36f37930f51d745ca5b3f04b7fe61e7ebfa1b987960a9d0c624faabeacd6f775",
+    "locales/tickloom-popups-de_DE.zip": "4a630af45fa3896271c33893c2a92cdb33cb9395b9065bd12327a12e9b81a426",
+    "locales/tickloom-popups-es_ES.zip": "edb98b7fec4cdb23d2341b64b30be47c55cf4699fcfd8836a29937e3738ba875",
+    "locales/tickloom-popups-fr_FR.zip": "7fd6434f9d9caccbe51b095cc3a97d62553b1e17115b31c6a2306810cf60a52a",
+    "locales/tickloom-popups-it_IT.zip": "143be64cefc3d787aa51612e2d79d732747511d7497e21ed1a971fe31258167d",
+    "locales/tickloom-popups-ja.zip": "2902d8135c4acfaaa823a7a173f6f93c329a45871fa2ce09c068e28b13d5d6bf",
+    "locales/tickloom-popups-nl_NL.zip": "c2b637f5f722d1fe42329cfcfd297b941ea06666e42a29c9b533fab0530dae5c",
+    "locales/tickloom-popups-pl_PL.zip": "c1e304d80142ac5985c61160a67fd9f1bd8cd168fc10038ed873db4ae6791b6c",
+    "locales/tickloom-popups-pt_BR.zip": "8934691723531770a0f163823d538b477d44a50ad604e12deabf37d3cd123614",
+    "locales/tickloom-popups-ru_RU.zip": "ee4026deabbf6ed96e6a5b50fd945654eae3bddc1a95718306711b271048f387",
+    "locales/tickloom-popups-tr_TR.zip": "a3cd3c8b0a1250c5415953eb53e117e07506766a071bf4556178869ec0c91af6",
+    "locales/tickloom-popups-vi.zip": "56515d40a8a6323366d22bd87b1418e650431a38ca06f24d067d9c5a9ff0f4d3",
+    "locales/tickloom-popups-zh_CN.zip": "0ed1a30539ce1e985d2f251965ed972cb5b46790e056a4d0cf3d383ae92b899f",
+    "tickloom-popups-0.4.9-languages.zip": "4254e7bc78a17352d76d3ba7803a4c32139224aed56a971ee44b81140624441f"
+  }
+}
