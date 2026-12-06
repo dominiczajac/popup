@@ -1,5 +1,5 @@
 === Tickloom Popups ===
-Tags: popup, lightbox, image, marketing
+Tags: popup, lightbox, image, marketing, exit intent
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -7,13 +7,13 @@ Stable tag: 0.4.9
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Open a WordPress lightbox from a link, after a delay, or when the visitor is about to leave.
+Show WordPress lightbox popups on exit intent, scroll, delay or link click, with optional live countdowns.
 
 == Description ==
 
 Create a lightbox with formatted text, links and images from the Media Library in one content editor. Set the popup, border and close button colors. Choose a colored or blurred backdrop. Fit the popup to its content or set its width, height and padding in pixels.
 
-A popup can open from a button or direct link, after a set number of seconds, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
+A popup can open from a button or direct link, after a set number of seconds, after scrolling, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
 
 Choose where each popup can open by device and by page or post. Customize or hide the close button, set an optional closing delay, or pick a Tickloom timer whose deadline closes the popup.
 
