@@ -43,8 +43,8 @@ final class Leads {
         return ! $deadline || $deadline > $now;
     }
 
-    private static function signature( int $id, array $config, int $slot ): string {
-        return hash_hmac( 'sha256', $id . '|' . $config['config_revision'] . '|' . $slot . '|' . self::webhook(), wp_salt( 'nonce' ) );
+    private static function signature( int $id, array $config, int $slot, string $webhook ): string {
+        return hash_hmac( 'sha256', $id . '|' . $config['config_revision'] . '|' . $slot . '|' . $webhook, wp_salt( 'nonce' ) );
     }
 
     public static function form( int $id, array $config, int $now ): array {
@@ -55,7 +55,7 @@ final class Leads {
             'consent' => $config['lead_consent'],
             'provider' => $host ? sprintf( /* translators: %s: webhook hostname. */
                 __( 'Your email address will also be sent to %s.', 'tickloom-popups' ), $host ) : '',
-            'token' => $slot . '.' . self::signature( $id, $config, $slot ),
+            'token' => $slot . '.' . self::signature( $id, $config, $slot, $webhook ),
         );
     }
 
@@ -113,9 +113,10 @@ final class Leads {
         try {
             $lead = Repository::locked( $id, static function () use ( $id, $email, $now, $sent_slot, $parts, $request, &$consent, &$webhook ): int {
                 $config = Repository::published( $id );
+                $webhook = self::webhook();
                 if ( ! $config || ! self::available( $config, $now ) || ! Targeting::country_matches( $config )
                     || ( Targeting::needs_viewer( $config ) && ( ! Frontend::has_viewer( $request ) || ! Targeting::viewer_matches( $config ) ) )
-                    || ! hash_equals( self::signature( $id, $config, $sent_slot ), $parts[2] ) ) {
+                    || ! hash_equals( self::signature( $id, $config, $sent_slot, $webhook ), $parts[2] ) ) {
                     return -1;
                 }
                 $rate_key = 'tickloom_popups_leads_' . $id;
@@ -131,7 +132,6 @@ final class Leads {
                     return 0;
                 }
                 $consent = $config['lead_consent'];
-                $webhook = self::webhook();
                 $id = wp_insert_post( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
                     'post_name' => wp_generate_uuid4(), 'post_title' => wp_slash( $email ),
                     'post_content' => wp_slash( $consent ) ), true );

@@ -183,6 +183,32 @@ try {
         delete_transient( 'tickloom_popups_leads_' . $signup );
     }
     $check( array() === Leads::export_personal( $email )['data'], 'WordPress privacy erasure removes the saved subscription' );
+    $hook_url = 'https://example.invalid/tickloom-fixture';
+    $original_settings = get_option( \Tickloom\Popups\SETTINGS, array() );
+    $delivered = array();
+    $http = static function ( $preempt, array $arguments, string $url ) use ( $hook_url, &$delivered ) {
+        if ( $url === $hook_url ) {
+            $delivered[] = array( 'data' => json_decode( $arguments['body'], true ), 'redirection' => $arguments['redirection'] );
+        }
+        return array( 'headers' => array(), 'body' => '', 'response' => array( 'code' => 204, 'message' => 'No Content' ),
+            'cookies' => array(), 'filename' => null );
+    };
+    add_filter( 'pre_http_request', $http, 10, 3 );
+    try {
+        update_option( \Tickloom\Popups\SETTINGS, array_replace( $original_settings, array( 'lead_webhook' => $hook_url ) ), false );
+        $check( 409 === $post_event( $signup, 'subscribe', $payload, $origin )->get_status(),
+            'A previously displayed form cannot submit to a newly configured webhook' );
+        $signed = $call( $signup )['lead'];
+        $payload['token'] = $signed['token'];
+        $check( true === $post_event( $signup, 'subscribe', $payload, $origin )->get_data()['accepted']
+            && 1 === count( $delivered ) && $email === $delivered[0]['data']['email']
+            && 0 === $delivered[0]['redirection'], 'The configured webhook receives the consent and email once with redirects disabled' );
+    } finally {
+        remove_filter( 'pre_http_request', $http, 10 );
+        update_option( \Tickloom\Popups\SETTINGS, $original_settings, false );
+        Leads::erase_personal( $email );
+        delete_transient( 'tickloom_popups_leads_' . $signup );
+    }
     wp_delete_post( $signup, true );
     array_pop( $ids );
 
