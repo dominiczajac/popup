@@ -150,3 +150,19 @@ a.tickloom-popup-trigger:focus-visible { outline: 2px solid currentColor; outlin
     box-shadow: none;
     pointer-events: none;
 }
+.tickloom-popup-subscription {
+    display: grid;
+    gap: .65rem;
+    margin-block-start: 1rem;
+    text-align: start;
+}
+.tickloom-popup-subscription input[type=email] {
+    box-sizing: border-box;
+    display: block;
+    margin-block-start: .25rem;
+    max-width: 100%;
+    width: 100%;
+}
+.tickloom-popup-subscription-status:empty {
+    display: none;
+}

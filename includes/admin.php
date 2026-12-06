@@ -127,7 +127,7 @@ final class Admin {
 
     private static function form_input(): array {
         return self::input( array_merge(
-            array( 'id', 'revision', 'name', 'status', 'message_html', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+            array( 'id', 'revision', 'name', 'status', 'message_html', 'lead_controls', 'collect_email', 'lead_consent', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
                 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
@@ -233,6 +233,9 @@ final class Admin {
         wp_add_privacy_policy_content( 'Tickloom Popups', wpautop( esc_html__(
             'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
             'tickloom-popups'
+        ) ) . wpautop( esc_html__(
+            'If you enable email subscriptions, Tickloom Popups stores the submitted email address, the popup, the consent statement and the submission time on this website. Administrators can export subscriptions, and the WordPress privacy tools can export or erase a visitor’s subscriptions. If an administrator configures a webhook, new subscriptions are also sent to that service. Explain its privacy terms and retention to visitors before collecting addresses.',
+            'tickloom-popups'
         ) ) );
     }
 
@@ -333,6 +336,7 @@ final class Admin {
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
             'paused' => ! empty( $config['paused'] ) || 'draft' === ( $post->post_status ?? '' ) ? '1' : '',
             'exit_intent' => self::$submitted ? '' : ( ! empty( $config['exit_intent'] ) ? '1' : '' ),
+            'collect_email' => ! isset( self::$submitted['lead_controls'] ) && ! empty( $config['collect_email'] ) ? '1' : '',
             'hide_close' => self::$submitted ? '' : ( ! empty( $config['hide_close'] ) ? '1' : '' ),
             'background_close' => ! isset( self::$submitted['dismissal_controls'] ) && ( $config['background_close'] ?? true ) ? '1' : '',
             'esc_close' => ! isset( self::$submitted['dismissal_controls'] ) && ( $config['esc_close'] ?? true ) ? '1' : '',
@@ -384,6 +388,13 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'Use 0 for no extra limit. The limit counts automatic openings in this browser over the previous 24 hours, 7 days or 30 days. Manual opening is separate.', 'tickloom-popups' ); ?></p>
                 </section>
                 <?php self::targeting( $config ); ?>
+                <section class="tickloom-popup-admin-card">
+                    <h2><?php esc_html_e( 'Email subscriptions', 'tickloom-popups' ); ?></h2>
+                    <input type="hidden" name="lead_controls" value="1">
+                    <?php self::checkbox( 'collect_email', __( 'Collect email addresses with this popup', 'tickloom-popups' ), $value( 'collect_email' ) ); ?>
+                    <?php self::field( 'lead_consent', __( 'Consent statement', 'tickloom-popups' ), $value( 'lead_consent' ), 600 ); ?>
+                    <p class="description"><?php esc_html_e( 'Describe what visitors will receive. They must actively accept this statement to subscribe.', 'tickloom-popups' ); ?></p>
+                </section>
                 <?php self::schedule( $value, $schedule['timezone'] ); ?>
                 <p><button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button></p>
             </form>
@@ -662,10 +673,15 @@ final class Admin {
                 <input type="hidden" name="action" value="tickloom_popups_settings">
                 <p><?php esc_html_e( 'Set display rules in each popup editor.', 'tickloom-popups' ); ?></p>
                 <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                    <?php self::field( 'lead_webhook', __( 'Subscription webhook URL', 'tickloom-popups' ), (string) ( $settings['lead_webhook'] ?? '' ), 2048, 'url' ); ?>
+                    <p class="description"><?php esc_html_e( 'Optional HTTPS destination for new subscriptions. Leave empty to store them only in WordPress.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'cleanup', __( 'Remove popup data when this plugin is deleted', 'tickloom-popups' ), ! empty( $settings['cleanup'] ) ? '1' : '' ); ?>
                     <?php submit_button(); ?>
                 <?php endif; ?>
             </form>
+            <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                <p><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tickloom_popups_export_leads' ), 'tickloom_popups_export_leads' ) ); ?>"><?php esc_html_e( 'Export subscriptions as CSV', 'tickloom-popups' ); ?></a></p>
+            <?php endif; ?>
         </div>
         <?php
     }
@@ -677,9 +693,17 @@ final class Admin {
             wp_die( esc_html__( 'You do not have permission to manage popups.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
         }
         try {
-            $input = self::input( array( 'cleanup' ) );
+            $input = self::input( array( 'cleanup', 'lead_webhook' ) );
             $settings = (array) get_option( SETTINGS, array() );
             $settings['cleanup'] = '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' );
+            if ( isset( $input['lead_webhook'] ) ) {
+                $raw = Config::field( $input, 'lead_webhook', 2048 );
+                $safe = Leads::webhook_url( $raw );
+                if ( '' !== $raw && ( '' === $safe || ! wp_http_validate_url( $safe ) ) ) {
+                    throw new InvalidArgumentException( esc_html__( 'Enter a public HTTPS webhook URL.', 'tickloom-popups' ) );
+                }
+                $settings['lead_webhook'] = $safe;
+            }
             update_option( SETTINGS, $settings, false );
         } catch ( InvalidArgumentException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );

@@ -12,21 +12,25 @@ function tickloom_popups_remove_site_data(): void {
         return;
     }
     global $wpdb;
-    $type = 'tickloom_popup';
-    register_post_type( $type, array( 'public' => false ) );
-    $last = 0;
-    do {
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read the next owned batch, including trashed records, during opt-in uninstall.
-        $ids = $wpdb->get_col( $wpdb->prepare(
-            "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND ID > %d ORDER BY ID ASC LIMIT 100",
-            $type, $last
-        ) );
-        foreach ( $ids as $id ) {
-            $last = (int) $id;
-            wp_delete_post( $last, true );
-        }
-    } while ( count( $ids ) === 100 );
-    unregister_post_type( $type );
+    foreach ( array( 'tickloom_popup_lead', 'tickloom_popup' ) as $type ) {
+        register_post_type( $type, array( 'public' => false ) );
+        $last = 0;
+        do {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read the next owned batch, including trashed records, during opt-in uninstall.
+            $ids = $wpdb->get_col( $wpdb->prepare(
+                "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND ID > %d ORDER BY ID ASC LIMIT 100",
+                $type, $last
+            ) );
+            foreach ( $ids as $id ) {
+                $last = (int) $id;
+                if ( 'tickloom_popup' === $type ) {
+                    delete_transient( 'tickloom_popups_leads_' . $last );
+                }
+                wp_delete_post( $last, true );
+            }
+        } while ( count( $ids ) === 100 );
+        unregister_post_type( $type );
+    }
     foreach ( wp_roles()->role_objects as $role ) {
         $role->remove_cap( 'manage_tickloom_popups' );
     }

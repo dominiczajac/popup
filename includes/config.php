@@ -200,11 +200,19 @@ final class Config {
         }
         $message = self::message( self::field( $input, 'message_html', self::MESSAGE_LIMIT ) );
         self::field( array( 'message_html' => $message ), 'message_html', self::MESSAGE_LIMIT );
+        $collect = '1' === self::choice( $input, 'collect_email', array( '', '1' ),
+            ! isset( $input['lead_controls'] ) && ! empty( $previous['collect_email'] ) ? '1' : '' );
+        $consent = sanitize_text_field( self::field( $input, 'lead_consent', 600, $previous['lead_consent'] ?? '' ) );
+        if ( $collect && '' === $consent ) {
+            throw new InvalidArgumentException( esc_html__( 'Enter a consent statement to collect email addresses.', 'tickloom-popups' ) );
+        }
         return array(
             'schema_version' => self::SCHEMA,
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
             'paused' => '1' === self::choice( $input, 'paused', array( '', '1' ), '' ),
             'message_html' => $message,
+            'collect_email' => $collect,
+            'lead_consent' => $consent,
             'custom_css' => array_key_exists( 'custom_css', $input )
                 ? Custom_CSS::parse( self::field( $input, 'custom_css', Custom_CSS::LIMIT ) )
                 : ( $previous['custom_css'] ?? array() ),
@@ -300,6 +308,10 @@ final class Config {
             self::field( $value, 'message_html', self::MESSAGE_LIMIT );
             self::field( $value, 'close_label', self::CLOSE_LABEL_LIMIT );
             self::field( $value, 'countdown_id', 200 );
+            $consent = self::field( $value, 'lead_consent', 600 );
+            if ( ! is_bool( $value['collect_email'] ?? false ) || ( ! empty( $value['collect_email'] ) && '' === $consent ) ) {
+                return false;
+            }
         } catch ( InvalidArgumentException $error ) {
             return false;
         }

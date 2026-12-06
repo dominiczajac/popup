@@ -28,6 +28,7 @@ require_once __DIR__ . '/includes/countdown.php';
 require_once __DIR__ . '/includes/custom-css.php';
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/repository.php';
+require_once __DIR__ . '/includes/leads.php';
 require_once __DIR__ . '/includes/frontend.php';
 
 register_activation_hook( FILE, static function ( bool $network_wide ): void {
@@ -45,6 +46,7 @@ add_action( 'init', static function (): void {
 } );
 
 Frontend::register();
+Leads::setup();
 if ( is_admin() ) {
     require_once __DIR__ . '/includes/admin.php';
     Admin::register();

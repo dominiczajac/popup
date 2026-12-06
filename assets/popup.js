@@ -232,9 +232,77 @@
         }
     }
 
+    function subscriptionForm(active, subscription) {
+        const output = el('p', 'tickloom-popup-subscription-status');
+        output.setAttribute('role', 'status');
+        if (active.subscribed) {
+            output.textContent = labels.subscribed;
+            return output;
+        }
+        const form = el('form', 'tickloom-popup-subscription');
+        const email = el('input');
+        email.type = 'email';
+        email.autocomplete = 'email';
+        email.required = true;
+        email.maxLength = 254;
+        const address = el('label', '', labels.email);
+        address.append(email);
+        const consent = el('input');
+        consent.type = 'checkbox';
+        consent.required = true;
+        const terms = el('label');
+        terms.append(consent, ' ' + subscription.consent);
+        form.append(address, terms);
+        if (subscription.provider) form.append(el('p', '', subscription.provider));
+        if (http(subscription.privacyUrl)) {
+            const privacy = el('a', '', labels.privacy);
+            privacy.href = subscription.privacyUrl;
+            privacy.rel = 'noopener noreferrer';
+            privacy.target = '_blank';
+            form.append(privacy);
+        }
+        const honeypot = el('input');
+        honeypot.name = 'website';
+        honeypot.hidden = true;
+        honeypot.tabIndex = -1;
+        honeypot.autocomplete = 'off';
+        const submit = el('button', 'tickloom-popup-action', labels.subscribe);
+        submit.type = 'submit';
+        form.append(honeypot, submit, output);
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (session !== active || !active.lead || submit.disabled) return;
+            submit.disabled = true;
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 8000);
+            try {
+                const response = await fetch(endpoint(active.id, 'subscribe'), {
+                    method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+                    headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+                    body: JSON.stringify({ email: email.value, consent: consent.checked, website: honeypot.value, token: active.lead.token })
+                });
+                if (!response.ok || (await response.json()).accepted !== true) throw new Error('Subscription unavailable');
+                active.subscribed = true;
+                output.textContent = labels.subscribed;
+                email.disabled = true;
+                consent.disabled = true;
+                submit.hidden = true;
+                output.tabIndex = -1;
+                output.focus({ preventScroll: true });
+            } catch {
+                output.textContent = labels.subscribeError;
+                submit.disabled = false;
+            } finally {
+                clearTimeout(timeout);
+            }
+        });
+        return form;
+    }
+
     function render(offer, revision) {
         const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
-        const signature = JSON.stringify([revision, offer, hideClose]);
+        const lead = session.lead;
+        const signature = JSON.stringify([revision, offer, hideClose, lead?.consent, lead?.provider, lead?.privacyUrl]);
         if (session.signature === signature) return;
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
@@ -282,7 +350,7 @@
         message.innerHTML = offer.message;
         const image = message.querySelector('img[src][width][height]');
         dialog.toggleAttribute('data-image', Boolean(image));
-        dialog.toggleAttribute('data-image-only', Boolean(image) && !message.textContent.trim());
+        dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !message.textContent.trim());
         if (image) {
             dialog.style.setProperty('--tickloom-popup-image-width', image.width + 'px');
             dialog.style.setProperty('--tickloom-popup-image-ratio', image.width / image.height);
@@ -294,6 +362,7 @@
         dialog.removeAttribute('aria-labelledby');
         dialog.setAttribute('aria-label', title || labels.popup || 'Popup');
         body.replaceChildren(message);
+        if (lead) body.append(subscriptionForm(session, lead));
         if (restoreInside) focusContent();
     }
 
@@ -397,15 +466,15 @@
         return navigator.locks?.request ? navigator.locks.request(key, { signal }, attempt) : false;
     }
 
-    function endpoint(id) {
+    function endpoint(id, action = 'resolve') {
         const source = new URL(root.dataset.resolver, location.href);
         const url = new URL(location.origin);
         url.pathname = source.pathname;
         url.search = source.search;
         const path = url.searchParams.get('rest_route');
         const suffix = /\/0\/resolve(?=\/?$)/;
-        if (path && suffix.test(path)) url.searchParams.set('rest_route', path.replace(suffix, '/' + id + '/resolve'));
-        else if (!path && suffix.test(url.pathname)) url.pathname = url.pathname.replace(suffix, '/' + id + '/resolve');
+        if (path && suffix.test(path)) url.searchParams.set('rest_route', path.replace(suffix, '/' + id + '/' + action));
+        else if (!path && suffix.test(url.pathname)) url.pathname = url.pathname.replace(suffix, '/' + id + '/' + action);
         else throw new Error('Invalid resolver URL');
         return url;
     }
@@ -459,6 +528,9 @@
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
                 || !validPresentation(data.presentation)) throw new Error('Invalid offer');
+            const lead = data.lead;
+            active.lead = lead && text(lead.consent, 600) && lead.consent && text(lead.provider, 320)
+                && text(lead.privacyUrl, 2048) && /^\d{1,10}\.[0-9a-f]{64}$/.test(lead.token) ? lead : null;
             active.devices = data.devices ?? devices;
             if (!Array.isArray(active.devices) || !active.devices.length || !active.devices.every(device => devices.includes(device))) {
                 throw new Error('Invalid device settings');

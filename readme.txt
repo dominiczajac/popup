@@ -69,6 +69,12 @@ Saved headings and Media Library images appear in the content editor. Existing p
 
 The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
+= How do I collect email addresses? =
+
+Enable the form under Email subscriptions in the popup editor and enter a consent statement. Subscribers must check the consent box before submitting. WordPress stores the email, popup reference, consent text and time. Administrators can export a CSV from Popup settings. WordPress personal data tools can export and erase local subscriptions.
+
+An optional HTTPS webhook sends new subscriptions as JSON to a service you configure. The CSV includes the delivery status. Defining `TICKLOOM_POPUPS_WEBHOOK_SECRET` in wp-config.php adds an `X-Tickloom-Signature` header with the HMAC-SHA256 of the JSON body. Update your privacy policy and handle erasure separately at any service that receives addresses.
+
 == Changelog ==
 
 = 0.4.9 =

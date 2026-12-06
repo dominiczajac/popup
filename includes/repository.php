@@ -90,7 +90,7 @@ final class Repository {
         return $candidates;
     }
 
-    private static function locked( int $id, callable $work ): int {
+    public static function locked( int $id, callable $work ): int {
         global $wpdb;
         $key = 'tickloom_popups_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $id );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- MySQL and MariaDB advisory locks are connection-scoped.

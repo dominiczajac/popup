@@ -1,0 +1,216 @@
+<?php
+
+namespace Tickloom\Popups;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+final class Leads {
+    public const TYPE = 'tickloom_popup_lead';
+    private const SLOT_SECONDS = 300;
+    private const RATE = 100;
+
+    public static function register(): void {
+        register_post_type( self::TYPE, array(
+            'public' => false, 'show_ui' => false, 'show_in_rest' => false,
+            'exclude_from_search' => true, 'query_var' => false, 'rewrite' => false, 'can_export' => false,
+            'capabilities' => array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'create_posts',
+                'edit_posts', 'delete_posts', 'publish_posts' ), 'do_not_allow' ),
+        ) );
+    }
+
+    public static function setup(): void {
+        add_action( 'init', array( self::class, 'register' ) );
+        add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'exporters' ) );
+        add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'erasers' ) );
+        add_action( 'admin_post_tickloom_popups_export_leads', array( self::class, 'csv' ) );
+    }
+
+    public static function webhook_url( string $value ): string {
+        return '' !== $value && str_starts_with( $value, 'https://' ) ? Config::url( $value ) : '';
+    }
+
+    private static function webhook(): string {
+        return self::webhook_url( (string) ( get_option( SETTINGS, array() )['lead_webhook'] ?? '' ) );
+    }
+
+    public static function available( array $config, int $now ): bool {
+        if ( empty( $config['collect_email'] ) || 'active' !== Schedule::state( $config, $now ) ) {
+            return false;
+        }
+        $deadline = Countdown::deadline( $config['countdown_id'] ?? '' );
+        return ! $deadline || $deadline > $now;
+    }
+
+    private static function signature( int $id, array $config, int $slot ): string {
+        return hash_hmac( 'sha256', $id . '|' . $config['config_revision'] . '|' . $slot . '|' . self::webhook(), wp_salt( 'nonce' ) );
+    }
+
+    public static function form( int $id, array $config, int $now ): array {
+        $webhook = self::webhook();
+        $host = $webhook ? wp_parse_url( $webhook, PHP_URL_HOST ) : '';
+        $slot = intdiv( $now, self::SLOT_SECONDS );
+        return array(
+            'consent' => $config['lead_consent'],
+            'provider' => $host ? sprintf( /* translators: %s: webhook hostname. */
+                __( 'Your email address will also be sent to %s.', 'tickloom-popups' ), $host ) : '',
+            'token' => $slot . '.' . self::signature( $id, $config, $slot ),
+        );
+    }
+
+    private static function same_site( string $origin ): bool {
+        $site = wp_parse_url( home_url( '/' ) );
+        if ( ! is_array( $site ) || empty( $site['scheme'] ) || empty( $site['host'] ) ) {
+            return false;
+        }
+        $port = $site['port'] ?? ( 'https' === $site['scheme'] ? 443 : 80 );
+        $default = 'https' === $site['scheme'] ? 443 : 80;
+        return strtolower( $origin ) === strtolower( $site['scheme'] . '://' . $site['host'] . ( $default === $port ? '' : ':' . $port ) );
+    }
+
+    public static function submit( \WP_REST_Request $request ): \WP_REST_Response {
+        $id = Config::id( $request->get_url_params()['id'] ?? null );
+        $body = $request->get_json_params();
+        $email = $body['email'] ?? null;
+        $token = $body['token'] ?? null;
+        if ( ! $id || ! self::same_site( $request->get_header( 'origin' ) ) || strlen( $request->get_body() ) > 2048
+            || ! is_string( $email ) || strlen( $email ) > 254 || ! is_email( $email )
+            || ! is_string( $token ) || ! preg_match( '/^([0-9]{1,10})\.([0-9a-f]{64})$/D', $token, $parts )
+            || true !== ( $body['consent'] ?? null ) ) {
+            return new \WP_REST_Response( array( 'accepted' => false ), 400 );
+        }
+        // Silently discard likely bot submissions. A honeypot does not collect personal data.
+        if ( '' !== ( $body['website'] ?? '' ) ) {
+            return new \WP_REST_Response( array( 'accepted' => true ), 200 );
+        }
+        $now = time();
+        $slot = intdiv( $now, self::SLOT_SECONDS );
+        $sent_slot = (int) $parts[1];
+        if ( $sent_slot < $slot - 1 || $sent_slot > $slot ) {
+            return new \WP_REST_Response( array( 'accepted' => false ), 409 );
+        }
+        $consent = '';
+        $webhook = '';
+        try {
+            $lead = Repository::locked( $id, static function () use ( $id, $email, $now, $sent_slot, $parts, &$consent, &$webhook ): int {
+                $config = Repository::published( $id );
+                if ( ! $config || ! self::available( $config, $now ) || ! hash_equals( self::signature( $id, $config, $sent_slot ), $parts[2] ) ) {
+                    return -1;
+                }
+                $rate_key = 'tickloom_popups_leads_' . $id;
+                $rate = get_transient( $rate_key );
+                $minute = intdiv( $now, 60 );
+                $count = ( $rate['minute'] ?? null ) === $minute ? (int) $rate['count'] : 0;
+                if ( $count >= self::RATE ) {
+                    return -2;
+                }
+                set_transient( $rate_key, array( 'minute' => $minute, 'count' => $count + 1 ), 120 );
+                if ( get_posts( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
+                    'title' => $email, 'numberposts' => 1, 'fields' => 'ids' ) ) ) {
+                    return 0;
+                }
+                $consent = $config['lead_consent'];
+                $webhook = self::webhook();
+                $id = wp_insert_post( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
+                    'post_name' => wp_generate_uuid4(), 'post_title' => wp_slash( $email ),
+                    'post_content' => wp_slash( $consent ) ), true );
+                return is_wp_error( $id ) || ! $id ? -3 : $id;
+            } );
+        } catch ( \RuntimeException $error ) {
+            $lead = -2;
+        }
+        if ( $lead < 0 ) {
+            $status = array( -1 => 409, -2 => 429, -3 => 503 )[ $lead ];
+            return new \WP_REST_Response( array( 'accepted' => false ), $status );
+        }
+        if ( $lead > 0 && $webhook ) {
+            $content = wp_json_encode( array( 'event' => 'signup', 'popup_id' => $id, 'email' => $email,
+                'consent' => $consent, 'recorded_at' => gmdate( DATE_ATOM, $now ) ) );
+            $headers = array( 'Content-Type' => 'application/json' );
+            if ( defined( 'TICKLOOM_POPUPS_WEBHOOK_SECRET' ) && TICKLOOM_POPUPS_WEBHOOK_SECRET ) {
+                $headers['X-Tickloom-Signature'] = hash_hmac( 'sha256', $content, TICKLOOM_POPUPS_WEBHOOK_SECRET );
+            }
+            // Optional, administrator-configured integration. The local record is usable even if delivery fails.
+            $result = wp_safe_remote_post( $webhook, array( 'headers' => $headers, 'body' => $content, 'timeout' => 3,
+                'redirection' => 0, 'limit_response_size' => 1024 ) );
+            $status = wp_remote_retrieve_response_code( $result );
+            update_post_meta( $lead, '_tickloom_webhook_delivered', $status >= 200 && $status < 300 ? '1' : '0' );
+        }
+        return new \WP_REST_Response( array( 'accepted' => true ), 200 );
+    }
+
+    public static function exporters( array $exporters ): array {
+        $exporters[ SLUG ] = array( 'exporter_friendly_name' => __( 'Tickloom Popups subscriptions', 'tickloom-popups' ),
+            'callback' => array( self::class, 'export_personal' ) );
+        return $exporters;
+    }
+
+    public static function erasers( array $erasers ): array {
+        $erasers[ SLUG ] = array( 'eraser_friendly_name' => __( 'Tickloom Popups subscriptions', 'tickloom-popups' ),
+            'callback' => array( self::class, 'erase_personal' ) );
+        return $erasers;
+    }
+
+    private static function records( array $query ): array {
+        return get_posts( $query + array( 'post_type' => self::TYPE, 'post_status' => 'private', 'numberposts' => 50,
+            'order' => 'ASC', 'orderby' => 'ID', 'update_post_term_cache' => false ) );
+    }
+
+    public static function export_personal( string $email, int $page = 1 ): array {
+        $posts = self::records( array( 'title' => $email, 'paged' => $page ) );
+        $data = array();
+        foreach ( $posts as $lead ) {
+            $data[] = array( 'group_id' => SLUG, 'group_label' => __( 'Tickloom Popups subscriptions', 'tickloom-popups' ),
+                'item_id' => SLUG . '-' . $lead->ID, 'data' => array(
+                    array( 'name' => __( 'Email', 'tickloom-popups' ), 'value' => $lead->post_title ),
+                    array( 'name' => __( 'Popup ID', 'tickloom-popups' ), 'value' => $lead->post_parent ),
+                    array( 'name' => __( 'Consent', 'tickloom-popups' ), 'value' => $lead->post_content ),
+                    array( 'name' => __( 'Date recorded (UTC)', 'tickloom-popups' ), 'value' => $lead->post_date_gmt ),
+                ) );
+        }
+        return array( 'data' => $data, 'done' => count( $posts ) < 50 );
+    }
+
+    public static function erase_personal( string $email ): array {
+        $posts = self::records( array( 'title' => $email ) );
+        $removed = 0;
+        foreach ( $posts as $lead ) {
+            if ( wp_delete_post( $lead->ID, true ) ) {
+                ++$removed;
+            }
+        }
+        $retained = $removed < count( $posts );
+        return array( 'items_removed' => $removed > 0, 'items_retained' => $retained,
+            'messages' => $retained ? array( __( 'Some subscriptions could not be deleted.', 'tickloom-popups' ) ) : array(),
+            'done' => count( $posts ) < 50 || 0 === $removed );
+    }
+
+    public static function csv(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You cannot export subscriptions.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
+        }
+        check_admin_referer( 'tickloom_popups_export_leads' );
+        nocache_headers();
+        header( 'Content-Type: text/csv; charset=UTF-8' );
+        header( 'Content-Disposition: attachment; filename="tickloom-popup-subscriptions.csv"' );
+        header( 'X-Content-Type-Options: nosniff' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- This is a streamed HTTP response, not a local file.
+        $output = fopen( 'php://output', 'w' );
+        fputcsv( $output, array( 'email', 'popup_id', 'consent', 'recorded_at_utc', 'webhook_delivered' ), ',', '"', '' );
+        for ( $page = 1; ; ++$page ) {
+            $posts = self::records( array( 'paged' => $page ) );
+            foreach ( $posts as $lead ) {
+                $safe = static fn( string $value ): string => preg_match( '/^[\s=+@-]/', $value ) ? "'" . $value : $value;
+                fputcsv( $output, array( $safe( $lead->post_title ), $lead->post_parent, $safe( $lead->post_content ),
+                    $lead->post_date_gmt, get_post_meta( $lead->ID, '_tickloom_webhook_delivered', true ) ), ',', '"', '' );
+            }
+            if ( count( $posts ) < 50 ) {
+                break;
+            }
+        }
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the response stream.
+        fclose( $output );
+        exit;
+    }
+}
