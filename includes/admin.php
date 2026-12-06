@@ -127,8 +127,10 @@ final class Admin {
 
     private static function form_input(): array {
         return self::input( array_merge(
-            array( 'id', 'revision', 'name', 'status', 'message_html', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+            array( 'id', 'revision', 'name', 'status', 'message_html', 'lead_controls', 'collect_email', 'lead_consent',
+                'statistics_controls', 'measure_popup', 'message_variant', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
+                'viewer_role', 'countries', 'cart_controls', 'cart_required', 'cart_product', 'mobile_exit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
                 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
                 'exit_intent', 'view_limit', 'view_period' ),
@@ -231,7 +233,13 @@ final class Admin {
 
     public static function privacy(): void {
         wp_add_privacy_policy_content( 'Tickloom Popups', wpautop( esc_html__(
-            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not collect submissions or store visitor identifiers. Your hosting service may keep standard access logs.',
+            'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not assign visitor identifiers. Your hosting service may keep standard access logs.',
+            'tickloom-popups'
+        ) ) . wpautop( esc_html__(
+            'If you enable email subscriptions, Tickloom Popups stores the submitted email address, the popup, the consent statement and the submission time on this website. Administrators can export subscriptions, and the WordPress privacy tools can export or erase a visitor’s subscriptions. If an administrator configures a webhook, new subscriptions are also sent to that service. Explain its privacy terms and retention to visitors before collecting addresses.',
+            'tickloom-popups'
+        ) ) . wpautop( esc_html__(
+            'Optional aggregate statistics count popup displays, content link clicks and successful subscriptions. They are stored per popup and variant, with no visitor identifiers, cookies or event histories. In an A/B test, browser session storage keeps the same variant for the current tab.',
             'tickloom-popups'
         ) ) );
     }
@@ -333,6 +341,9 @@ final class Admin {
             'revision' => (string) ( $config['config_revision'] ?? 0 ),
             'paused' => ! empty( $config['paused'] ) || 'draft' === ( $post->post_status ?? '' ) ? '1' : '',
             'exit_intent' => self::$submitted ? '' : ( ! empty( $config['exit_intent'] ) ? '1' : '' ),
+            'mobile_exit' => self::$submitted ? '' : ( ! empty( $config['mobile_exit'] ) ? '1' : '' ),
+            'collect_email' => ! isset( self::$submitted['lead_controls'] ) && ! empty( $config['collect_email'] ) ? '1' : '',
+            'measure_popup' => ! isset( self::$submitted['statistics_controls'] ) && ! empty( $config['measure_popup'] ) ? '1' : '',
             'hide_close' => self::$submitted ? '' : ( ! empty( $config['hide_close'] ) ? '1' : '' ),
             'background_close' => ! isset( self::$submitted['dismissal_controls'] ) && ( $config['background_close'] ?? true ) ? '1' : '',
             'esc_close' => ! isset( self::$submitted['dismissal_controls'] ) && ( $config['esc_close'] ?? true ) ? '1' : '',
@@ -370,6 +381,8 @@ final class Admin {
                     </div>
                     <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Scroll distance is measured from the top of the page. Enter 0 to disable either trigger.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) ); ?>
+                    <?php self::checkbox( 'mobile_exit', __( 'Open on mobile exit intent', 'tickloom-popups' ), $value( 'mobile_exit' ) ); ?>
+                    <p class="description"><?php esc_html_e( 'Mobile exit intent uses a quick upward scroll after reading further down the page. It does not intercept the browser’s Back button.', 'tickloom-popups' ); ?></p>
                     <p class="description"><?php esc_html_e( 'Exit intent detects a mouse leaving through the top of the browser viewport. The first trigger to show a popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
                     <div class="tickloom-popup-fields">
                         <?php
@@ -384,6 +397,24 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'Use 0 for no extra limit. The limit counts automatic openings in this browser over the previous 24 hours, 7 days or 30 days. Manual opening is separate.', 'tickloom-popups' ); ?></p>
                 </section>
                 <?php self::targeting( $config ); ?>
+                <section class="tickloom-popup-admin-card">
+                    <h2><?php esc_html_e( 'Email subscriptions', 'tickloom-popups' ); ?></h2>
+                    <input type="hidden" name="lead_controls" value="1">
+                    <?php self::checkbox( 'collect_email', __( 'Collect email addresses with this popup', 'tickloom-popups' ), $value( 'collect_email' ) ); ?>
+                    <?php self::field( 'lead_consent', __( 'Consent statement', 'tickloom-popups' ), $value( 'lead_consent' ), 600 ); ?>
+                    <p class="description"><?php esc_html_e( 'Describe what visitors will receive. They must actively accept this statement to subscribe.', 'tickloom-popups' ); ?></p>
+                </section>
+                <section class="tickloom-popup-admin-card">
+                    <h2><?php esc_html_e( 'Statistics and A/B test', 'tickloom-popups' ); ?></h2>
+                    <input type="hidden" name="statistics_controls" value="1">
+                    <?php self::checkbox( 'measure_popup', __( 'Count popup displays, link clicks and subscriptions', 'tickloom-popups' ), $value( 'measure_popup' ) ); ?>
+                    <p><label for="tickloom-popup-variant"><?php esc_html_e( 'Variant B content (optional)', 'tickloom-popups' ); ?></label>
+                        <textarea id="tickloom-popup-variant" name="message_variant" class="large-text" rows="4" maxlength="<?php echo esc_attr( (string) Config::MESSAGE_LIMIT ); ?>"><?php echo esc_textarea( $value( 'message_variant' ) ); ?></textarea></p>
+                    <p class="description"><?php esc_html_e( 'Leave blank to count the main popup only. With statistics on, variant B is shown to roughly half of visitors. Changing the content starts a new set of counts.', 'tickloom-popups' ); ?></p>
+                    <?php if ( $id && ! empty( $config['measure_popup'] ) ) : ?>
+                        <?php self::statistics_summary( $id, $config ); ?>
+                    <?php endif; ?>
+                </section>
                 <?php self::schedule( $value, $schedule['timezone'] ); ?>
                 <p><button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button></p>
             </form>
@@ -407,6 +438,30 @@ final class Admin {
                 <?php endif; ?>
             </aside>
         </div>
+        <?php
+    }
+
+    private static function statistics_summary( int $id, array $config ): void {
+        $rows = Statistics::totals( $id, $config );
+        ?>
+        <table class="widefat striped">
+            <thead><tr>
+                <th scope="col"><?php esc_html_e( 'Variant', 'tickloom-popups' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Displays', 'tickloom-popups' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Link clicks', 'tickloom-popups' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Subscriptions', 'tickloom-popups' ); ?></th>
+            </tr></thead>
+            <tbody>
+                <?php foreach ( $rows as $variant => $counts ) : ?>
+                    <?php if ( 'b' === $variant && empty( $config['message_variant'] ) ) continue; ?>
+                    <tr><th scope="row"><?php echo esc_html( strtoupper( $variant ) ); ?></th>
+                        <?php foreach ( Statistics::EVENTS as $event ) : ?>
+                            <td><?php echo esc_html( number_format_i18n( (int) ( $counts[ $event ] ?? 0 ) ) ); ?></td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
         <?php
     }
 
@@ -571,6 +626,27 @@ final class Admin {
                 endforeach; ?>
             </fieldset>
             <p class="description"><?php esc_html_e( 'Device types use viewport width. Leaving all boxes unchecked shows the popup on all devices.', 'tickloom-popups' ); ?></p>
+            <?php
+            $roles = array( '' => __( 'Everyone', 'tickloom-popups' ), 'guest' => __( 'Logged-out visitors', 'tickloom-popups' ), 'member' => __( 'Any logged-in user', 'tickloom-popups' ) );
+            foreach ( wp_roles()->get_names() as $slug => $label ) {
+                if ( preg_match( '/^[a-z0-9_-]{1,60}$/D', $slug ) ) {
+                    $roles[ 'role:' . $slug ] = translate_user_role( $label );
+                }
+            }
+            self::select( 'viewer_role', __( 'WordPress audience', 'tickloom-popups' ), self::$submitted['viewer_role'] ?? ( $settings['viewer_role'] ?? '' ), $roles );
+            ?>
+            <?php if ( class_exists( '\WC_Geolocation' ) || ! empty( $settings['countries'] ) ) : ?>
+                <?php self::field( 'countries', __( 'Countries', 'tickloom-popups' ), self::$submitted['countries'] ?? implode( ', ', $settings['countries'] ?? array() ), 160 ); ?>
+                <p class="description"><?php esc_html_e( 'Optional two-letter country codes, separated by commas. Uses your store’s configured local geolocation or proxy headers. Visitors with an unknown country do not match.', 'tickloom-popups' ); ?></p>
+            <?php endif; ?>
+            <?php if ( function_exists( 'WC' ) || ! empty( $settings['cart_required'] ) || ! empty( $settings['cart_product'] ) ) : ?>
+                <input type="hidden" name="cart_controls" value="1">
+                <?php self::checkbox( 'cart_required', __( 'Only show with items in the WooCommerce cart', 'tickloom-popups' ),
+                    self::$submitted['cart_required'] ?? ( ! isset( self::$submitted['cart_controls'] ) && ! empty( $settings['cart_required'] ) ? '1' : '' ) ); ?>
+                <?php self::field( 'cart_product', __( 'Cart product or variation ID', 'tickloom-popups' ),
+                    self::$submitted['cart_product'] ?? (string) ( $settings['cart_product'] ?? 0 ), 16, 'number' ); ?>
+                <p class="description"><?php esc_html_e( 'Use a specific product for an upsell. Combine the non-empty cart rule with exit intent to show a reminder before a visitor leaves. Use 0 for any product.', 'tickloom-popups' ); ?></p>
+            <?php endif; ?>
         </section>
         <?php
     }
@@ -662,10 +738,15 @@ final class Admin {
                 <input type="hidden" name="action" value="tickloom_popups_settings">
                 <p><?php esc_html_e( 'Set display rules in each popup editor.', 'tickloom-popups' ); ?></p>
                 <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                    <?php self::field( 'lead_webhook', __( 'Subscription webhook URL', 'tickloom-popups' ), (string) ( $settings['lead_webhook'] ?? '' ), 2048, 'url' ); ?>
+                    <p class="description"><?php esc_html_e( 'Optional HTTPS destination for new subscriptions. Leave empty to store them only in WordPress.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'cleanup', __( 'Remove popup data when this plugin is deleted', 'tickloom-popups' ), ! empty( $settings['cleanup'] ) ? '1' : '' ); ?>
                     <?php submit_button(); ?>
                 <?php endif; ?>
             </form>
+            <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                <p><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tickloom_popups_export_leads' ), 'tickloom_popups_export_leads' ) ); ?>"><?php esc_html_e( 'Export subscriptions as CSV', 'tickloom-popups' ); ?></a></p>
+            <?php endif; ?>
         </div>
         <?php
     }
@@ -677,9 +758,17 @@ final class Admin {
             wp_die( esc_html__( 'You do not have permission to manage popups.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
         }
         try {
-            $input = self::input( array( 'cleanup' ) );
+            $input = self::input( array( 'cleanup', 'lead_webhook' ) );
             $settings = (array) get_option( SETTINGS, array() );
             $settings['cleanup'] = '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' );
+            if ( isset( $input['lead_webhook'] ) ) {
+                $raw = Config::field( $input, 'lead_webhook', 2048 );
+                $safe = Leads::webhook_url( $raw );
+                if ( '' !== $raw && ( '' === $safe || ! wp_http_validate_url( $safe ) ) ) {
+                    throw new InvalidArgumentException( esc_html__( 'Enter a public HTTPS webhook URL.', 'tickloom-popups' ) );
+                }
+                $settings['lead_webhook'] = $safe;
+            }
             update_option( SETTINGS, $settings, false );
         } catch ( InvalidArgumentException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );

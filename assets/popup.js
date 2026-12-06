@@ -5,10 +5,14 @@
     const labels = JSON.parse(root.dataset.copy);
     const preview = root.dataset.preview ? JSON.parse(root.dataset.preview) : null;
     const idPattern = /^[1-9][0-9]{0,15}$/;
+    const signedToken = /^\d{1,10}\.[0-9a-f]{64}$/;
     const validId = id => idPattern.test(id) && Number.isSafeInteger(Number(id));
     const fragmentId = hash => /^#tickloom-popup-([1-9][0-9]{0,15})$/.exec(hash)?.[1];
     const text = (value, size) => typeof value === 'string' && value.length <= size;
     const http = value => text(value, 2048) && /^https?:\/\//i.test(value);
+    const request = (url, options) => fetch(url, {
+        credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', ...options
+    });
     const tablet = matchMedia('(min-width: 768px)');
     const desktop = matchMedia('(min-width: 1024px)');
     const devices = ['mobile', 'tablet', 'desktop'];
@@ -16,8 +20,9 @@
     const candidates = JSON.parse(root.dataset.automatic || '[]');
     const delayed = candidates.filter(item => item.after > 0).sort((a, b) => a.after - b.after || a.id - b.id);
     const exits = candidates.filter(item => item.exit);
+    const mobileExits = candidates.filter(item => item.mobileExit);
     const scrolled = candidates.filter(item => item.scroll > 0).sort((a, b) => a.scroll - b.scroll || a.id - b.id);
-    const attempted = { delay: new Set(), exit: new Set(), scroll: new Set() };
+    const attempted = { delay: new Set(), exit: new Set(), mobile_exit: new Set(), scroll: new Set() };
     let automaticDone = false;
     let automaticTimer;
     let dialog, heading, body, controls, closeButton, progress;
@@ -25,6 +30,7 @@
     let pending = null;
     let refreshTimer, expiryTimer, closingTimer;
     let lastHash;
+    let mobileSample;
 
     function el(tag, className = '', value = '') {
         const node = document.createElement(tag);
@@ -232,9 +238,52 @@
         }
     }
 
+    function subscriptionForm(active, markup) {
+        const template = el('template');
+        template.innerHTML = markup;
+        const form = template.content.firstElementChild;
+        const { email, consent, website } = form.elements;
+        const submit = form.querySelector('button');
+        const output = form.querySelector('[role=status]');
+        if (active.subscribed) {
+            output.textContent = labels.subscribed;
+            return output;
+        }
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (session !== active || !active.lead || submit.disabled) return;
+            submit.disabled = true;
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 8000);
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (active.viewerNonce) headers['X-WP-Nonce'] = active.viewerNonce;
+                const response = await request(endpoint(active.id, 'subscribe'), {
+                    method: 'POST', credentials: active.viewerNonce ? 'same-origin' : 'omit',
+                    headers, signal: controller.signal,
+                    body: JSON.stringify({ email: email.value, consent: consent.checked, website: website.value,
+                        token: active.lead.token, statistics: active.statistics })
+                });
+                if (!response.ok || (await response.json()).accepted !== true) throw new Error();
+                active.subscribed = true;
+                output.textContent = labels.subscribed;
+                form.replaceWith(output);
+                output.tabIndex = -1;
+                output.focus({ preventScroll: true });
+            } catch {
+                output.textContent = labels.subscribeError;
+                submit.disabled = false;
+            } finally {
+                clearTimeout(timeout);
+            }
+        });
+        return form;
+    }
+
     function render(offer, revision) {
         const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
-        const signature = JSON.stringify([revision, offer, hideClose]);
+        const lead = session.lead;
+        const signature = JSON.stringify([revision, offer, hideClose, lead?.html]);
         if (session.signature === signature) return;
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
@@ -282,7 +331,7 @@
         message.innerHTML = offer.message;
         const image = message.querySelector('img[src][width][height]');
         dialog.toggleAttribute('data-image', Boolean(image));
-        dialog.toggleAttribute('data-image-only', Boolean(image) && !message.textContent.trim());
+        dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !message.textContent.trim());
         if (image) {
             dialog.style.setProperty('--tickloom-popup-image-width', image.width + 'px');
             dialog.style.setProperty('--tickloom-popup-image-ratio', image.width / image.height);
@@ -294,6 +343,13 @@
         dialog.removeAttribute('aria-labelledby');
         dialog.setAttribute('aria-label', title || labels.popup || 'Popup');
         body.replaceChildren(message);
+        message.addEventListener('click', event => {
+            if (event.target.closest?.('a[href]') && session && !session.clicked) {
+                session.clicked = true;
+                record(session, 'click');
+            }
+        });
+        if (lead) body.append(subscriptionForm(session, lead.html));
         if (restoreInside) focusContent();
     }
 
@@ -323,9 +379,9 @@
         if (!canTryAutomatic()) return;
         const distance = source === 'scroll' ? Math.min(99999, Math.max(0, Math.floor(window.scrollY))) : 0;
         if (source === 'scroll' && distance < scrolled[0].scroll) return;
-        const list = source === 'exit' ? exits : source === 'scroll' ? scrolled : delayed;
+        const list = source === 'exit' ? exits : source === 'mobile_exit' ? mobileExits : source === 'scroll' ? scrolled : delayed;
         const next = list.find(item => (
-            source === 'scroll' ? item.scroll <= distance : source === 'exit' || item.after * 1000 <= performance.now()
+            source === 'scroll' ? item.scroll <= distance : source !== 'delay' || item.after * 1000 <= performance.now()
         ) && eligible(item, source));
         if (next) {
             attempted[source].add(next.id);
@@ -337,6 +393,20 @@
 
     function onScroll() {
         tryAutomatic('scroll');
+    }
+
+    function onMobileExit() {
+        if (!canTryAutomatic() || currentDevice() === 'desktop' || !matchMedia('(pointer: coarse)').matches) {
+            mobileSample = null;
+            return;
+        }
+        const sample = { top: Math.max(0, window.scrollY), now: performance.now() };
+        if (!mobileSample || sample.now - mobileSample.now > 350 || sample.top > mobileSample.top) {
+            mobileSample = sample;
+        } else if (mobileSample.top >= 300 && mobileSample.top - sample.top >= 150) {
+            mobileSample = sample;
+            tryAutomatic('mobile_exit');
+        }
     }
 
     function finishAutomatic(active) {
@@ -397,17 +467,37 @@
         return navigator.locks?.request ? navigator.locks.request(key, { signal }, attempt) : false;
     }
 
-    function endpoint(id) {
+    function endpoint(id, action = 'resolve') {
         const source = new URL(root.dataset.resolver, location.href);
         const url = new URL(location.origin);
         url.pathname = source.pathname;
         url.search = source.search;
         const path = url.searchParams.get('rest_route');
-        const suffix = /\/0\/resolve(?=\/?$)/;
-        if (path && suffix.test(path)) url.searchParams.set('rest_route', path.replace(suffix, '/' + id + '/resolve'));
-        else if (!path && suffix.test(url.pathname)) url.pathname = url.pathname.replace(suffix, '/' + id + '/resolve');
-        else throw new Error('Invalid resolver URL');
+        const route = path || url.pathname;
+        const target = route.replace(/\/0\/resolve(?=\/?$)/, '/' + id + '/' + action);
+        if (target === route) throw new Error();
+        if (path) url.searchParams.set('rest_route', target);
+        else url.pathname = target;
         return url;
+    }
+
+    const variantKey = id => 'tickloom-popup-ab:' + root.dataset.frequencyScope + ':' + id;
+
+    function previousVariant(id) {
+        try {
+            const arm = sessionStorage.getItem(variantKey(id));
+            if (arm === 'a' || arm === 'b') return arm;
+        } catch {}
+    }
+
+    function record(active, event) {
+        if (!active.statistics) return;
+        const { variant, token } = active.statistics;
+        request(endpoint(active.id, 'measure'), {
+            method: 'POST',
+            keepalive: true, headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event, variant, token })
+        }).catch(() => {});
     }
 
     async function refresh() {
@@ -419,23 +509,44 @@
         pending = controller;
         const current = () => session === active && pending === controller && !document.hidden;
         const start = performance.now();
-        const timeout = setTimeout(() => controller.abort(), 8000);
+        let timeout = setTimeout(() => controller.abort(), 8000);
         try {
             const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
             const url = endpoint(active.id);
             url.searchParams.set('request_token', token);
             url.searchParams.set('device', currentDevice());
             url.searchParams.set('view', 'lightbox');
+            url.searchParams.set('viewer_support', '1');
+            url.searchParams.set('measure', '1');
+            const variant = active.statistics?.variant || previousVariant(active.id);
+            if (variant) url.searchParams.set('variant', variant);
             if (active.source) {
                 url.searchParams.set('trigger', active.source);
                 if (active.source === 'delay') url.searchParams.set('elapsed', Math.min(86400, Math.floor(start / 1000)));
                 if (active.source === 'scroll') url.searchParams.set('distance', active.distance);
             }
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
-            const response = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
-                redirect: 'error', signal: controller.signal });
-            if (!response.ok) throw new Error('Resolver unavailable');
-            const data = await response.json();
+            const resolve = async () => {
+                if (active.viewerNonce) url.searchParams.set('viewer', '1');
+                const response = await request(url, { credentials: active.viewerNonce ? 'same-origin' : 'omit',
+                    headers: active.viewerNonce ? { 'X-WP-Nonce': active.viewerNonce } : undefined,
+                    signal: controller.signal });
+                if (!response.ok) throw new Error();
+                return response.json();
+            };
+            let data = await resolve();
+            if (data.viewerRequired === true && !active.viewerNonce && current() && root.dataset.viewer) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => controller.abort(), 12000);
+                const context = new URL(root.dataset.viewer, location.href);
+                if (context.origin !== location.origin) throw new Error();
+                const response = await request(context, { credentials: 'same-origin', signal: controller.signal });
+                if (!response.ok) throw new Error();
+                const viewer = await response.json();
+                if (!text(viewer.nonce, 32) || !viewer.nonce) throw new Error();
+                active.viewerNonce = viewer.nonce;
+                data = await resolve();
+            }
             if (!current()) return;
             if (data.schemaVersion !== 1 || data.popupId !== active.id || data.requestToken !== token
                 || ![data.serverNow, data.validUntil].every(Number.isSafeInteger) || data.serverNow < 1
@@ -458,10 +569,19 @@
                 return;
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
-                || !validPresentation(data.presentation)) throw new Error('Invalid offer');
+                || !validPresentation(data.presentation)) throw new Error();
+            const lead = data.lead;
+            active.lead = lead && text(lead.html, 4800) && signedToken.test(lead.token) ? lead : null;
+            const stats = data.statistics;
+            active.statistics = stats && (stats.variant === 'a' || stats.variant === 'b')
+                && signedToken.test(stats.token) ? stats : null;
+            if (active.statistics?.experiment) {
+                try { sessionStorage.setItem(variantKey(active.id), active.statistics.variant); }
+                catch {}
+            }
             active.devices = data.devices ?? devices;
             if (!Array.isArray(active.devices) || !active.devices.length || !active.devices.every(device => devices.includes(device))) {
-                throw new Error('Invalid device settings');
+                throw new Error();
             }
             if (!active.devices.includes(currentDevice())) {
                 if (active.source) finishAutomatic(active);
@@ -480,7 +600,12 @@
                 active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
                 if (!checkClosing()) return false;
                 render(data.presentation, data.revision);
-                return show();
+                const shown = show();
+                if (shown && !active.measured && active.statistics) {
+                    active.measured = true;
+                    record(active, 'view');
+                }
+                return shown;
             };
             const frequency = data.presentation.frequency;
             const shown = active.source && !active.opened && frequency
@@ -595,6 +720,7 @@
     });
     if (delayed.length) addEventListener('pageshow', scheduleAutomatic);
     if (scrolled.length) addEventListener('scroll', onScroll, { passive: true });
+    if (mobileExits.length) addEventListener('scroll', onMobileExit, { passive: true });
     if (exits.length) {
         document.addEventListener('pointerout', event => {
             if (event.pointerType === 'mouse' && event.relatedTarget === null && event.clientY <= 10

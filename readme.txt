@@ -1,19 +1,19 @@
 === Tickloom Popups ===
-Tags: popup, lightbox, image, marketing
+Tags: popup, lightbox, image, marketing, exit intent
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.9
+Stable tag: 0.5.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Open a WordPress lightbox from a link, after a delay, or when the visitor is about to leave.
+Show WordPress lightbox popups on exit intent, scroll, delay or link click, with optional live countdowns.
 
 == Description ==
 
 Create a lightbox with formatted text, links and images from the Media Library in one content editor. Set the popup, border and close button colors. Choose a colored or blurred backdrop. Fit the popup to its content or set its width, height and padding in pixels.
 
-A popup can open from a button or direct link, after a set number of seconds, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
+A popup can open from a button or direct link, after a set number of seconds, after scrolling, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
 
 Choose where each popup can open by device and by page or post. Customize or hide the close button, set an optional closing delay, or pick a Tickloom timer whose deadline closes the popup.
 
@@ -43,6 +43,12 @@ Paste a public page address ending in #tickloom-popup-123 into the Promo Bars bu
 
 Under Opening, set the delay in seconds or the scroll distance in pixels from the top of the page. Enter 0 to disable either trigger. Exit intent detects a mouse leaving through the top of the browser viewport on a visible page. Triggers can work together. The first to display a popup wins, with at most one automatic opening during a page visit. Schedules, display rules, automatic display limits and linked timer deadlines still apply. The plugin does not interrupt an active form field or another modal.
 
+Mobile exit intent uses a quick upward scroll on touch devices after the visitor has moved down the page. It does not intercept navigation.
+
+= Can I target users or WooCommerce shoppers? =
+
+Display rules can select logged-out visitors, logged-in visitors or a WordPress role. With WooCommerce, target countries using your existing local geolocation or proxy configuration. Use a cart product rule for upsells or pair a non-empty cart rule with exit intent for an on-site cart reminder. Login and cart rules read the existing session only when needed. The plugin does not send cart recovery emails.
+
 = How do I limit automatic displays? =
 
 Under Opening, set Automatic display limit and choose Day, Week or Month. The limit applies per popup and browser over a rolling period of 24 hours, 7 days or 30 days. An opening counts when the modal is shown. Manual openings and the admin preview are separate. Use 0 for no extra limit. Automatic openings with a limit require browser local storage and cross-tab synchronization through Web Locks.
@@ -69,7 +75,20 @@ Saved headings and Media Library images appear in the content editor. Existing p
 
 The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
 
+= How do I collect email addresses? =
+
+Enable the form under Email subscriptions in the popup editor and enter a consent statement. Subscribers must check the consent box before submitting. WordPress stores the email, popup reference, consent text and time. Administrators can export a CSV from Popup settings. WordPress personal data tools can export and erase local subscriptions.
+
+An optional HTTPS webhook sends new subscriptions as JSON to a service you configure. The CSV includes the delivery status. Defining `TICKLOOM_POPUPS_WEBHOOK_SECRET` in wp-config.php adds an `X-Tickloom-Signature` header with the HMAC-SHA256 of the JSON body. Update your privacy policy and handle erasure separately at any service that receives addresses.
+
+= How do I measure a popup or compare two messages? =
+
+Enable Statistics and A/B test in the popup editor. It counts displays, a content link click per opening and new subscriptions. Add variant B to compare its content with the main message. Totals are stored locally. The browser keeps an experiment variant for the current tab without cookies. Editing either message starts a new set of counts. The counts measure events, with no attempt to identify unique people.
+
 == Changelog ==
+
+= 0.5.0 =
+* Add opt-in subscriptions and webhooks, local statistics and A/B testing, mobile exit intent and role, country and cart rules.
 
 = 0.4.9 =
 * Add a per-popup CSS editor with syntax highlighting and scoped appearance overrides.

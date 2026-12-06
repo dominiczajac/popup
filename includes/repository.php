@@ -84,17 +84,18 @@ final class Repository {
             $settings = Targeting::settings( $config );
             if ( Targeting::allows_page( $settings, $page ) ) {
                 $candidates[] = array( 'id' => (int) $id, 'after' => $config['open_after'],
-                    'exit' => $config['exit_intent'], 'scroll' => $config['scroll_after'], 'devices' => $settings['devices'] );
+                    'exit' => $config['exit_intent'], 'scroll' => $config['scroll_after'], 'devices' => $settings['devices'] )
+                    + ( ! empty( $config['mobile_exit'] ) ? array( 'mobileExit' => true ) : array() );
             }
         }
         return $candidates;
     }
 
-    private static function locked( int $id, callable $work ): int {
+    public static function locked( int $id, callable $work, int $wait_seconds = 0 ): int {
         global $wpdb;
         $key = 'tickloom_popups_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $id );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- MySQL and MariaDB advisory locks are connection-scoped.
-        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $key ) ) ) {
+        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $key, $wait_seconds ) ) ) {
             throw new RuntimeException( esc_html__( 'A popup is being updated or the database cannot lock edits. Reload and try again.', 'tickloom-popups' ) );
         }
         try {
@@ -197,7 +198,7 @@ final class Repository {
     }
 
     private static function has_automatic_trigger( array $config ): bool {
-        return $config['open_after'] > 0 || $config['scroll_after'] > 0 || $config['exit_intent'];
+        return $config['open_after'] > 0 || $config['scroll_after'] > 0 || $config['exit_intent'] || ! empty( $config['mobile_exit'] );
     }
 
     private static function update_post( int $id, string $title, string $status ): void {

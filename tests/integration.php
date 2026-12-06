@@ -1,8 +1,10 @@
 <?php
 
 use Tickloom\Popups\Config;
+use Tickloom\Popups\Leads;
 use Tickloom\Popups\Repository;
 use Tickloom\Popups\Schedule;
+use Tickloom\Popups\Statistics;
 use Tickloom\Popups\Targeting;
 
 if ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() || 'popups_lab' !== DB_NAME ) {
@@ -91,6 +93,8 @@ $reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1'
 $rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
 $check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
     && Targeting::valid( $rules ), 'ID and path rules normalize and round-trip' );
+$large_product = Targeting::from_form( array( 'targeting_controls' => '1', 'cart_product' => '123456789' ), array() );
+$check( 123456789 === $large_product['cart_product'] && Targeting::valid( $large_product ), 'Cart targeting accepts product IDs above five digits' );
 $legacy = Config::stored( array(
     'schema_version' => 1, 'config_revision' => 7, 'paused' => false,
     'schedule' => Schedule::from_form( array(), 'UTC' ), 'public_heading' => 'Legacy offer',
@@ -143,6 +147,80 @@ try {
         && str_contains( $call( $long_popup, true )['presentation']['message'], 'older popup script' ),
         'Long Unicode content is complete in the lightbox and the old client receives a short refresh message' );
     wp_delete_post( $long_popup, true );
+    array_pop( $ids );
+
+    $ids[] = $signup = Repository::save( 0, 0, 'Signup and measurement fixture', 'publish', array(
+        'message_html' => '<p>Variant A</p>', 'message_variant' => '<p>Variant B</p>', 'measure_popup' => '1',
+        'collect_email' => '1', 'lead_consent' => 'Send me the test newsletter.' ) );
+    $offer = $call( $signup, false, array( 'measure' => '1', 'variant' => 'b' ) );
+    $check( '<p>Variant B</p>' === $offer['presentation']['message'] && 'b' === $offer['statistics']['variant']
+        && ! isset( $call( $signup, true )['lead'] ), 'Modern readers get their assigned variant and the consent form; cached legacy clients get no form' );
+    $post_event = static function ( int $id, string $action, array $data, string $origin ): WP_REST_Response {
+        $request = new WP_REST_Request( 'POST', '/tickloom-popups/v1/popups/' . $id . '/' . $action );
+        $request->set_header( 'Origin', $origin );
+        $request->set_header( 'Content-Type', 'application/json' );
+        $request->set_body( wp_json_encode( $data ) );
+        return rest_do_request( $request );
+    };
+    $origin = rtrim( home_url( '/' ), '/' );
+    $email = 'popup-fixture@example.invalid';
+    $payload = array( 'email' => $email, 'token' => $offer['lead']['token'], 'consent' => true, 'statistics' => $offer['statistics'] );
+    try {
+        $check( 400 === $post_event( $signup, 'subscribe', array_replace( $payload, array( 'consent' => false ) ), $origin )->get_status()
+            && 400 === $post_event( $signup, 'subscribe', $payload, 'https://other.invalid' )->get_status(),
+            'Signup rejects missing consent and cross-origin requests' );
+        $check( 204 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
+            'token' => $offer['statistics']['token'] ), $origin )->get_status(), 'An opted-in display increments its variant count' );
+        $check( true === $post_event( $signup, 'subscribe', $payload, $origin )->get_data()['accepted']
+            && true === $post_event( $signup, 'subscribe', $payload, $origin )->get_data()['accepted'],
+            'Submitting the same address twice returns success without exposing whether it was already saved' );
+        $total = Statistics::totals( $signup, Repository::config( $signup ) );
+        $check( array( 'view' => 1, 'click' => 0, 'signup' => 1 ) === $total['b']
+            && 1 === count( Leads::export_personal( $email )['data'] ),
+            'WordPress privacy export reads one record and aggregate counts contain no duplicate subscriptions' );
+    } finally {
+        Leads::erase_personal( $email );
+        delete_transient( 'tickloom_popups_leads_' . $signup );
+    }
+    $check( array() === Leads::export_personal( $email )['data'], 'WordPress privacy erasure removes the saved subscription' );
+    $hook_url = 'https://example.invalid/tickloom-fixture';
+    $original_settings = get_option( \Tickloom\Popups\SETTINGS, array() );
+    $delivered = array();
+    $http = static function ( $preempt, array $arguments, string $url ) use ( $hook_url, &$delivered ) {
+        if ( $url === $hook_url ) {
+            $delivered[] = array( 'data' => json_decode( $arguments['body'], true ), 'redirection' => $arguments['redirection'] );
+        }
+        return array( 'headers' => array(), 'body' => '', 'response' => array( 'code' => 204, 'message' => 'No Content' ),
+            'cookies' => array(), 'filename' => null );
+    };
+    add_filter( 'pre_http_request', $http, 10, 3 );
+    try {
+        update_option( \Tickloom\Popups\SETTINGS, array_replace( $original_settings, array( 'lead_webhook' => $hook_url ) ), false );
+        $check( 409 === $post_event( $signup, 'subscribe', $payload, $origin )->get_status(),
+            'A previously displayed form cannot submit to a newly configured webhook' );
+        $signed = $call( $signup )['lead'];
+        $payload['token'] = $signed['token'];
+        $check( true === $post_event( $signup, 'subscribe', $payload, $origin )->get_data()['accepted']
+            && 1 === count( $delivered ) && $email === $delivered[0]['data']['email']
+            && 0 === $delivered[0]['redirection'], 'The configured webhook receives the consent and email once with redirects disabled' );
+    } finally {
+        remove_filter( 'pre_http_request', $http, 10 );
+        update_option( \Tickloom\Popups\SETTINGS, $original_settings, false );
+        Leads::erase_personal( $email );
+        delete_transient( 'tickloom_popups_leads_' . $signup );
+    }
+    wp_delete_post( $signup, true );
+    array_pop( $ids );
+
+    $ids[] = $advanced = Repository::save( 0, 0, 'Advanced targeting fixture', 'publish', array(
+        'targeting_controls' => '1', 'viewer_role' => 'guest', 'mobile_exit' => '1' ) );
+    $mobile_params = array( 'device' => 'mobile', 'trigger' => 'mobile_exit', 'viewer_support' => '1' );
+    $check( true === $call( $advanced, false, $mobile_params )['viewerRequired']
+        && true === $call( $advanced, false, array_replace( $mobile_params, array( 'device' => 'desktop' ) ) )['dismiss'],
+        'Mobile exit hints apply only to touch-sized devices and role checks require a fresh viewer context' );
+    $check( true === $call( $advanced, false, $mobile_params + array( 'viewer' => '1' ) )['dismiss'],
+        'A viewer flag alone cannot bypass the WordPress session check' );
+    wp_delete_post( $advanced, true );
     array_pop( $ids );
 
 

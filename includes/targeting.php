@@ -46,7 +46,75 @@ final class Targeting {
             'exclude_rules' => self::rules( $input, 'exclude_rules' ),
             'legacy_page_ids' => '1' === Config::choice( $input, 'remove_legacy_page_limit', array( '', '1' ), '' )
                 ? null : $settings['legacy_page_ids'],
+            'viewer_role' => self::role( Config::field( $input, 'viewer_role', 65, $settings['viewer_role'] ?? '' ) ),
+            'countries' => self::countries( Config::field( $input, 'countries', 160, implode( ', ', $settings['countries'] ?? array() ) ) ),
+            'cart_required' => '1' === Config::choice( $input, 'cart_required', array( '', '1' ),
+                ! isset( $input['cart_controls'] ) && ! empty( $settings['cart_required'] ) ? '1' : '' ),
+            'cart_product' => Config::integer( $input, 'cart_product', 0, 9007199254740991, 0, $settings['cart_product'] ?? null ),
         );
+    }
+
+    private static function role( string $role ): string {
+        if ( ! preg_match( '/^(?:|guest|member|role:[a-z0-9_-]{1,60})$/D', $role ) ) {
+            throw new InvalidArgumentException( esc_html__( 'Choose a WordPress audience.', 'tickloom-popups' ) );
+        }
+        return $role;
+    }
+
+    private static function countries( string $value ): array {
+        $codes = preg_split( '/[\s,]+/', strtoupper( $value ), -1, PREG_SPLIT_NO_EMPTY );
+        if ( array_filter( $codes, static fn( $code ) => ! preg_match( '/^[A-Z]{2}$/D', $code ) ) ) {
+            throw new InvalidArgumentException( esc_html__( 'Enter two-letter country codes, separated by commas.', 'tickloom-popups' ) );
+        }
+        return array_values( array_unique( $codes ) );
+    }
+
+    public static function needs_viewer( array $config ): bool {
+        $settings = self::settings( $config );
+        return ! empty( $settings['viewer_role'] ) || ! empty( $settings['cart_required'] ) || ! empty( $settings['cart_product'] );
+    }
+
+    public static function country_matches( array $config ): bool {
+        $countries = self::settings( $config )['countries'] ?? array();
+        if ( ! $countries ) {
+            return true;
+        }
+        if ( ! class_exists( '\WC_Geolocation' ) ) {
+            return false;
+        }
+        // Use the store's configured local geolocation or proxy headers without API fallbacks.
+        $location = \WC_Geolocation::geolocate_ip( '', false, false );
+        return in_array( $location['country'] ?? '', $countries, true );
+    }
+
+    public static function viewer_matches( array $config ): bool {
+        $settings = self::settings( $config );
+        $role = $settings['viewer_role'] ?? '';
+        if ( 'guest' === $role && is_user_logged_in() || 'member' === $role && ! is_user_logged_in()
+            || str_starts_with( $role, 'role:' ) && ! in_array( substr( $role, 5 ), wp_get_current_user()->roles, true ) ) {
+            return false;
+        }
+        $product = (int) ( $settings['cart_product'] ?? 0 );
+        if ( empty( $settings['cart_required'] ) && ! $product ) {
+            return true;
+        }
+        if ( ! function_exists( 'wc_load_cart' ) || ! did_action( 'woocommerce_init' ) ) {
+            return false;
+        }
+        wc_load_cart();
+        $cart = WC()->cart;
+        if ( ! $cart || $cart->is_empty() ) {
+            return false;
+        }
+        if ( ! $product ) {
+            return true;
+        }
+        foreach ( $cart->get_cart() as $item ) {
+            if ( $product === (int) ( $item['product_id'] ?? 0 ) || $product === (int) ( $item['variation_id'] ?? 0 ) ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function path( string $raw ): ?string {
@@ -94,6 +162,19 @@ final class Targeting {
         if ( ! is_array( $settings ) || ! in_array( $settings['display_scope'] ?? null, self::SCOPES, true )
             || ! is_array( $settings['devices'] ?? null ) || array_values( $settings['devices'] ) !== $settings['devices']
             || ! $settings['devices'] || count( $settings['devices'] ) > count( self::DEVICES ) ) {
+            return false;
+        }
+        try {
+            self::role( Config::field( $settings, 'viewer_role', 65 ) );
+            $codes = $settings['countries'] ?? array();
+            if ( ! is_array( $codes ) || count( $codes ) > 64 || array_filter( $codes, static fn( $code ) => ! is_string( $code ) )
+                || self::countries( implode( ',', $codes ) ) !== $codes
+                || ! is_bool( $settings['cart_required'] ?? false )
+                || ! is_int( $settings['cart_product'] ?? 0 ) || ( $settings['cart_product'] ?? 0 ) < 0
+                || ( $settings['cart_product'] ?? 0 ) > 9007199254740991 ) {
+                return false;
+            }
+        } catch ( InvalidArgumentException $error ) {
             return false;
         }
         foreach ( $settings['devices'] as $device ) {
