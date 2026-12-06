@@ -536,7 +536,7 @@
         pending = controller;
         const current = () => session === active && pending === controller && !document.hidden;
         const start = performance.now();
-        const timeout = setTimeout(() => controller.abort(), 8000);
+        let timeout = setTimeout(() => controller.abort(), 8000);
         try {
             const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
             const url = endpoint(active.id);
@@ -563,6 +563,8 @@
             };
             let data = await resolve();
             if (data.viewerRequired === true && !active.viewerNonce && current() && root.dataset.viewer) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => controller.abort(), 12000);
                 const context = new URL(root.dataset.viewer, location.href);
                 if (context.origin !== location.origin) throw new Error('Viewer context unavailable');
                 const response = await fetch(context, { credentials: 'same-origin', cache: 'no-store',
