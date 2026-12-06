@@ -1,0 +1,194 @@
+<?php
+
+namespace Tickloom\Popups;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+final class Frontend {
+    private const API = SLUG . '/v1';
+    private const PATH = '/popups/';
+
+    public static function register(): void {
+        add_action( 'rest_api_init', array( self::class, 'routes' ) );
+        add_filter( 'rest_post_dispatch', array( self::class, 'headers' ), 10, 3 );
+        add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue' ) );
+        add_action( 'wp_footer', array( self::class, 'bootstrap' ) );
+        add_shortcode( 'tickloom_popup_button', array( self::class, 'button' ) );
+    }
+
+    public static function register_block(): void {
+        wp_register_script( SLUG . '-button', plugins_url( 'assets/block.js', FILE ),
+            array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-i18n' ), VERSION, true );
+        wp_set_script_translations( SLUG . '-button', SLUG, dirname( FILE ) . '/languages' );
+        register_block_type( dirname( FILE ) . '/blocks/popup-button', array( 'render_callback' => array( self::class, 'block' ) ) );
+    }
+
+    public static function block( array $attributes ): string {
+        return self::button( array(
+            'id' => $attributes['popupId'] ?? '',
+            'label' => $attributes['label'] ?? '',
+            'fallback_url' => $attributes['fallbackUrl'] ?? '',
+        ) );
+    }
+
+    public static function button( $attributes ): string {
+        $attributes = shortcode_atts( array( 'id' => '', 'label' => '', 'fallback_url' => '' ), (array) $attributes );
+        $id = Config::id( $attributes['id'] );
+        $url = is_string( $attributes['fallback_url'] ) ? Config::url( $attributes['fallback_url'] ) : '';
+        $label = is_string( $attributes['label'] ) && strlen( $attributes['label'] ) <= 640 ? sanitize_text_field( $attributes['label'] ) : '';
+        if ( ! $id || ! $url || '' === $label ) {
+            return '';
+        }
+        return sprintf( '<a class="tickloom-popup-trigger" href="%s" data-tickloom-popup="%d">%s</a>', esc_url( $url ), $id, esc_html( $label ) );
+    }
+
+    private static function supported(): bool {
+        if ( is_feed() || is_embed() || is_preview() || is_404() || is_trackback() || is_robots() || is_favicon() ) {
+            return false;
+        }
+        $post = is_singular() ? get_queried_object() : null;
+        if ( $post instanceof \WP_Post && ( ! is_post_publicly_viewable( $post ) || '' !== $post->post_password ) ) {
+            return false;
+        }
+        return true;
+    }
+
+    public static function enqueue(): void {
+        if ( self::supported() ) {
+            self::assets();
+        }
+    }
+
+    public static function assets(): void {
+        wp_enqueue_style( SLUG, plugins_url( 'assets/popup.css', FILE ), array(), VERSION );
+        wp_enqueue_script( SLUG, plugins_url( 'assets/popup.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+    }
+
+    public static function bootstrap(): void {
+        if ( self::supported() ) {
+            self::markup();
+        }
+    }
+
+    public static function markup( ?array $preview = null ): void {
+        $labels = array(
+            'popup' => __( 'Popup', 'tickloom-popups' ),
+            'loading' => __( 'Loading popup…', 'tickloom-popups' ),
+            'unavailable' => __( 'This popup is currently unavailable.', 'tickloom-popups' ),
+            'error' => __( 'The popup could not be loaded. Try again or close this window.', 'tickloom-popups' ),
+            'close' => __( 'Close', 'tickloom-popups' ),
+            'retry' => __( 'Try again', 'tickloom-popups' ),
+        );
+        $page = null === $preview ? Targeting::page_token() : '';
+        $automatic = null === $preview ? Repository::automatic( $page ) : array();
+        printf(
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s"></div>',
+            esc_attr( wp_json_encode( $labels ) ),
+            null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
+            esc_attr( $page ),
+            null === $preview ? '' : esc_attr( wp_json_encode( $preview ) ),
+            $automatic ? esc_attr( wp_json_encode( $automatic ) ) : '',
+            null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : ''
+        );
+    }
+
+    public static function routes(): void {
+        register_rest_route( self::API, self::PATH . '(?P<id>[1-9][0-9]{0,18})/resolve', array(
+            'methods' => \WP_REST_Server::READABLE,
+            'callback' => array( self::class, 'resolve' ),
+            'permission_callback' => '__return_true',
+            'args' => array(
+                'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
+                'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
+                'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
+                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'scroll' ) ),
+                'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
+                'distance' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::SCROLL_LIMIT ),
+                'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
+            ),
+        ) );
+    }
+
+    public static function headers( \WP_REST_Response $response, \WP_REST_Server $server, \WP_REST_Request $request ): \WP_REST_Response {
+        if ( str_starts_with( $request->get_route(), '/' . self::API . self::PATH ) ) {
+            $response->header( 'Cache-Control', 'private, no-store, max-age=0' );
+            $response->header( 'X-Content-Type-Options', 'nosniff' );
+        }
+        return $response;
+    }
+
+    private static function legacy_message( string $message ): string {
+        $limit = 10000;
+        // The original client measures String.length, which counts supplementary characters twice.
+        if ( strlen( $message ) <= $limit
+            || preg_match_all( '/./us', $message ) + preg_match_all( '/[\x{10000}-\x{10FFFF}]/u', $message ) <= $limit ) {
+            return $message;
+        }
+        return '<p>' . esc_html__( 'This page is using an older popup script. Refresh the page to load the full popup.', 'tickloom-popups' ) . '</p>';
+    }
+
+    public static function resolve( \WP_REST_Request $request ): \WP_REST_Response {
+        $id = Config::id( $request->get_url_params()['id'] ?? null );
+        $query = $request->get_query_params();
+        $token = $query['request_token'] ?? null;
+        if ( ! $id || ! is_string( $token ) || ! preg_match( '/^[0-9a-f]{32}$/D', $token ) ) {
+            return new \WP_REST_Response( array( 'code' => 'tickloom_popups_bad_request' ), 400 );
+        }
+        $config = Repository::published( $id );
+        $now_ms = (int) floor( microtime( true ) * 1000 );
+        $now = intdiv( $now_ms, 1000 );
+        $data = array(
+            'schemaVersion' => 1,
+            'state' => 'unavailable',
+            'popupId' => $id,
+            'requestToken' => $token,
+            'serverNow' => $now,
+            'validUntil' => $now + 60,
+        );
+        if ( $config ) {
+            $device = is_string( $query['device'] ?? null ) ? $query['device'] : '';
+            $page = is_string( $query['page_context'] ?? null ) && strlen( $query['page_context'] ) <= 3100 ? $query['page_context'] : '';
+            $enabled = match ( $query['trigger'] ?? '' ) {
+                'delay' => $config['open_after'] > 0 && (int) ( $query['elapsed'] ?? 0 ) >= $config['open_after'],
+                'exit' => $config['exit_intent'],
+                'scroll' => $config['scroll_after'] > 0 && (int) ( $query['distance'] ?? 0 ) >= $config['scroll_after'],
+                default => true,
+            };
+            if ( ! $enabled || ! Targeting::allows( $config, $device, $page ) ) {
+                $data['dismiss'] = true;
+                return new \WP_REST_Response( $data );
+            }
+            $deadline = Countdown::deadline( $config['countdown_id'] ?? '' );
+            if ( $deadline && $deadline <= $now ) {
+                $data['dismiss'] = true;
+                return new \WP_REST_Response( $data );
+            }
+            if ( 'active' !== Schedule::state( $config, $now ) ) {
+                return new \WP_REST_Response( $data );
+            }
+            $data['state'] = 'active';
+            $end = $config['schedule']['end'];
+            if ( $end ) {
+                $data['validUntil'] = min( $data['validUntil'], $end );
+            }
+            $data['devices'] = Targeting::settings( $config )['devices'];
+            if ( $deadline ) {
+                $data['countdownEndsAt'] = $deadline * 1000;
+                $data['serverNowMs'] = $now_ms;
+            }
+            $data['revision'] = $config['config_revision'];
+            $data['presentation'] = Config::presentation( $config );
+            if ( 'lightbox' !== ( $query['view'] ?? '' ) ) {
+                // Older cached pages still use the original v1 client. Give it compatible content and inert legacy fields.
+                $data['presentation']['message'] = self::legacy_message( $data['presentation']['message'] );
+                $data['presentation'] += array(
+                    'heading' => __( 'Popup', 'tickloom-popups' ), 'image' => null, 'ctaLabel' => '', 'ctaUrl' => '',
+                    'newTab' => false, 'coupon' => '', 'preset' => 'simple', 'size' => 'standard', 'accent' => '',
+                );
+            }
+        }
+        return new \WP_REST_Response( $data );
+    }
+}

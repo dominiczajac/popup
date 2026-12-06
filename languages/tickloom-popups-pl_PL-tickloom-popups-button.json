@@ -1,0 +1,27 @@
+{
+  "translation-revision-date": "2026-12-01 00:00+0000",
+  "generator": "Tickloom",
+  "source": "assets/block.js",
+  "domain": "tickloom-popups",
+  "locale_data": {
+    "messages": {
+      "": {
+        "domain": "messages",
+        "lang": "pl_PL",
+        "plural-forms": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
+      },
+      "Button label": [
+        "Etykieta przycisku"
+      ],
+      "Enter a popup ID, a label, and an HTTP, HTTPS, or site-relative fallback address.": [
+        "Podaj identyfikator okna, etykietę oraz adres zapasowy HTTP, HTTPS lub ścieżkę w tej witrynie."
+      ],
+      "Fallback address": [
+        "Adres zapasowy"
+      ],
+      "Popup ID": [
+        "Identyfikator okna"
+      ]
+    }
+  }
+}

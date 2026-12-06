@@ -1,0 +1,207 @@
+<?php
+
+use Tickloom\Popups\Config;
+use Tickloom\Popups\Repository;
+use Tickloom\Popups\Schedule;
+use Tickloom\Popups\Targeting;
+
+if ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() || 'popups_lab' !== DB_NAME ) {
+    exit( 1 );
+}
+
+$checks = array();
+$check = static function ( bool $ok, string $label ) use ( &$checks ): void {
+    if ( ! $ok ) {
+        WP_CLI::error( $label );
+    }
+    $checks[] = $label;
+};
+$reject = static function ( callable $call, string $label ) use ( $check ): void {
+    try {
+        $call();
+    } catch ( InvalidArgumentException | RuntimeException $error ) {
+        $check( true, $label );
+        return;
+    }
+    $check( false, $label );
+};
+$utc = new DateTimeZone( 'UTC' );
+$warsaw = new DateTimeZone( 'Europe/Warsaw' );
+$check( array() === Schedule::occurrences( '2026-03-29T02:30', $warsaw ), 'Warsaw spring gap is rejected' );
+$matches = Schedule::occurrences( '2026-10-25T02:30', $warsaw );
+$check( 2 === count( $matches ) && $matches[1] - $matches[0] === 3600, 'Warsaw fall overlap has two explicit occurrences' );
+$reject( static fn() => Schedule::from_form( array( 'schedule' => 'range', 'start' => '2026-10-25T02:30' ), 'Europe/Warsaw' ), 'Ambiguous dates require a choice' );
+$reject( static fn() => Schedule::from_form( array( 'schedule' => 'range', 'start' => '2030-01-02T00:00', 'end' => '2030-01-01T00:00' ), 'UTC' ), 'An inverted range is rejected' );
+$chosen = Schedule::from_form( array( 'schedule' => 'range', 'start' => '2026-10-25T02:30', 'start_fold' => 'second' ), 'Europe/Warsaw' );
+$check( $chosen['start'] === $matches[1] && Schedule::form_boundary( $chosen['start'], 'Europe/Warsaw' )[1] === 'second', 'Chosen offset round-trips' );
+$check( Schedule::occurrences( '2030-01-01T05:45', new DateTimeZone( 'Asia/Kathmandu' ) ) === Schedule::occurrences( '2030-01-01T00:00', $utc ), 'A fractional-zone offset is respected' );
+$time_fixture = array( 'paused' => false, 'schedule' => array( 'start' => 1000, 'end' => 2000 ) );
+$check( array_map( static fn( $now ) => Schedule::state( $time_fixture, $now ), array( 999, 1000, 1999, 2000 ) )
+    === array( 'scheduled', 'active', 'active', 'ended' ), 'The start is inclusive and the end exclusive' );
+$time_fixture['schedule']['end'] = 0;
+$check( 'active' === Schedule::state( $time_fixture, 2000 ), 'An open end stays active' );
+$check( ! Config::id( '9007199254740992' ) && 7 === Config::id( '7' ), 'IDs stay exact within browser limits' );
+$check( '' === Config::url( 'ftp://example.invalid/a' ) && '' === Config::url( '//example.invalid/a' ), 'Unsupported and ambiguous URL schemes are rejected' );
+$check( Config::url( '/offer/#tickloom-popup-7' ) === home_url( '/offer/#tickloom-popup-7' ), 'A root-relative fragment is normalized without loss' );
+$reject( static fn() => Config::from_form( array( 'message_html' => str_repeat( 'é', Config::MESSAGE_LIMIT + 1 ) ), array() ), 'Character limits are enforced without truncating saved text' );
+$reject( static fn() => Config::from_form( array( 'close_after' => '-1' ), array() ), 'The closing delay rejects invalid values' );
+$reject( static fn() => Config::from_form( array( 'size_mode' => 'fixed', 'width' => '5000' ), array() ), 'Fixed dimensions are bounded' );
+$reject( static fn() => Config::from_form( array( 'border' => 'red' ), array() ), 'Custom appearance accepts only hexadecimal colors' );
+$lightbox = Config::from_form( array( 'background' => '222', 'padding' => '0', 'backdrop_opacity' => '0' ), array() );
+$check( '#222' === $lightbox['background'] && '#ffffff' === Config::presentation( $lightbox )['foreground']
+    && 0 === $lightbox['padding'] && 0 === $lightbox['backdrop_opacity'], 'Short HEX and zero padding or opacity round-trip' );
+unset( $lightbox['close_background_opacity'], $lightbox['close_border_width'], $lightbox['close_border_color'] );
+$previous_button = Config::presentation( Config::stored( $lightbox ) );
+$check( 100 === $previous_button['closeBackgroundOpacity'] && 0 === $previous_button['closeBorderWidth'],
+    'Older popups retain a solid button background and no visible border' );
+$reject( static fn() => Config::from_form( array( 'close_background_opacity' => '101' ), array() ), 'Button background opacity is bounded' );
+$reject( static fn() => Config::from_form( array( 'close_border_width' => '13' ), array() ), 'Close button border width is bounded' );
+$styles = Config::from_form( array( 'custom_css' => "background-color: #123;\r\nborder-radius: 19px;\nborder-radius: 23px;" ), array() );
+$check( Config::valid( $styles ) && array( 'background-color' => '#123', 'border-radius' => '23px', 'color' => '#ffffff' )
+    === Config::presentation( $styles )['customCss'], 'The final supported declaration wins and a custom background keeps automatic contrast' );
+$check( $styles['custom_css'] === Config::from_form( array(), $styles )['custom_css']
+    && ! isset( Config::presentation( Config::from_form( array( 'custom_css' => '' ), $styles ) )['customCss'] ),
+    'An older editor preserves custom CSS and an empty editor value removes its overrides' );
+$reject( static fn() => Config::from_form( array( 'custom_css' => 'body { color: #123; }' ), array() ), 'Custom CSS rejects selectors' );
+$reject( static fn() => Config::from_form( array( 'custom_css' => 'background-color: url(/image)' ), array() ), 'Custom CSS rejects URL values' );
+$reject( static fn() => Config::from_form( array( 'custom_css' => 'position: fixed' ), array() ), 'Custom CSS rejects positioning rules' );
+$untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" srcset="https://example.invalid/photo.png 2x" alt="Example"></p>' );
+$check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
+$reject( static fn() => Config::from_form( array( 'open_after' => '-1' ), array() ), 'Timed opening rejects negative values' );
+$reject( static fn() => Config::from_form( array( 'open_after' => '86401' ), array() ), 'Timed opening rejects values beyond the allowed range' );
+$reject( static fn() => Config::from_form( array( 'scroll_after' => '-1' ), array() ), 'Scroll opening rejects negative distances' );
+$reject( static fn() => Config::from_form( array( 'border_radius' => '101' ), array() ), 'Corner radius is bounded' );
+$rounded = Config::from_form( array( 'border_radius' => '0' ), array() );
+$check( 0 === Config::presentation( $rounded )['borderRadius'], 'Zero corner radius gives square corners' );
+$opening = Config::from_form( array( 'open_after' => '12', 'exit_intent' => '1' ), array() );
+$check( 12 === $opening['open_after'] && $opening['exit_intent'] && Config::valid( $opening ), 'Both opening triggers can be enabled individually per popup' );
+$previous = Config::from_form( array(), $opening );
+$cleared = Config::from_form( array( 'opening_controls' => '1', 'open_after' => '0' ), $opening );
+$check( 12 === $previous['open_after'] && $previous['exit_intent'] && 0 === $cleared['open_after'] && ! $cleared['exit_intent'],
+    'An older editor preserves trigger settings and the opening controls can disable both' );
+$cap = Config::from_form( array( 'view_limit' => '5', 'view_period' => 'week' ), array() );
+$check( Config::valid( $cap ) && array( 'limit' => 5, 'seconds' => 604800 ) === Config::presentation( $cap )['frequency'],
+    'The opening frequency limit round-trips as a count and a rolling period' );
+$without_cap = Config::from_form( array( 'view_limit' => '0' ), $cap );
+$check( ! isset( Config::presentation( $without_cap )['frequency'] ) && 'week' === $without_cap['view_period'],
+    'Zero removes the frequency limit and keeps a previously chosen period' );
+$reject( static fn() => Config::from_form( array( 'view_limit' => '101' ), array() ), 'Frequency limits above 100 are rejected' );
+$reject( static fn() => Config::from_form( array( 'view_period' => 'year' ), array() ), 'Unsupported limit periods are rejected' );
+$reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => 'prefix /a/../b' ), array() ), 'Display rules reject ambiguous paths' );
+$rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
+$check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
+    && Targeting::valid( $rules ), 'ID and path rules normalize and round-trip' );
+$legacy = Config::stored( array(
+    'schema_version' => 1, 'config_revision' => 7, 'paused' => false,
+    'schedule' => Schedule::from_form( array(), 'UTC' ), 'public_heading' => 'Legacy offer',
+    'message_html' => '<p>Keep this text.</p>', 'size' => 'wide', 'accent' => '#123456',
+    'coupon_code' => 'LEGACY-CODE', 'cta_label' => 'Legacy CTA',
+) );
+$check( $legacy && 7 === $legacy['config_revision'] && 768 === $legacy['width'] && '#123456' === $legacy['border']
+    && Targeting::allows( $legacy, '', '' ) && ! Config::presentation( $legacy )['hideClose']
+    && '<h2>Legacy offer</h2><p>Keep this text.</p>' === $legacy['message_html']
+    && ! isset( $legacy['coupon_code'] ) && ! isset( $legacy['cta_label'] ), 'Version-one data keeps its title, text, dimensions and revision without legacy CTA or coupon fields' );
+
+$input = array( 'message_html' => '<h2>Łódź &amp; oferta</h2><p>Oferta <strong>ważna</strong> <a href="/offer/">Dalej</a> [tickloom_test]</p>' );
+$ids = array();
+add_shortcode( 'tickloom_test', static fn() => 'FIXTURE EXECUTED' );
+$call = static function ( int $id, bool $old_client = false, array $params = array() ): array {
+    $request = new WP_REST_Request( 'GET', '/tickloom-popups/v1/popups/' . $id . '/resolve' );
+    $request->set_query_params( array( 'request_token' => str_repeat( 'a', 32 ) ) + ( $old_client ? array() : array( 'view' => 'lightbox' ) ) + $params );
+    return rest_do_request( $request )->get_data();
+};
+try {
+    $ids[] = $id = Repository::save( 0, 0, 'PRIVATE-POPUP-NAME', 'draft', $input );
+    $check( ! isset( $call( $id )['presentation'] ), 'A draft has no public presentation' );
+    $check( ! isset( $call( $id + 900000 )['presentation'] ), 'A missing record has no public presentation' );
+    $check( ! isset( $call( 1 )['presentation'] ), 'An unrelated post has no public presentation' );
+    $reject( static fn() => Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', array( 'size_mode' => 'invalid' ) ), 'Invalid publication fails before changes' );
+    $check( 'draft' === Repository::get( $id )->post_status && 1 === Repository::config( $id )['config_revision'], 'Invalid publication retains the draft and revision' );
+    $observed = false;
+    $observe = static function ( $meta_id, $post_id, $key ) use ( $id, &$observed, $call ): void {
+        if ( $id === $post_id && Repository::META === $key ) {
+            $observed = ! isset( $call( $id )['presentation'] );
+        }
+    };
+    add_action( 'updated_post_meta', $observe, 10, 3 );
+    Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', $input );
+    remove_action( 'updated_post_meta', $observe, 10 );
+    $published = $call( $id );
+    $check( $observed && 'active' === $published['state'], 'A reader during publication sees a draft until the complete document is saved' );
+    $check( ! str_contains( wp_json_encode( $published ), 'PRIVATE-POPUP-NAME' ) && str_contains( $published['presentation']['message'], '<h2>Łódź &amp; oferta</h2>' ) && ! isset( $published['presentation']['coupon'] ), 'Only public fields enter the resolver' );
+    $check( str_contains( $published['presentation']['message'], '[tickloom_test]' ) && ! str_contains( $published['presentation']['message'], 'FIXTURE EXECUTED' ), 'Message remains a narrow HTML fragment without shortcode execution' );
+    $reject( static fn() => Repository::save( $id, 1, 'Another editor', 'draft', $input ), 'A stale editor cannot overwrite the published record' );
+    $ids[] = $duplicate = Repository::manage( $id, 2, 'duplicate' );
+    $check( $duplicate !== $id && 'draft' === Repository::get( $duplicate )->post_status && 1 === Repository::config( $duplicate )['config_revision'], 'Duplication produces a new draft' );
+    Repository::manage( $duplicate, 1, 'trash' );
+    $check( 'trash' === Repository::get( $duplicate )->post_status && ! isset( $call( $duplicate )['presentation'] ), 'Trash never exposes presentation' );
+    Repository::manage( $duplicate, 2, 'restore' );
+    $check( 'draft' === Repository::get( $duplicate )->post_status, 'Restore keeps publication explicit' );
+    $long_message = '<p>' . str_repeat( '🙂', 6000 ) . '</p>';
+    $ids[] = $long_popup = Repository::save( 0, 0, 'Long message fixture', 'publish', array( 'message_html' => $long_message ) );
+    $check( $long_message === $call( $long_popup )['presentation']['message']
+        && str_contains( $call( $long_popup, true )['presentation']['message'], 'older popup script' ),
+        'Long Unicode content is complete in the lightbox and the old client receives a short refresh message' );
+    wp_delete_post( $long_popup, true );
+    array_pop( $ids );
+
+
+    $automatic = array( 'open_after' => '12', 'exit_intent' => '1', 'message_html' => '<p>Automatic popup</p>' );
+    $ids[] = $automatic_id = Repository::save( 0, 0, 'Automatic fixture', 'draft', $automatic );
+    $check( ! in_array( $automatic_id, array_column( Repository::automatic( '' ), 'id' ), true ), 'Drafts are absent from automatic discovery' );
+    Repository::save( $automatic_id, 1, 'Automatic fixture', 'publish', $automatic );
+    $check( array( 'id' => $automatic_id, 'after' => 12, 'exit' => true, 'scroll' => 0, 'devices' => Targeting::DEVICES ) === Repository::automatic( '' )[0],
+        'Only the public ID and trigger settings enter automatic discovery' );
+    $check( true === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 11 ) )['dismiss']
+        && 'active' === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 12 ) )['state']
+        && 'active' === $call( $automatic_id, false, array( 'trigger' => 'exit' ) )['state'],
+        'The resolver enforces the saved delay and accepts the configured exit trigger' );
+    Repository::save( $automatic_id, 2, 'Automatic fixture', 'publish', array(
+        'opening_controls' => '1', 'open_after' => '0', 'message_html' => '<p>Still manual</p>',
+    ) );
+    $check( ! Repository::automatic( '' ) && 'active' === $call( $automatic_id )['state']
+        && true === $call( $automatic_id, false, array( 'trigger' => 'exit' ) )['dismiss'],
+        'Disabling automatic opening removes the hint and rejects a cached trigger while keeping manual opening' );
+    wp_delete_post( $automatic_id, true );
+    array_pop( $ids );
+
+    $ids[] = $scroll_id = Repository::save( 0, 0, 'Scroll fixture', 'publish', array( 'scroll_after' => '600' ) );
+    $check( 600 === Repository::automatic( '' )[0]['scroll']
+        && true === $call( $scroll_id, false, array( 'trigger' => 'scroll', 'distance' => 599 ) )['dismiss']
+        && 'active' === $call( $scroll_id, false, array( 'trigger' => 'scroll', 'distance' => 600 ) )['state'],
+        'The resolver enforces the saved threshold for a scroll-only popup' );
+    Repository::save( $scroll_id, 1, 'Scroll fixture', 'publish', array( 'scroll_after' => '0' ) );
+    $check( ! Repository::automatic( '' ) && 'active' === $call( $scroll_id )['state']
+        && true === $call( $scroll_id, false, array( 'trigger' => 'scroll', 'distance' => 600 ) )['dismiss'],
+        'Turning off scroll removes its automatic hint and rejects requests from stale pages' );
+    wp_delete_post( $scroll_id, true );
+    array_pop( $ids );
+
+    $bench = array();
+    foreach ( array( 1, 100 ) as $total ) {
+        while ( count( $ids ) < $total + 1 ) {
+            $ids[] = Repository::save( 0, 0, 'Synthetic scale fixture', 'publish', array( 'message_html' => '<p>Synthetic</p>' ) );
+        }
+        $call( $id );
+        $times = $queries = array();
+        for ( $i = 0; $i < 25; ++$i ) {
+            $before = $GLOBALS['wpdb']->num_queries;
+            $started = hrtime( true );
+            $result = $call( $id );
+            $times[] = ( hrtime( true ) - $started ) / 1000000;
+            $queries[] = $GLOBALS['wpdb']->num_queries - $before;
+        }
+        sort( $times, SORT_NUMERIC );
+        $bench[ $total ] = array( 'published_popups' => $total, 'samples' => count( $times ), 'p50_ms' => round( $times[12], 3 ),
+            'p95_ms' => round( $times[23], 3 ), 'max_db_queries' => max( $queries ), 'response_gzip_bytes' => strlen( gzencode( wp_json_encode( $result ), 9 ) ) );
+    }
+    $check( $bench[1]['max_db_queries'] === $bench[100]['max_db_queries'], 'The resolver query budget stays constant with 100 published popups' );
+    Repository::save( $id, 2, 'PRIVATE-POPUP-NAME', 'publish', $input + array( 'paused' => '1' ) );
+    $check( ! isset( $call( $id )['presentation'] ), 'A paused popup does not expose public presentation' );
+} finally {
+    remove_shortcode( 'tickloom_test' );
+    foreach ( $ids as $remove ) {
+        wp_delete_post( $remove, true );
+    }
+}
+echo wp_json_encode( array( 'checks' => $checks, 'resolver_in_process' => array_values( $bench ) ) );
