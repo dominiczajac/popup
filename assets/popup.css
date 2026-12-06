@@ -1,5 +1,6 @@
 .tickloom-popup-dialog:not([open]),
 .tickloom-popup-progress[hidden],
+.tickloom-popup-subscription [role=status]:empty,
 .tickloom-popup-dialog [hidden] { display: none !important; }
 .tickloom-popup-progress {
     position: fixed;
@@ -159,10 +160,5 @@ a.tickloom-popup-trigger:focus-visible { outline: 2px solid currentColor; outlin
 .tickloom-popup-subscription input[type=email] {
     box-sizing: border-box;
     display: block;
-    margin-block-start: .25rem;
-    max-width: 100%;
     width: 100%;
-}
-.tickloom-popup-subscription-status:empty {
-    display: none;
 }

@@ -5,10 +5,14 @@
     const labels = JSON.parse(root.dataset.copy);
     const preview = root.dataset.preview ? JSON.parse(root.dataset.preview) : null;
     const idPattern = /^[1-9][0-9]{0,15}$/;
+    const signedToken = /^\d{1,10}\.[0-9a-f]{64}$/;
     const validId = id => idPattern.test(id) && Number.isSafeInteger(Number(id));
     const fragmentId = hash => /^#tickloom-popup-([1-9][0-9]{0,15})$/.exec(hash)?.[1];
     const text = (value, size) => typeof value === 'string' && value.length <= size;
     const http = value => text(value, 2048) && /^https?:\/\//i.test(value);
+    const request = (url, options) => fetch(url, {
+        credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', ...options
+    });
     const tablet = matchMedia('(min-width: 768px)');
     const desktop = matchMedia('(min-width: 1024px)');
     const devices = ['mobile', 'tablet', 'desktop'];
@@ -234,43 +238,17 @@
         }
     }
 
-    function subscriptionForm(active, subscription) {
-        const output = el('p', 'tickloom-popup-subscription-status');
-        output.setAttribute('role', 'status');
+    function subscriptionForm(active, markup) {
+        const template = el('template');
+        template.innerHTML = markup;
+        const form = template.content.firstElementChild;
+        const { email, consent, website } = form.elements;
+        const submit = form.querySelector('button');
+        const output = form.querySelector('[role=status]');
         if (active.subscribed) {
             output.textContent = labels.subscribed;
             return output;
         }
-        const form = el('form', 'tickloom-popup-subscription');
-        const email = el('input');
-        email.type = 'email';
-        email.autocomplete = 'email';
-        email.required = true;
-        email.maxLength = 254;
-        const address = el('label', '', labels.email);
-        address.append(email);
-        const consent = el('input');
-        consent.type = 'checkbox';
-        consent.required = true;
-        const terms = el('label');
-        terms.append(consent, ' ' + subscription.consent);
-        form.append(address, terms);
-        if (subscription.provider) form.append(el('p', '', subscription.provider));
-        if (http(subscription.privacyUrl)) {
-            const privacy = el('a', '', labels.privacy);
-            privacy.href = subscription.privacyUrl;
-            privacy.rel = 'noopener noreferrer';
-            privacy.target = '_blank';
-            form.append(privacy);
-        }
-        const honeypot = el('input');
-        honeypot.name = 'website';
-        honeypot.hidden = true;
-        honeypot.tabIndex = -1;
-        honeypot.autocomplete = 'off';
-        const submit = el('button', 'tickloom-popup-action', labels.subscribe);
-        submit.type = 'submit';
-        form.append(honeypot, submit, output);
         form.addEventListener('submit', async event => {
             event.preventDefault();
             if (session !== active || !active.lead || submit.disabled) return;
@@ -280,18 +258,16 @@
             try {
                 const headers = { 'Content-Type': 'application/json' };
                 if (active.viewerNonce) headers['X-WP-Nonce'] = active.viewerNonce;
-                const response = await fetch(endpoint(active.id, 'subscribe'), {
-                    method: 'POST', credentials: active.viewerNonce ? 'same-origin' : 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+                const response = await request(endpoint(active.id, 'subscribe'), {
+                    method: 'POST', credentials: active.viewerNonce ? 'same-origin' : 'omit',
                     headers, signal: controller.signal,
-                    body: JSON.stringify({ email: email.value, consent: consent.checked, website: honeypot.value,
+                    body: JSON.stringify({ email: email.value, consent: consent.checked, website: website.value,
                         token: active.lead.token, statistics: active.statistics })
                 });
-                if (!response.ok || (await response.json()).accepted !== true) throw new Error('Subscription unavailable');
+                if (!response.ok || (await response.json()).accepted !== true) throw new Error();
                 active.subscribed = true;
                 output.textContent = labels.subscribed;
-                email.disabled = true;
-                consent.disabled = true;
-                submit.hidden = true;
+                form.replaceWith(output);
                 output.tabIndex = -1;
                 output.focus({ preventScroll: true });
             } catch {
@@ -307,7 +283,7 @@
     function render(offer, revision) {
         const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
         const lead = session.lead;
-        const signature = JSON.stringify([revision, offer, hideClose, lead?.consent, lead?.provider, lead?.privacyUrl]);
+        const signature = JSON.stringify([revision, offer, hideClose, lead?.html]);
         if (session.signature === signature) return;
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
@@ -373,7 +349,7 @@
                 record(session, 'click');
             }
         });
-        if (lead) body.append(subscriptionForm(session, lead));
+        if (lead) body.append(subscriptionForm(session, lead.html));
         if (restoreInside) focusContent();
     }
 
@@ -497,31 +473,28 @@
         url.pathname = source.pathname;
         url.search = source.search;
         const path = url.searchParams.get('rest_route');
-        const suffix = /\/0\/resolve(?=\/?$)/;
-        if (path && suffix.test(path)) url.searchParams.set('rest_route', path.replace(suffix, '/' + id + '/' + action));
-        else if (!path && suffix.test(url.pathname)) url.pathname = url.pathname.replace(suffix, '/' + id + '/' + action);
-        else throw new Error('Invalid resolver URL');
+        const route = path || url.pathname;
+        const target = route.replace(/\/0\/resolve(?=\/?$)/, '/' + id + '/' + action);
+        if (target === route) throw new Error();
+        if (path) url.searchParams.set('rest_route', target);
+        else url.pathname = target;
         return url;
     }
 
-    function variantKey(id) {
-        return 'tickloom-popup-ab:' + root.dataset.frequencyScope + ':' + id;
-    }
+    const variantKey = id => 'tickloom-popup-ab:' + root.dataset.frequencyScope + ':' + id;
 
     function previousVariant(id) {
         try {
             const arm = sessionStorage.getItem(variantKey(id));
-            return arm === 'a' || arm === 'b' ? arm : '';
-        } catch {
-            return '';
-        }
+            if (arm === 'a' || arm === 'b') return arm;
+        } catch {}
     }
 
     function record(active, event) {
         if (!active.statistics) return;
         const { variant, token } = active.statistics;
-        fetch(endpoint(active.id, 'measure'), {
-            method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+        request(endpoint(active.id, 'measure'), {
+            method: 'POST',
             keepalive: true, headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ event, variant, token })
         }).catch(() => {});
@@ -555,10 +528,10 @@
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const resolve = async () => {
                 if (active.viewerNonce) url.searchParams.set('viewer', '1');
-                const response = await fetch(url, { credentials: active.viewerNonce ? 'same-origin' : 'omit', cache: 'no-store',
+                const response = await request(url, { credentials: active.viewerNonce ? 'same-origin' : 'omit',
                     headers: active.viewerNonce ? { 'X-WP-Nonce': active.viewerNonce } : undefined,
-                    referrerPolicy: 'no-referrer', redirect: 'error', signal: controller.signal });
-                if (!response.ok) throw new Error('Resolver unavailable');
+                    signal: controller.signal });
+                if (!response.ok) throw new Error();
                 return response.json();
             };
             let data = await resolve();
@@ -566,12 +539,11 @@
                 clearTimeout(timeout);
                 timeout = setTimeout(() => controller.abort(), 12000);
                 const context = new URL(root.dataset.viewer, location.href);
-                if (context.origin !== location.origin) throw new Error('Viewer context unavailable');
-                const response = await fetch(context, { credentials: 'same-origin', cache: 'no-store',
-                    referrerPolicy: 'no-referrer', redirect: 'error', signal: controller.signal });
-                if (!response.ok) throw new Error('Viewer context unavailable');
+                if (context.origin !== location.origin) throw new Error();
+                const response = await request(context, { credentials: 'same-origin', signal: controller.signal });
+                if (!response.ok) throw new Error();
                 const viewer = await response.json();
-                if (!text(viewer.nonce, 32) || !viewer.nonce) throw new Error('Viewer context unavailable');
+                if (!text(viewer.nonce, 32) || !viewer.nonce) throw new Error();
                 active.viewerNonce = viewer.nonce;
                 data = await resolve();
             }
@@ -597,20 +569,19 @@
                 return;
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
-                || !validPresentation(data.presentation)) throw new Error('Invalid offer');
+                || !validPresentation(data.presentation)) throw new Error();
             const lead = data.lead;
-            active.lead = lead && text(lead.consent, 600) && lead.consent && text(lead.provider, 320)
-                && text(lead.privacyUrl, 2048) && /^\d{1,10}\.[0-9a-f]{64}$/.test(lead.token) ? lead : null;
+            active.lead = lead && text(lead.html, 4800) && signedToken.test(lead.token) ? lead : null;
             const stats = data.statistics;
             active.statistics = stats && (stats.variant === 'a' || stats.variant === 'b')
-                && /^\d{1,10}\.[0-9a-f]{64}$/.test(stats.token) ? stats : null;
+                && signedToken.test(stats.token) ? stats : null;
             if (active.statistics?.experiment) {
                 try { sessionStorage.setItem(variantKey(active.id), active.statistics.variant); }
-                catch { /* The current opening retains its variant without storage. */ }
+                catch {}
             }
             active.devices = data.devices ?? devices;
             if (!Array.isArray(active.devices) || !active.devices.length || !active.devices.every(device => devices.includes(device))) {
-                throw new Error('Invalid device settings');
+                throw new Error();
             }
             if (!active.devices.includes(currentDevice())) {
                 if (active.source) finishAutomatic(active);

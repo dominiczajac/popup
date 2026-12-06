@@ -82,11 +82,8 @@ final class Frontend {
             'error' => __( 'The popup could not be loaded. Try again or close this window.', 'tickloom-popups' ),
             'close' => __( 'Close', 'tickloom-popups' ),
             'retry' => __( 'Try again', 'tickloom-popups' ),
-            'email' => __( 'Email address', 'tickloom-popups' ),
-            'subscribe' => __( 'Subscribe', 'tickloom-popups' ),
             'subscribed' => __( 'Thank you for subscribing.', 'tickloom-popups' ),
             'subscribeError' => __( 'Could not save your subscription. Please try again.', 'tickloom-popups' ),
-            'privacy' => __( 'Privacy policy', 'tickloom-popups' ),
         );
         $page = null === $preview ? Targeting::page_token() : '';
         $automatic = null === $preview ? Repository::automatic( $page ) : array();
@@ -241,7 +238,8 @@ final class Frontend {
             }
             $data['presentation'] = Config::presentation( $config );
             if ( 'lightbox' === ( $query['view'] ?? '' ) && ! empty( $config['collect_email'] ) ) {
-                $data['lead'] = Leads::form( $id, $config, $now ) + array( 'privacyUrl' => get_privacy_policy_url() );
+                $form = Leads::form( $id, $config, $now );
+                $data['lead'] = array( 'html' => Leads::markup( $form ), 'token' => $form['token'] );
             }
             if ( 'lightbox' !== ( $query['view'] ?? '' ) ) {
                 // Older cached pages still use the original v1 client. Give it compatible content and inert legacy fields.

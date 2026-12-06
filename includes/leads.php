@@ -59,6 +59,23 @@ final class Leads {
         );
     }
 
+    public static function markup( array $form ): string {
+        $privacy = get_privacy_policy_url();
+        ob_start();
+        ?>
+        <form class="tickloom-popup-subscription">
+            <label><?php esc_html_e( 'Email address', 'tickloom-popups' ); ?><input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+            <label><input name="consent" type="checkbox" required> <?php echo esc_html( $form['consent'] ); ?></label>
+            <?php if ( $form['provider'] ) : ?><p><?php echo esc_html( $form['provider'] ); ?></p><?php endif; ?>
+            <?php if ( $privacy ) : ?><a href="<?php echo esc_url( $privacy ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy policy', 'tickloom-popups' ); ?></a><?php endif; ?>
+            <input name="website" type="text" hidden tabindex="-1" autocomplete="off">
+            <button type="submit" class="tickloom-popup-action"><?php esc_html_e( 'Subscribe', 'tickloom-popups' ); ?></button>
+            <p role="status"></p>
+        </form>
+        <?php
+        return (string) ob_get_clean();
+    }
+
     /** A companion bar can display a form using its own display rules. */
     public static function embedded_form( int $id ): array {
         $config = Repository::published( $id );
