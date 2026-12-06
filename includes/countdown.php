@@ -26,6 +26,9 @@ final class Countdown {
         if ( '' === $id || strlen( $id ) > 200 || ! is_array( $timer ) || \Email_Countdown_Timer_Config::id( $id ) !== $id ) {
             return 0;
         }
+        if ( 'evergreen' === ( $timer['schedule_mode'] ?? '' ) ) {
+            return 0;
+        }
         try {
             $config = \Email_Countdown_Timer_Config::normalize( $timer );
             return max( 0, \Email_Countdown_Timer_Config::deadline( $config ) );

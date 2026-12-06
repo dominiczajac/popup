@@ -59,7 +59,25 @@ final class Leads {
         );
     }
 
-    private static function same_site( string $origin ): bool {
+    /** A companion bar can display a form using its own display rules. */
+    public static function embedded_form( int $id ): array {
+        $config = Repository::published( $id );
+        $now = time();
+        if ( ! $config || ! self::available( $config, $now ) || Targeting::needs_viewer( $config ) || ! Targeting::country_matches( $config ) ) {
+            return array();
+        }
+        return self::form( $id, $config, $now ) + array(
+            'url' => wp_make_link_relative( rest_url( SLUG . '/v1/popups/' . $id . '/subscribe' ) ),
+            'privacyUrl' => get_privacy_policy_url(),
+            'email' => __( 'Email address', 'tickloom-popups' ),
+            'submit' => __( 'Subscribe', 'tickloom-popups' ),
+            'accepted' => __( 'Thank you for subscribing.', 'tickloom-popups' ),
+            'error' => __( 'Could not save your subscription. Please try again.', 'tickloom-popups' ),
+            'privacy' => __( 'Privacy policy', 'tickloom-popups' ),
+        );
+    }
+
+    public static function same_site( string $origin ): bool {
         $site = wp_parse_url( home_url( '/' ) );
         if ( ! is_array( $site ) || empty( $site['scheme'] ) || empty( $site['host'] ) ) {
             return false;
@@ -93,9 +111,11 @@ final class Leads {
         $consent = '';
         $webhook = '';
         try {
-            $lead = Repository::locked( $id, static function () use ( $id, $email, $now, $sent_slot, $parts, &$consent, &$webhook ): int {
+            $lead = Repository::locked( $id, static function () use ( $id, $email, $now, $sent_slot, $parts, $request, &$consent, &$webhook ): int {
                 $config = Repository::published( $id );
-                if ( ! $config || ! self::available( $config, $now ) || ! hash_equals( self::signature( $id, $config, $sent_slot ), $parts[2] ) ) {
+                if ( ! $config || ! self::available( $config, $now ) || ! Targeting::country_matches( $config )
+                    || ( Targeting::needs_viewer( $config ) && ( ! Frontend::has_viewer( $request ) || ! Targeting::viewer_matches( $config ) ) )
+                    || ! hash_equals( self::signature( $id, $config, $sent_slot ), $parts[2] ) ) {
                     return -1;
                 }
                 $rate_key = 'tickloom_popups_leads_' . $id;
@@ -123,6 +143,12 @@ final class Leads {
         if ( $lead < 0 ) {
             $status = array( -1 => 409, -2 => 429, -3 => 503 )[ $lead ];
             return new \WP_REST_Response( array( 'accepted' => false ), $status );
+        }
+        if ( $lead > 0 && is_array( $body['statistics'] ?? null ) ) {
+            $stats = $body['statistics'];
+            if ( is_string( $stats['variant'] ?? null ) && is_string( $stats['token'] ?? null ) ) {
+                Statistics::record( $id, 'signup', $stats['variant'], $stats['token'] );
+            }
         }
         if ( $lead > 0 && $webhook ) {
             $content = wp_json_encode( array( 'event' => 'signup', 'popup_id' => $id, 'email' => $email,

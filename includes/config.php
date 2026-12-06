@@ -175,7 +175,7 @@ final class Config {
         return strtolower( $hex );
     }
 
-    private static function integer( array $input, string $key, int $min, int $max, int $default, ?int $previous = null ): int {
+    public static function integer( array $input, string $key, int $min, int $max, int $default, ?int $previous = null ): int {
         $raw = self::field( $input, $key, 5, (string) ( $previous ?? $default ) );
         $value = '' === $raw ? $default : filter_var( $raw, FILTER_VALIDATE_INT, array( 'options' => array(
             'min_range' => $min, 'max_range' => $max,
@@ -203,6 +203,10 @@ final class Config {
         $collect = '1' === self::choice( $input, 'collect_email', array( '', '1' ),
             ! isset( $input['lead_controls'] ) && ! empty( $previous['collect_email'] ) ? '1' : '' );
         $consent = sanitize_text_field( self::field( $input, 'lead_consent', 600, $previous['lead_consent'] ?? '' ) );
+        $measure = '1' === self::choice( $input, 'measure_popup', array( '', '1' ),
+            ! isset( $input['statistics_controls'] ) && ! empty( $previous['measure_popup'] ) ? '1' : '' );
+        $variant = self::message( self::field( $input, 'message_variant', self::MESSAGE_LIMIT, $previous['message_variant'] ?? '' ) );
+        self::field( array( 'message_variant' => $variant ), 'message_variant', self::MESSAGE_LIMIT );
         if ( $collect && '' === $consent ) {
             throw new InvalidArgumentException( esc_html__( 'Enter a consent statement to collect email addresses.', 'tickloom-popups' ) );
         }
@@ -213,6 +217,8 @@ final class Config {
             'message_html' => $message,
             'collect_email' => $collect,
             'lead_consent' => $consent,
+            'measure_popup' => $measure,
+            'message_variant' => $variant,
             'custom_css' => array_key_exists( 'custom_css', $input )
                 ? Custom_CSS::parse( self::field( $input, 'custom_css', Custom_CSS::LIMIT ) )
                 : ( $previous['custom_css'] ?? array() ),
@@ -232,6 +238,8 @@ final class Config {
             'view_period' => self::choice( $input, 'view_period', array_keys( self::VIEW_PERIODS ), $previous['view_period'] ?? 'week' ),
             'exit_intent' => '1' === self::choice( $input, 'exit_intent', array( '', '1' ),
                 ! isset( $input['opening_controls'] ) && ! empty( $previous['exit_intent'] ) ? '1' : '' ),
+            'mobile_exit' => '1' === self::choice( $input, 'mobile_exit', array( '', '1' ),
+                ! isset( $input['opening_controls'] ) && ! empty( $previous['mobile_exit'] ) ? '1' : '' ),
             'countdown_id' => Countdown::from_form( $input, $previous ),
             'targeting' => Targeting::from_form( $input, $previous ),
             'schedule' => Schedule::from_form( $input, $previous['schedule']['timezone'] ?? wp_timezone_string() ),
@@ -308,6 +316,10 @@ final class Config {
             self::field( $value, 'message_html', self::MESSAGE_LIMIT );
             self::field( $value, 'close_label', self::CLOSE_LABEL_LIMIT );
             self::field( $value, 'countdown_id', 200 );
+            self::field( $value, 'message_variant', self::MESSAGE_LIMIT );
+            if ( ! is_bool( $value['measure_popup'] ?? false ) || ! is_bool( $value['mobile_exit'] ?? false ) ) {
+                return false;
+            }
             $consent = self::field( $value, 'lead_consent', 600 );
             if ( ! is_bool( $value['collect_email'] ?? false ) || ( ! empty( $value['collect_email'] ) && '' === $consent ) ) {
                 return false;

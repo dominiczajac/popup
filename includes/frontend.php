@@ -15,6 +15,8 @@ final class Frontend {
         add_filter( 'rest_post_dispatch', array( self::class, 'headers' ), 10, 3 );
         add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue' ) );
         add_action( 'wp_footer', array( self::class, 'bootstrap' ) );
+        add_action( 'wp_ajax_tickloom_popups_viewer', array( self::class, 'viewer_nonce' ) );
+        add_action( 'wp_ajax_nopriv_tickloom_popups_viewer', array( self::class, 'viewer_nonce' ) );
         add_shortcode( 'tickloom_popup_button', array( self::class, 'button' ) );
     }
 
@@ -89,14 +91,27 @@ final class Frontend {
         $page = null === $preview ? Targeting::page_token() : '';
         $automatic = null === $preview ? Repository::automatic( $page ) : array();
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
             esc_attr( $page ),
             null === $preview ? '' : esc_attr( wp_json_encode( $preview ) ),
             $automatic ? esc_attr( wp_json_encode( $automatic ) ) : '',
-            null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : ''
+            null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : '',
+            null === $preview ? esc_url( wp_make_link_relative( admin_url( 'admin-ajax.php?action=tickloom_popups_viewer' ) ) ) : ''
         );
+    }
+
+    public static function viewer_nonce(): void {
+        nocache_headers();
+        header( 'Cache-Control: private, no-store, max-age=0' );
+        wp_send_json( array( 'nonce' => wp_create_nonce( 'wp_rest' ) ) );
+    }
+
+    public static function has_viewer( \WP_REST_Request $request ): bool {
+        $origin = $request->get_header( 'origin' );
+        $nonce = $request->get_header( 'x_wp_nonce' );
+        return ( ! $origin || Leads::same_site( $origin ) ) && $nonce && (bool) wp_verify_nonce( $nonce, 'wp_rest' );
     }
 
     public static function routes(): void {
@@ -108,7 +123,11 @@ final class Frontend {
                 'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                 'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
                 'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
-                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'scroll' ) ),
+                'measure' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                'variant' => array( 'type' => 'string', 'enum' => array( 'a', 'b' ) ),
+                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'mobile_exit', 'scroll' ) ),
+                'viewer' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                'viewer_support' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
                 'distance' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::SCROLL_LIMIT ),
                 'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
@@ -118,6 +137,11 @@ final class Frontend {
             'methods' => \WP_REST_Server::CREATABLE,
             'callback' => array( Leads::class, 'submit' ),
             // The public form validates the site origin, signed configuration and consent.
+            'permission_callback' => '__return_true',
+        ) );
+        register_rest_route( self::API, self::PATH . '(?P<id>[1-9][0-9]{0,18})/measure', array(
+            'methods' => \WP_REST_Server::CREATABLE,
+            'callback' => array( Statistics::class, 'collect' ),
             'permission_callback' => '__return_true',
         ) );
     }
@@ -164,6 +188,7 @@ final class Frontend {
             $enabled = match ( $query['trigger'] ?? '' ) {
                 'delay' => $config['open_after'] > 0 && (int) ( $query['elapsed'] ?? 0 ) >= $config['open_after'],
                 'exit' => $config['exit_intent'],
+                'mobile_exit' => ! empty( $config['mobile_exit'] ) && 'desktop' !== $device && '' !== $device,
                 'scroll' => $config['scroll_after'] > 0 && (int) ( $query['distance'] ?? 0 ) >= $config['scroll_after'],
                 default => true,
             };
@@ -179,6 +204,24 @@ final class Frontend {
             if ( 'active' !== Schedule::state( $config, $now ) ) {
                 return new \WP_REST_Response( $data );
             }
+            if ( ! Targeting::country_matches( $config ) ) {
+                $data['dismiss'] = true;
+                return new \WP_REST_Response( $data );
+            }
+            if ( Targeting::needs_viewer( $config ) ) {
+                if ( '1' !== ( $query['viewer'] ?? '' ) ) {
+                    if ( '1' === ( $query['viewer_support'] ?? '' ) ) {
+                        $data['viewerRequired'] = true;
+                    } else {
+                        $data['dismiss'] = true;
+                    }
+                    return new \WP_REST_Response( $data );
+                }
+                if ( ! self::has_viewer( $request ) || ! Targeting::viewer_matches( $config ) ) {
+                    $data['dismiss'] = true;
+                    return new \WP_REST_Response( $data );
+                }
+            }
             $data['state'] = 'active';
             $end = $config['schedule']['end'];
             if ( $end ) {
@@ -190,6 +233,12 @@ final class Frontend {
                 $data['serverNowMs'] = $now_ms;
             }
             $data['revision'] = $config['config_revision'];
+            if ( '1' === ( $query['measure'] ?? '' ) && ! empty( $config['measure_popup'] ) ) {
+                $data['statistics'] = Statistics::decision( $id, $config, (string) ( $query['variant'] ?? '' ), $now );
+                if ( 'b' === $data['statistics']['variant'] ) {
+                    $config['message_html'] = $config['message_variant'];
+                }
+            }
             $data['presentation'] = Config::presentation( $config );
             if ( 'lightbox' === ( $query['view'] ?? '' ) && ! empty( $config['collect_email'] ) ) {
                 $data['lead'] = Leads::form( $id, $config, $now ) + array( 'privacyUrl' => get_privacy_policy_url() );

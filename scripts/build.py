@@ -15,7 +15,7 @@ SLUG = 'tickloom-popups'
 FILES = {
     'LICENSE', 'readme.txt', 'tickloom-popups.php', 'uninstall.php',
     'includes/admin.php', 'includes/config.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
-    'includes/schedule.php', 'includes/targeting.php', 'includes/custom-css.php', 'includes/leads.php',
+    'includes/schedule.php', 'includes/targeting.php', 'includes/custom-css.php', 'includes/leads.php', 'includes/statistics.php',
     'assets/admin.css', 'assets/admin.js', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'blocks/popup-button/block.json',
     'languages/tickloom-popups-pl_PL.po', 'languages/tickloom-popups-pl_PL.mo',
     'languages/tickloom-popups-pl_PL-tickloom-popups-button.json',
