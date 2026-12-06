@@ -56,7 +56,7 @@ final class Statistics {
                 $totals = self::totals( $id, $config );
                 $totals[ $arm ][ $event ] = (int) ( $totals[ $arm ][ $event ] ?? 0 ) + 1;
                 return (int) (bool) update_post_meta( $id, self::META, array( 'group' => self::group( $config ), 'counts' => $totals ) );
-            } );
+            }, 1 );
         } catch ( \RuntimeException $error ) {
             return false;
         }

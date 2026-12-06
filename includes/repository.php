@@ -91,11 +91,11 @@ final class Repository {
         return $candidates;
     }
 
-    public static function locked( int $id, callable $work ): int {
+    public static function locked( int $id, callable $work, int $wait_seconds = 0 ): int {
         global $wpdb;
         $key = 'tickloom_popups_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $id );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- MySQL and MariaDB advisory locks are connection-scoped.
-        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $key ) ) ) {
+        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $key, $wait_seconds ) ) ) {
             throw new RuntimeException( esc_html__( 'A popup is being updated or the database cannot lock edits. Reload and try again.', 'tickloom-popups' ) );
         }
         try {

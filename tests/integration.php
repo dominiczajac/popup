@@ -93,6 +93,8 @@ $reject( static fn() => Targeting::from_form( array( 'targeting_controls' => '1'
 $rules = Targeting::from_form( array( 'targeting_controls' => '1', 'include_rules' => "12\nprefix /shop/\nexact /100%25" ), array() );
 $check( "12\nprefix /shop\nexact /100%25" === Targeting::rules_text( $rules['include_rules'] )
     && Targeting::valid( $rules ), 'ID and path rules normalize and round-trip' );
+$large_product = Targeting::from_form( array( 'targeting_controls' => '1', 'cart_product' => '123456789' ), array() );
+$check( 123456789 === $large_product['cart_product'] && Targeting::valid( $large_product ), 'Cart targeting accepts product IDs above five digits' );
 $legacy = Config::stored( array(
     'schema_version' => 1, 'config_revision' => 7, 'paused' => false,
     'schedule' => Schedule::from_form( array(), 'UTC' ), 'public_heading' => 'Legacy offer',

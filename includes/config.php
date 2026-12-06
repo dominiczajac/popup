@@ -176,7 +176,7 @@ final class Config {
     }
 
     public static function integer( array $input, string $key, int $min, int $max, int $default, ?int $previous = null ): int {
-        $raw = self::field( $input, $key, 5, (string) ( $previous ?? $default ) );
+        $raw = self::field( $input, $key, max( 5, strlen( (string) $max ) ), (string) ( $previous ?? $default ) );
         $value = '' === $raw ? $default : filter_var( $raw, FILTER_VALIDATE_INT, array( 'options' => array(
             'min_range' => $min, 'max_range' => $max,
         ) ) );
