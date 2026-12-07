@@ -340,12 +340,11 @@
         dialog.removeAttribute('aria-labelledby');
         dialog.setAttribute('aria-label', title || labels.popup || 'Popup');
         body.replaceChildren(message);
-        message.addEventListener('click', event => {
-            if (event.isTrusted && event.target.closest?.('a[href]') && session && !session.clicked) {
-                session.clicked = true;
-                record(session, 'click');
-            }
-        });
+        function countClick(event) {
+            if (session && event.isTrusted && event.target.closest?.('a[href]')) record(session, 'click');
+        }
+        message.addEventListener('click', countClick);
+        message.addEventListener('auxclick', event => { if (event.button === 1) countClick(event); });
         if (lead) body.append(subscriptionForm(session, lead.html));
         if (session.form && root.dataset.formModule) {
             const holder = el('div', 'tickloom-form-host');

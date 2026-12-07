@@ -447,7 +447,7 @@ final class Admin {
                     <?php self::field( 'lead_consent', __( 'Consent statement', 'tickloom-popups' ), $value( 'lead_consent' ), 600 ); ?>
                     <p class="description"><?php esc_html_e( 'Describe what visitors will receive. They must actively accept this statement to subscribe.', 'tickloom-popups' ); ?></p>
                 </section>
-                <section class="tickloom-popup-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ); ?></section>
+                <section class="tickloom-popup-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ?? array() ); ?></section>
                 </div>
                 <div id="tickloom-panel-results" data-tickloom-panel>
                 <section class="tickloom-popup-admin-card">

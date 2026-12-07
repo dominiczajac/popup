@@ -27,6 +27,16 @@ $reject = static function ( callable $call, string $label ) use ( $check ): void
     }
     $check( false, $label );
 };
+$weekly = Schedule::from_form( array( 'schedule'=>'weekly', 'weekly_day_5'=>'1', 'weekly_from'=>'22:00', 'weekly_to'=>'02:00' ), 'Europe/Warsaw' );
+$window = array( 'schedule' => $weekly, 'paused' => false );
+$check( Schedule::valid( $weekly ) && 'active' === Schedule::state( $window, strtotime('2026-12-05T00:55:00Z') )
+    && Schedule::active_end( $window, strtotime('2026-12-05T00:55:00Z') ) === strtotime('2026-12-05T01:00:00Z'), 'Weekly popup window continues past midnight and exposes its close boundary' );
+$check( 'scheduled' === Schedule::state( $window, strtotime('2026-12-05T01:00:00Z') ), 'Weekly popup window closes at its exclusive boundary' );
+$dst = Schedule::from_form( array( 'schedule'=>'weekly', 'weekly_day_7'=>'1', 'weekly_from'=>'02:30', 'weekly_to'=>'04:00' ), 'Europe/Warsaw' );
+$check( 'active' === Schedule::state( array('schedule'=>$dst), strtotime('2026-03-29T01:00:00Z') ), 'Weekly DST gaps advance to the first valid clock time like Bars' );
+$rules = Targeting::utm_input( array( 'utm_source'=>'Newsletter', 'utm_campaign'=>'Winter' ), array() );
+$check( Targeting::matches_utm( $rules, array('utm_source'=>'newsletter','utm_campaign'=>'WINTER') )
+    && ! Targeting::matches_utm( $rules, array('utm_source'=>'newsletter') ), 'All configured popup UTMs must match the current URL, irrespective of letter case' );
 $utc = new DateTimeZone( 'UTC' );
 $warsaw = new DateTimeZone( 'Europe/Warsaw' );
 $check( array() === Schedule::occurrences( '2026-03-29T02:30', $warsaw ), 'Warsaw spring gap is rejected' );

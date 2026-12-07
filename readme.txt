@@ -83,7 +83,7 @@ An optional HTTPS webhook sends new subscriptions as JSON to a service you confi
 
 = How do I measure a popup or compare two messages? =
 
-Enable Statistics and A/B test in the popup editor. It counts displays, a content link click per opening and new subscriptions. Add variant B to compare its content with the main message. Totals are stored locally. The browser keeps an experiment variant for the current tab without cookies. Editing either message starts a new set of counts. The counts measure events, with no attempt to identify unique people.
+Enable Statistics and A/B test in the popup editor. It counts displays, clicks on content links and new subscriptions. Add variant B to compare its content with the main message. Totals are stored locally. The browser keeps an experiment variant for the current tab without cookies. Editing either message starts a new set of counts. The counts measure events, with no attempt to identify unique people.
 
 = Can I target campaign links with UTM parameters? =
 

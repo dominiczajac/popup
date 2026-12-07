@@ -19,8 +19,17 @@ final class Forms {
         return isset( $_GET['tickloom_pb_form'] ) || isset( $_GET['tickloom_popups_form'] );
     }
 
+    private static function available( string $provider ): bool {
+        return 'cf7' === $provider ? class_exists( '\WPCF7_ContactForm' ) : ( 'wpforms' === $provider && function_exists( 'wpforms' ) );
+    }
+
+    private static function can_edit( string $provider, int $id ): bool {
+        if ( 'cf7' === $provider ) return current_user_can( 'wpcf7_edit_contact_form', $id );
+        return function_exists( 'wpforms_current_user_can' ) && wpforms_current_user_can( 'edit_form_single', $id );
+    }
+
     private static function find( string $provider, int $id ): ?\WP_Post {
-        if ( $id < 1 || ! isset( self::PROVIDERS[ $provider ] ) || ! shortcode_exists( self::PROVIDERS[ $provider ][1] ) ) return null;
+        if ( $id < 1 || ! isset( self::PROVIDERS[ $provider ] ) || ! self::available( $provider ) ) return null;
         $post = get_post( $id );
         return $post && self::PROVIDERS[ $provider ][0] === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password ? $post : null;
     }
@@ -37,7 +46,7 @@ final class Forms {
             throw new \InvalidArgumentException( esc_html__( 'Choose an existing contact form.', 'tickloom-popups' ) );
         }
         $id = (int) $parts[2];
-        if ( $choice !== self::key( $previous ) && ( ! self::find( $parts[1], $id ) || ! current_user_can( 'edit_post', $id ) ) ) {
+        if ( $choice !== self::key( $previous ) && ( ! self::find( $parts[1], $id ) || ! self::can_edit( $parts[1], $id ) ) ) {
             throw new \InvalidArgumentException( esc_html__( 'Choose a published form that you can edit.', 'tickloom-popups' ) );
         }
         $action = $input['form_action'] ?? 'none';
@@ -59,11 +68,11 @@ final class Forms {
     public static function fields( array $saved, array $input ): void {
         $choices = array( '' => __( 'None', 'tickloom-popups' ) );
         foreach ( self::PROVIDERS as $provider => list( $type, $shortcode ) ) {
-            if ( ! shortcode_exists( $shortcode ) ) continue;
+            if ( ! self::available( $provider ) ) continue;
             // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Bounded list of existing forms in a private admin screen.
             $posts = get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => 100, 'orderby' => 'title', 'order' => 'ASC' ) );
             foreach ( $posts as $post ) {
-                if ( '' === $post->post_password && current_user_can( 'edit_post', $post->ID ) ) {
+                if ( '' === $post->post_password && self::can_edit( $provider, $post->ID ) ) {
                     $choices[ $provider . ':' . $post->ID ] = ( 'cf7' === $provider ? 'Contact Form 7' : 'WPForms' ) . ' — ' . $post->post_title . ' (#' . $post->ID . ')';
                 }
             }
@@ -120,7 +129,7 @@ final class Forms {
         }
         $form = $config['external_form'] ?? array();
         if ( ! $form || 'active' !== Schedule::state( $config, time() ) || ! hash_equals( self::sign( $campaign, $config, (int) $parts[1] ), $parts[2] )
-            || ! self::find( $form['provider'], $form['id'] ) ) {
+            || ! self::find( $form['provider'], $form['id'] ) || ! shortcode_exists( self::PROVIDERS[ $form['provider'] ][1] ) ) {
             wp_die( esc_html__( 'This contact form is unavailable.', 'tickloom-popups' ), '', array( 'response' => 404 ) );
         }
         nocache_headers();
