@@ -26,7 +26,7 @@ final class Countdown {
         if ( '' === $id || strlen( $id ) > 200 || ! is_array( $timer ) || \Email_Countdown_Timer_Config::id( $id ) !== $id ) {
             return 0;
         }
-        if ( 'evergreen' === ( $timer['schedule_mode'] ?? '' ) ) {
+        if ( in_array( $timer['schedule_mode'] ?? '', array( 'evergreen', 'shipping' ), true ) ) {
             return 0;
         }
         try {

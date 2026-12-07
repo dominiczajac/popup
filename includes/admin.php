@@ -131,12 +131,14 @@ final class Admin {
     private static function form_input(): array {
         return self::input( array_merge(
             array( 'id', 'revision', 'name', 'status', 'message_html', 'lead_controls', 'collect_email', 'lead_consent',
-                'statistics_controls', 'measure_popup', 'message_variant', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+                'statistics_controls', 'measure_popup', 'message_variant', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'weekly_from', 'weekly_to', 'weekly_day_1', 'weekly_day_2', 'weekly_day_3', 'weekly_day_4', 'weekly_day_5', 'weekly_day_6', 'weekly_day_7', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
                 'viewer_role', 'countries', 'cart_controls', 'cart_required', 'cart_product', 'mobile_exit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
                 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
                 'exit_intent', 'view_limit', 'view_period' ),
+            Targeting::UTM_KEYS,
+            Forms::FIELDS,
             array_keys( Config::COLORS ),
             array_keys( Config::DIMENSIONS )
         ) );
@@ -337,7 +339,13 @@ final class Admin {
         $schedule = $config['schedule'] ?? array( 'mode' => 'always', 'timezone' => wp_timezone_string(), 'start' => 0, 'end' => 0 );
         list( $start, $start_fold ) = Schedule::form_boundary( $schedule['start'], $schedule['timezone'] );
         list( $end, $end_fold ) = Schedule::form_boundary( $schedule['end'], $schedule['timezone'] );
-        $fields = self::$submitted + array(
+        $weekly = $schedule['weekly'] ?? array();
+        $day_values = array();
+        foreach ( $weekly['days'] ?? array() as $day ) {
+            $day_values[ 'weekly_day_' . $day ] = self::$submitted ? '' : '1';
+        }
+        $fields = self::$submitted + $day_values + array(
+            'weekly_from' => $weekly['from'] ?? '', 'weekly_to' => $weekly['to'] ?? '',
             'name' => $post->post_title ?? '', 'schedule' => $schedule['mode'],
             'custom_css' => Custom_CSS::text( $config['custom_css'] ?? array() ),
             'start' => $start, 'end' => $end, 'start_fold' => $start_fold, 'end_fold' => $end_fold,
@@ -439,14 +447,16 @@ final class Admin {
                     <?php self::field( 'lead_consent', __( 'Consent statement', 'tickloom-popups' ), $value( 'lead_consent' ), 600 ); ?>
                     <p class="description"><?php esc_html_e( 'Describe what visitors will receive. They must actively accept this statement to subscribe.', 'tickloom-popups' ); ?></p>
                 </section>
+                <section class="tickloom-popup-admin-card"><?php Forms::fields( $config['external_form'] ?? array(), self::$submitted ?? array() ); ?></section>
                 </div>
                 <div id="tickloom-panel-results" data-tickloom-panel>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php esc_html_e( 'Statistics and A/B test', 'tickloom-popups' ); ?></h2>
                     <input type="hidden" name="statistics_controls" value="1">
                     <?php self::checkbox( 'measure_popup', __( 'Count popup displays, link clicks and subscriptions', 'tickloom-popups' ), $value( 'measure_popup' ) ); ?>
-                    <p><label for="tickloom-popup-variant"><?php esc_html_e( 'Variant B content (optional)', 'tickloom-popups' ); ?></label>
-                        <textarea id="tickloom-popup-variant" name="message_variant" class="large-text" rows="4" maxlength="<?php echo esc_attr( (string) Config::MESSAGE_LIMIT ); ?>"><?php echo esc_textarea( $value( 'message_variant' ) ); ?></textarea></p>
+                    <p><label for="tickloom-popup-variant"><?php esc_html_e( 'Variant B creative (optional)', 'tickloom-popups' ); ?></label></p>
+                    <?php wp_editor( $value( 'message_variant' ), 'tickloom-popup-variant', array( 'textarea_name' => 'message_variant', 'textarea_rows' => 5, 'media_buttons' => true, 'teeny' => true ) ); ?>
+                    <p class="description"><?php esc_html_e( 'Try a different headline, link or image. Both variants use the same targeting and schedule.', 'tickloom-popups' ); ?></p>
                     <p class="description"><?php esc_html_e( 'Leave blank to count the main popup only. With statistics on, variant B is shown to roughly half of visitors. Changing the content starts a new set of counts.', 'tickloom-popups' ); ?></p>
                     <?php if ( $id && ! empty( $config['measure_popup'] ) ) : ?>
                         <?php self::statistics_summary( $id, $config ); ?>
@@ -645,6 +655,8 @@ final class Admin {
                 ?></p>
                 <?php self::checkbox( 'remove_legacy_page_limit', __( 'Use only the display rules above', 'tickloom-popups' ), self::$submitted['remove_legacy_page_limit'] ?? '' ); ?>
             <?php endif; ?>
+            <?php foreach ( Targeting::UTM_KEYS as $key ) { self::field( $key, $key, self::$submitted[ $key ] ?? ( $config['utm'][ $key ] ?? '' ), 100 ); } ?>
+            <p class="description"><?php esc_html_e( 'Optional UTM targeting. All filled values must match the current URL. Matches are case-insensitive. Empty fields do not restrict display.', 'tickloom-popups' ); ?></p>
             <fieldset class="tickloom-popup-devices">
                 <legend><?php esc_html_e( 'Devices', 'tickloom-popups' ); ?></legend>
                 <?php foreach ( $devices as $device => $label ) :
@@ -686,7 +698,7 @@ final class Admin {
             <h2><?php esc_html_e( 'Schedule and status', 'tickloom-popups' ); ?></h2>
             <div class="tickloom-popup-fields">
                 <?php
-                self::select( 'schedule', __( 'Schedule', 'tickloom-popups' ), $value( 'schedule' ), array( 'always' => __( 'Always', 'tickloom-popups' ), 'range' => __( 'One date range', 'tickloom-popups' ) ) );
+                self::select( 'schedule', __( 'Schedule', 'tickloom-popups' ), $value( 'schedule' ), array( 'always' => __( 'Always', 'tickloom-popups' ), 'range' => __( 'One date range', 'tickloom-popups' ), 'weekly' => __( 'Weekly', 'tickloom-popups' ) ) );
                 ?>
             </div>
             <p class="description"><?php echo esc_html( sprintf( /* translators: %s: saved time zone. */ __( 'Date range time zone: %s', 'tickloom-popups' ), $timezone ) ); ?></p>
@@ -699,6 +711,16 @@ final class Admin {
                 ?>
             </div>
             <p class="description"><?php esc_html_e( 'Leave a date empty for an open start or end.', 'tickloom-popups' ); ?></p>
+            <fieldset class="tickloom-popup-devices"><legend><?php esc_html_e( 'Days of the week for weekly windows', 'tickloom-popups' ); ?></legend>
+                <?php global $wp_locale; for ( $day = 1; $day <= 7; $day++ ) {
+                    self::checkbox( 'weekly_day_' . $day, $wp_locale->get_weekday( $day % 7 ), $value( 'weekly_day_' . $day ) );
+                } ?>
+            </fieldset>
+            <div class="tickloom-popup-fields">
+                <?php self::field( 'weekly_from', __( 'Weekly opening time', 'tickloom-popups' ), $value( 'weekly_from' ), 5, 'time' ); ?>
+                <?php self::field( 'weekly_to', __( 'Weekly closing time', 'tickloom-popups' ), $value( 'weekly_to' ), 5, 'time' ); ?>
+            </div>
+            <p class="description"><?php esc_html_e( 'No days selected means every day. Empty times mean midnight. If closing is at or before opening, the window closes the next day.', 'tickloom-popups' ); ?></p>
             <input type="hidden" name="paused" value="">
             <?php self::checkbox( 'paused', __( 'Pause this popup', 'tickloom-popups' ), $value( 'paused' ) ); ?>
         </section>
