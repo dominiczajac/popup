@@ -85,7 +85,7 @@ final class Admin_Suite {
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( esc_html__( 'You cannot change this preference.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
         }
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+        if ( 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
             wp_die( esc_html__( 'Use the review form to change this preference.', 'tickloom-popups' ), '', array( 'response' => 405 ) );
         }
         check_admin_referer( self::REVIEW_PROMPT );
