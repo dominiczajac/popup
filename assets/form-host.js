@@ -28,7 +28,6 @@ export function mount(container, offer, close) {
     frame.src = url.href;
     frame.title = offer.title;
     frame.height = 240;
-    frame.loading = 'lazy';
     frame.referrerPolicy = 'no-referrer';
     frame.setAttribute('sandbox', 'allow-forms allow-scripts allow-same-origin');
     container.append(frame);

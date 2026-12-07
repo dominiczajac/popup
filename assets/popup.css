@@ -163,5 +163,5 @@ a.tickloom-popup-trigger:focus-visible { outline: 2px solid currentColor; outlin
     width: 100%;
 }
 
-.tickloom-form-host { width: min(100%, 28rem); }
+.tickloom-form-host { width: min(28rem, calc(100vw - 5rem)); max-width: 100%; }
 .tickloom-provider-frame { display: block; width: 100%; border: 0; }

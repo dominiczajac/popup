@@ -167,6 +167,7 @@
     }
 
     function state(label, retry = false) {
+        body.hidden = false;
         const restoreInside = body.contains(document.activeElement);
         session.signature = '';
         dialog.removeAttribute('style');
@@ -282,6 +283,7 @@
         const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
         const lead = session.lead;
         const signature = JSON.stringify([revision, offer, hideClose, lead?.html, !!session.form]);
+        body.hidden = false;
         if (session.signature === signature) return;
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
@@ -696,7 +698,8 @@
         if (!session) return;
         if (document.hidden) {
             stop();
-            state(labels.loading);
+            if (session.form) body.hidden = true;
+            else state(labels.loading);
         } else if (checkClosing()) {
             refresh();
         }

@@ -86,7 +86,7 @@ final class Schedule {
         if ( $end && $now >= $end ) {
             return 'ended';
         }
-        if ( ( $start && $now < $start ) || ( 'weekly' === $config['schedule']['mode'] && ! self::active_end( $config, $now ) ) ) {
+        if ( ( $start && $now < $start ) || ( 'weekly' === ( $config['schedule']['mode'] ?? 'range' ) && ! self::active_end( $config, $now ) ) ) {
             return 'scheduled';
         }
         return 'active';
@@ -155,7 +155,7 @@ final class Schedule {
 
     public static function active_end( array $config, int $now ): int {
         $schedule = $config['schedule'];
-        if ( 'weekly' !== $schedule['mode'] ) {
+        if ( 'weekly' !== ( $schedule['mode'] ?? 'range' ) ) {
             return $schedule['end'];
         }
         foreach ( self::weekly_windows( $schedule, $now, 0 ) as list( $start, $end ) ) {
