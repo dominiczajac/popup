@@ -20,3 +20,22 @@
 .tickloom-popup-admin [hidden] { display: none; }
 @media (max-width: 900px) { .tickloom-popup-admin-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .tickloom-popup-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* Shared editor primitives used only on the plugin’s administrative screens. */
+.tickloom-edit-tabs[hidden], [data-tickloom-panel][hidden] { display: none !important; }
+.tickloom-edit-tabs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem .8rem; margin: 0 0 .85rem; }
+.tickloom-edit-tabs-list { display: flex; flex: 1 1 24rem; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid #dcdcde; border-radius: 6px; background: #f0f0f1; }
+.tickloom-edit-tabs-list button { border: 0; border-radius: 3px; padding: .5rem .7rem; background: transparent; color: #1d2327; font: inherit; font-weight: 600; cursor: pointer; }
+.tickloom-edit-tabs-list button:hover { background: #fff; }
+.tickloom-edit-tabs-list button[aria-selected="true"] { background: #fff; color: #135e96; box-shadow: 0 0 0 1px #b6d5eb; }
+.tickloom-edit-tabs-list button:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
+.tickloom-edit-tabs button[aria-pressed="true"] { background: #dceaf5; }
+.tickloom-companions { border: 1px solid #dcdcde; border-radius: 6px; background: #fff; margin: 0 0 1rem; padding: 14px; }
+.tickloom-companions h2 { margin: 0 0 .65rem; font-size: 15px; }
+.tickloom-companion { display: block; border: 1px solid #dcdcde; border-radius: 5px; background: #fff; overflow: hidden; color: #1d2327; text-decoration: none; }
+.tickloom-companion + .tickloom-companion { margin-top: .65rem; }
+.tickloom-companion:hover, .tickloom-companion:focus { border-color: #2271b1; color: #1d2327; }
+.tickloom-companion img { width: 100%; height: auto; display: block; }
+.tickloom-companion-info { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .55rem; padding: .45rem .65rem; }
+.tickloom-companion-action { color: #135e96; text-decoration: underline; font-weight: 600; }
+.tickloom-companion-status { color: #50575e; font-size: 12px; }

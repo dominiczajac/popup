@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+require_once __DIR__ . '/admin-suite.php';
+
 final class Admin {
     private static array $submitted = array();
     private static string $error = '';
@@ -65,6 +67,7 @@ final class Admin {
                     wp_enqueue_media();
                     $dependencies = array( 'jquery', 'media-editor', 'quicktags' );
                 }
+                wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
                 wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), $dependencies, VERSION, true );
                 if ( $dependencies ) {
                     wp_localize_script( SLUG . '-admin', 'tickloomPopupImageL10n', array(
@@ -362,6 +365,15 @@ final class Admin {
                 <?php wp_nonce_field( self::SAVE ); ?>
                 <input type="hidden" name="id" value="<?php echo esc_attr( (string) $id ); ?>">
                 <input type="hidden" name="revision" value="<?php echo esc_attr( $value( 'revision' ) ); ?>">
+                <?php Admin_Suite::tabs( array(
+                    'tickloom-panel-general' => __( 'General', 'tickloom-popups' ),
+                    'tickloom-panel-appearance' => __( 'Appearance', 'tickloom-popups' ),
+                    'tickloom-panel-rules' => __( 'Display rules', 'tickloom-popups' ),
+                    'tickloom-panel-schedule' => __( 'Schedule', 'tickloom-popups' ),
+                    'tickloom-panel-integrations' => __( 'Integrations', 'tickloom-popups' ),
+                    'tickloom-panel-results' => __( 'Statistics', 'tickloom-popups' ),
+                ) ); ?>
+                <div id="tickloom-panel-general" data-tickloom-panel>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php echo esc_html( $id ? __( 'Edit popup', 'tickloom-popups' ) : __( 'New popup', 'tickloom-popups' ) ); ?></h2>
                     <?php self::field( 'name', __( 'Popup name', 'tickloom-popups' ), $value( 'name' ), 160, 'text', true ); ?>
@@ -369,7 +381,11 @@ final class Admin {
                     <p><label for="tickloom_popup_message"><?php esc_html_e( 'Content', 'tickloom-popups' ); ?></label></p>
                     <?php self::content_editor( $value( 'message_html' ) ); ?>
                 </section>
+                </div>
+                <div id="tickloom-panel-appearance" data-tickloom-panel>
                 <?php self::appearance( $value ); ?>
+                </div>
+                <div id="tickloom-panel-rules" data-tickloom-panel>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php esc_html_e( 'Opening', 'tickloom-popups' ); ?></h2>
                     <input type="hidden" name="opening_controls" value="1">
@@ -397,6 +413,25 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'Use 0 for no extra limit. The limit counts automatic openings in this browser over the previous 24 hours, 7 days or 30 days. Manual opening is separate.', 'tickloom-popups' ); ?></p>
                 </section>
                 <?php self::targeting( $config ); ?>
+                </div>
+                <div id="tickloom-panel-schedule" data-tickloom-panel>
+                    <?php self::schedule( $value, $schedule['timezone'] ); ?>
+                </div>
+                <div id="tickloom-panel-integrations" data-tickloom-panel>
+                    <section class="tickloom-popup-admin-card"><h2><?php esc_html_e( 'Integrations', 'tickloom-popups' ); ?></h2>
+                        <?php
+                        $timer_id = $value( 'countdown_id' );
+                        $timers = array( '' => __( 'No linked timer', 'tickloom-popups' ) ) + Countdown::choices( $timer_id );
+                        if ( '' !== $timer_id && ! isset( $timers[ $timer_id ] ) ) {
+                            $timers[ $timer_id ] = sprintf( /* translators: %s: saved timer ID. */ __( 'Unavailable timer (%s)', 'tickloom-popups' ), $timer_id );
+                        }
+                        self::select( 'countdown_id', __( 'Close at the end of this Tickloom timer', 'tickloom-popups' ), $timer_id, $timers );
+                        ?>
+                        <p class="description"><?php esc_html_e( 'A linked timer closes the popup at its deadline and prevents later openings. If a delay is also set, the earlier event closes it. An unavailable timer is ignored until it is available again.', 'tickloom-popups' ); ?></p>
+                        <?php if ( ! Countdown::available() ) : ?>
+                            <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
+                        <?php endif; ?>
+                    </section>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php esc_html_e( 'Email subscriptions', 'tickloom-popups' ); ?></h2>
                     <input type="hidden" name="lead_controls" value="1">
@@ -404,6 +439,8 @@ final class Admin {
                     <?php self::field( 'lead_consent', __( 'Consent statement', 'tickloom-popups' ), $value( 'lead_consent' ), 600 ); ?>
                     <p class="description"><?php esc_html_e( 'Describe what visitors will receive. They must actively accept this statement to subscribe.', 'tickloom-popups' ); ?></p>
                 </section>
+                </div>
+                <div id="tickloom-panel-results" data-tickloom-panel>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php esc_html_e( 'Statistics and A/B test', 'tickloom-popups' ); ?></h2>
                     <input type="hidden" name="statistics_controls" value="1">
@@ -415,7 +452,7 @@ final class Admin {
                         <?php self::statistics_summary( $id, $config ); ?>
                     <?php endif; ?>
                 </section>
-                <?php self::schedule( $value, $schedule['timezone'] ); ?>
+                </div>
                 <p><button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button></p>
             </form>
             <aside>
@@ -424,6 +461,7 @@ final class Admin {
                     <button class="button" type="submit" form="tickloom-popup-editor" name="action" value="tickloom_popups_preview" formnovalidate
                         formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" formtarget="_blank"><?php esc_html_e( 'Preview unsaved popup (new tab)', 'tickloom-popups' ); ?></button>
                 </section>
+                <?php Admin_Suite::companions(); ?>
                 <?php if ( $id ) : ?>
                     <section class="tickloom-popup-admin-card">
                         <h2><?php esc_html_e( 'Embed codes', 'tickloom-popups' ); ?></h2>
@@ -557,20 +595,10 @@ final class Admin {
                 self::checkbox( 'background_close', __( 'Background close', 'tickloom-popups' ), $value( 'background_close' ) );
                 self::checkbox( 'esc_close', __( 'Esc close', 'tickloom-popups' ), $value( 'esc_close' ) );
                 self::number( 'close_after', __( 'Close after (seconds)', 'tickloom-popups' ), $value );
-                $timer_id = $value( 'countdown_id' );
-                $timers = array( '' => __( 'No linked timer', 'tickloom-popups' ) ) + Countdown::choices( $timer_id );
-                if ( '' !== $timer_id && ! isset( $timers[ $timer_id ] ) ) {
-                    $timers[ $timer_id ] = sprintf( /* translators: %s: saved timer ID. */ __( 'Unavailable timer (%s)', 'tickloom-popups' ), $timer_id );
-                }
-                self::select( 'countdown_id', __( 'Close at the end of this Tickloom timer', 'tickloom-popups' ), $timer_id, $timers );
                 ?>
             </div>
             <p class="description"><?php esc_html_e( 'Background close lets visitors close the popup by clicking or tapping outside it. Use 0 to turn off the closing delay.', 'tickloom-popups' ); ?></p>
             <p class="description"><?php esc_html_e( 'The close button stays available when both the Esc key and automatic closing are unavailable.', 'tickloom-popups' ); ?></p>
-            <p class="description"><?php esc_html_e( 'A linked timer closes the popup at its deadline and prevents later openings. If a delay is also set, the earlier event closes it. An unavailable timer is ignored until it is available again.', 'tickloom-popups' ); ?></p>
-            <?php if ( ! Countdown::available() ) : ?>
-                <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
-            <?php endif; ?>
             <h3><?php esc_html_e( 'Custom CSS', 'tickloom-popups' ); ?></h3>
             <label for="tickloom-popup-css"><?php esc_html_e( 'Popup style declarations', 'tickloom-popups' ); ?></label>
             <textarea id="tickloom-popup-css" name="custom_css" class="large-text code" dir="ltr" rows="5"
