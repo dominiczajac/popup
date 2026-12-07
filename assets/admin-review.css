@@ -1,0 +1,10 @@
+.tickloom-review-notice { position: relative; padding-block: 10px 12px; padding-inline: 12px 44px; }
+.tickloom-review-notice[hidden] { display: none; }
+.tickloom-review-notice h2 { margin: .2rem 0 .35rem; padding: 0; font-size: 15px; line-height: 1.4; }
+.tickloom-review-notice p { margin: 0 0 .55rem; padding: 0; }
+.tickloom-review-notice form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.tickloom-review-notice .description { margin: .5rem 0 0; }
+.tickloom-review-notice .description:empty { margin: 0; }
+.tickloom-review-stars { color: #4a4b95; font-size: 19px; line-height: 1; letter-spacing: .12em; }
+.tickloom-review-notice .tickloom-review-close { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; min-width: 32px; min-height: 32px; color: #50575e; font-size: 20px; text-decoration: none; }
+.tickloom-review-notice .tickloom-review-close:hover { color: #1d2327; }

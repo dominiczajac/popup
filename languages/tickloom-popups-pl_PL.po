@@ -972,3 +972,20 @@ msgstr "Nie udało się zapisać ustawienia przypomnienia."
 #: includes/admin-suite.php
 msgid "The review preference could not be saved. Please try again."
 msgstr "Nie udało się zapisać ustawienia przypomnienia. Spróbuj ponownie."
+
+#: includes/admin-suite.php
+#, php-format
+msgid "Share your experience with %s"
+msgstr "Podziel się opinią o %s"
+
+#: includes/admin-suite.php
+msgid "Remind me later"
+msgstr "Przypomnij później"
+
+#: includes/admin-suite.php
+msgid "Already rated"
+msgstr "Już oceniłem"
+
+#: includes/admin-suite.php
+msgid "Dismiss review notice"
+msgstr "Zamknij prośbę o ocenę"

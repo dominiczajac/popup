@@ -76,8 +76,59 @@ final class Admin_Suite {
 
     private const REVIEW_PROMPT = 'tickloom_popups_review_prompt';
 
+    private const REVIEW_SLUG = 'tickloom-popups';
+    private const REVIEW_OPTIONS = array(
+        'tickloom-countdown-timers' => 'tickloom_ect_review_prompt',
+        'tickloom-notification-promo-bars' => 'tickloom_pb_review_prompt',
+        'tickloom-popups' => 'tickloom_popups_review_prompt',
+    );
+
     public static function register_review(): void {
         add_action( 'admin_post_' . self::REVIEW_PROMPT, array( self::class, 'review_response' ) );
+        add_filter( 'tickloom_review_prompt_plugins', array( self::class, 'register_review_plugin' ) );
+        add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_review' ) );
+        add_action( 'admin_notices', array( self::class, 'review' ) );
+    }
+
+    /** Active versions of the plugins opt into the shared election without a dependency. */
+    public static function register_review_plugin( array $plugins ): array {
+        $plugins[ self::REVIEW_SLUG ] = true;
+        return $plugins;
+    }
+
+    private static function review_state( $preference ): array {
+        $preference = is_string( $preference ) || is_int( $preference ) ? (string) $preference : '';
+        $dismissed = 'dismissed' === $preference || str_starts_with( $preference, 'dismissed:' );
+        $timestamp = $dismissed ? substr( $preference, 10 ) : $preference;
+        return array( $dismissed, ctype_digit( $timestamp ) ? (int) $timestamp : 0 );
+    }
+
+    private static function show_review(): bool {
+        if ( ! current_user_can( 'manage_options' ) || is_network_admin() || is_user_admin() ) {
+            return false;
+        }
+        $participating = apply_filters( 'tickloom_review_prompt_plugins', array() );
+        $user = get_current_user_id();
+        $now = time();
+        $first = '';
+        foreach ( self::REVIEW_OPTIONS as $slug => $key ) {
+            list( $dismissed, $until ) = self::review_state( get_user_option( $key, $user ) );
+            // Snoozing one notice pauses the whole suite, including on the next admin page.
+            if ( $until > $now ) {
+                return false;
+            }
+            if ( '' === $first && ! $dismissed && ! empty( $participating[ $slug ] ) ) {
+                $first = $slug;
+            }
+        }
+        return self::REVIEW_SLUG === $first;
+    }
+
+    public static function enqueue_review(): void {
+        if ( self::show_review() ) {
+            wp_enqueue_style( self::REVIEW_PROMPT, plugins_url( 'assets/admin-review.css', FILE ), array(), VERSION );
+            wp_enqueue_script( self::REVIEW_PROMPT, plugins_url( 'assets/admin-review.js', FILE ), array(), VERSION, true );
+        }
     }
 
     /** Only the current administrator's preference is saved; nothing is sent to the directory. */
@@ -90,12 +141,14 @@ final class Admin_Suite {
         }
         check_admin_referer( self::REVIEW_PROMPT );
         $choice = isset( $_POST['review_choice'] ) && is_string( $_POST['review_choice'] ) ? sanitize_key( wp_unslash( $_POST['review_choice'] ) ) : '';
-        if ( ! in_array( $choice, array( 'rate', 'later' ), true ) ) {
+        if ( ! in_array( $choice, array( 'rate', 'later', 'already', 'close' ), true ) ) {
             wp_die( esc_html__( 'Choose a review reminder action.', 'tickloom-popups' ), '', array( 'response' => 400 ) );
         }
         $user = get_current_user_id();
         $previous = get_user_option( self::REVIEW_PROMPT, $user );
-        $next = 'rate' === $choice || 'dismissed' === $previous ? 'dismissed' : (string) ( time() + 30 * DAY_IN_SECONDS );
+        list( $dismissed ) = self::review_state( $previous );
+        $until = (string) ( time() + 30 * DAY_IN_SECONDS );
+        $next = $dismissed ? $previous : ( 'rate' === $choice ? 'dismissed:' . $until : $until );
         $saved = $next === $previous || update_user_option( $user, self::REVIEW_PROMPT, $next );
         // A repeated submission can race with the first write.
         if ( ! $saved && $next !== get_user_option( self::REVIEW_PROMPT, $user ) ) {
@@ -109,27 +162,26 @@ final class Admin_Suite {
     }
 
     public static function review(): void {
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! self::show_review() ) {
             return;
         }
-        $preference = get_user_option( self::REVIEW_PROMPT, get_current_user_id() );
-        if ( 'dismissed' === $preference || ( is_numeric( $preference ) && (int) $preference > time() ) ) {
-            return;
-        }
-        wp_enqueue_script( self::REVIEW_PROMPT, plugins_url( 'assets/admin-review.js', FILE ), array(), VERSION, true );
         ?>
-        <section class="tickloom-review-card" aria-labelledby="tickloom-review-heading" data-tickloom-review>
+        <section class="notice notice-info tickloom-review-notice" aria-labelledby="tickloom-review-heading" data-tickloom-review>
             <span class="tickloom-review-stars" aria-hidden="true">☆☆☆☆☆</span>
-            <h2 id="tickloom-review-heading"><?php esc_html_e( 'Share your experience', 'tickloom-popups' ); ?></h2>
+            <h2 id="tickloom-review-heading"><?php echo esc_html( sprintf(
+                /* translators: %s: name of the Tickloom plugin. */
+                __( 'Share your experience with %s', 'tickloom-popups' ), 'Tickloom Popups'
+            ) ); ?></h2>
             <p><?php esc_html_e( 'Your honest review on WordPress.org helps others decide if this plugin is right for them.', 'tickloom-popups' ); ?></p>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <input type="hidden" name="action" value="<?php echo esc_attr( self::REVIEW_PROMPT ); ?>">
-                <input type="hidden" name="review_choice" value="later">
                 <?php wp_nonce_field( self::REVIEW_PROMPT ); ?>
                 <a class="button button-primary" data-tickloom-review-link href="https://wordpress.org/support/plugin/tickloom-popups/reviews/#new-post" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Rate plugin', 'tickloom-popups' ); ?></a>
-                <button class="button" type="submit"><?php esc_html_e( 'Maybe later', 'tickloom-popups' ); ?></button>
+                <button class="button" type="submit" name="review_choice" value="later"><?php esc_html_e( 'Remind me later', 'tickloom-popups' ); ?></button>
+                <button class="button" type="submit" name="review_choice" value="already"><?php esc_html_e( 'Already rated', 'tickloom-popups' ); ?></button>
+                <button class="button-link tickloom-review-close" type="submit" name="review_choice" value="close" aria-label="<?php esc_attr_e( 'Dismiss review notice', 'tickloom-popups' ); ?>"><span aria-hidden="true">&times;</span></button>
             </form>
-            <p class="description" data-tickloom-review-error role="status" hidden><?php esc_html_e( 'The review preference could not be saved. Please try again.', 'tickloom-popups' ); ?></p>
+            <p class="description" data-tickloom-review-error role="status" data-message="<?php esc_attr_e( 'The review preference could not be saved. Please try again.', 'tickloom-popups' ); ?>"></p>
         </section>
         <?php
     }
