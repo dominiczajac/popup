@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing, exit intent
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -86,6 +86,9 @@ An optional HTTPS webhook sends new subscriptions as JSON to a service you confi
 Enable Statistics and A/B test in the popup editor. It counts displays, a content link click per opening and new subscriptions. Add variant B to compare its content with the main message. Totals are stored locally. The browser keeps an experiment variant for the current tab without cookies. Editing either message starts a new set of counts. The counts measure events, with no attempt to identify unique people.
 
 == Changelog ==
+
+= 0.5.1 =
+* Add editor tabs and official companion installs from sidebar banners.
 
 = 0.5.0 =
 * Add opt-in subscriptions and webhooks, local statistics and A/B testing, mobile exit intent and role, country and cart rules.

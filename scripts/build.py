@@ -14,9 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-popups'
 FILES = {
     'LICENSE', 'readme.txt', 'tickloom-popups.php', 'uninstall.php',
-    'includes/admin.php', 'includes/config.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
+    'includes/admin.php', 'includes/admin-suite.php', 'includes/config.php', 'includes/countdown.php', 'includes/frontend.php', 'includes/repository.php',
     'includes/schedule.php', 'includes/targeting.php', 'includes/custom-css.php', 'includes/leads.php', 'includes/statistics.php',
-    'assets/admin.css', 'assets/admin.js', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'blocks/popup-button/block.json',
+    'assets/admin.css', 'assets/admin.js', 'assets/admin-tabs.js',
+    'assets/companions/tickloom-countdown-timers.webp', 'assets/companions/tickloom-notification-promo-bars.webp', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'blocks/popup-button/block.json',
     'languages/tickloom-popups-pl_PL.po', 'languages/tickloom-popups-pl_PL.mo',
     'languages/tickloom-popups-pl_PL-tickloom-popups-button.json',
 }
