@@ -9,6 +9,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Targeting {
+    public const UTM_KEYS = array( 'utm_source', 'utm_medium', 'utm_campaign' );
+
+    public static function utm_value( $value ): string {
+        return is_string( $value ) && preg_match( '/^[a-zA-Z0-9][a-zA-Z0-9_.~ -]{0,99}$/D', $value ) ? strtolower( $value ) : '';
+    }
+
+    public static function utm_input( array $input, array $previous ): array {
+        $rules = array();
+        foreach ( self::UTM_KEYS as $key ) {
+            $value = $input[ $key ] ?? ( $previous[ $key ] ?? '' );
+            $value = is_string( $value ) ? trim( $value ) : '';
+            if ( '' !== $value ) {
+                $normalized = self::utm_value( $value );
+                if ( '' === $normalized ) {
+                    throw new \InvalidArgumentException( esc_html__( 'Use up to 100 letters, numbers, spaces, dots, underscores or hyphens in each UTM value.', 'tickloom-popups' ) );
+                }
+                $rules[ $key ] = $normalized;
+            }
+        }
+        return $rules;
+    }
+
+    public static function matches_utm( array $rules, array $query ): bool {
+        foreach ( $rules as $key => $expected ) {
+            if ( ! in_array( $key, self::UTM_KEYS, true ) || '' === $expected || $expected !== self::utm_value( $query[ $key ] ?? null ) ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public const DEVICES = array( 'mobile', 'tablet', 'desktop' );
     public const SCOPES = array( 'site', 'posts', 'pages', 'homepage' );
     public const RULE_LIMIT = 8192;

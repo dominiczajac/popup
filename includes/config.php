@@ -218,6 +218,8 @@ final class Config {
             'collect_email' => $collect,
             'lead_consent' => $consent,
             'measure_popup' => $measure,
+            'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
+            'utm' => Targeting::utm_input( $input, $previous['utm'] ?? array() ),
             'message_variant' => $variant,
             'custom_css' => array_key_exists( 'custom_css', $input )
                 ? Custom_CSS::parse( self::field( $input, 'custom_css', Custom_CSS::LIMIT ) )
@@ -297,6 +299,10 @@ final class Config {
             || ! in_array( $value['view_period'], array_keys( self::VIEW_PERIODS ), true )
             || ! is_bool( $value['hide_close'] ?? false ) || ! is_int( $value['close_after'] ?? 0 )
             || ( $value['close_after'] ?? 0 ) < 0 || ( $value['close_after'] ?? 0 ) > self::CLOSE_LIMIT ) {
+            return false;
+        }
+        if ( ! Forms::valid( $value['external_form'] ?? array() ) ) return false;
+        if ( isset( $value['utm'] ) && ( ! is_array( $value['utm'] ) || ! Targeting::matches_utm( $value['utm'], $value['utm'] ) ) ) {
             return false;
         }
         foreach ( self::COLORS as $key => $default ) {

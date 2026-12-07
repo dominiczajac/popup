@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing, exit intent
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.5.1
+Stable tag: 0.6.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -85,7 +85,23 @@ An optional HTTPS webhook sends new subscriptions as JSON to a service you confi
 
 Enable Statistics and A/B test in the popup editor. It counts displays, a content link click per opening and new subscriptions. Add variant B to compare its content with the main message. Totals are stored locally. The browser keeps an experiment variant for the current tab without cookies. Editing either message starts a new set of counts. The counts measure events, with no attempt to identify unique people.
 
+= Can I target campaign links with UTM parameters? =
+
+Use the Display rules tab to match any combination of utm_source, utm_medium and utm_campaign. All nonempty values must match the current page URL, irrespective of letter case. Values are not carried to other pages or stored by Tickloom.
+
+= Can I embed a form I already use? =
+
+In Integrations, pick a published Contact Form 7 or WPForms form that you can edit. Tickloom loads it on the same site only when the campaign appears. The form provider keeps its own fields, consent, spam checks and submission processing. A successful submission can keep the provider confirmation, close the campaign or show a public code. WPForms should use a message confirmation for the Tickloom action. Tickloom does not receive submitted form fields. Native form provider integrations may contact third-party services as configured separately.
+
+= How do weekly windows work? =
+
+Choose Weekly in Schedule and status. Select the local weekdays and the opening and closing times. An equal or earlier closing time means the window ends the next day. Date-range bounds can additionally limit the weekly windows. Empty weekday selection means every day.
+
 == Changelog ==
+
+= 0.6.0 =
+* Add a visual editor for A/B creative, UTM rules and weekly windows.
+* Embed selected Contact Form 7 or WPForms forms with a post-submit action.
 
 = 0.5.1 =
 * Add editor tabs and official companion installs from sidebar banners.

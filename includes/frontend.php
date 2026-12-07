@@ -47,6 +47,7 @@ final class Frontend {
     }
 
     private static function supported(): bool {
+        if ( Forms::is_frame() ) return false;
         if ( is_feed() || is_embed() || is_preview() || is_404() || is_trackback() || is_robots() || is_favicon() ) {
             return false;
         }
@@ -88,14 +89,15 @@ final class Frontend {
         $page = null === $preview ? Targeting::page_token() : '';
         $automatic = null === $preview ? Repository::automatic( $page ) : array();
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s" data-form-module="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
             esc_attr( $page ),
             null === $preview ? '' : esc_attr( wp_json_encode( $preview ) ),
             $automatic ? esc_attr( wp_json_encode( $automatic ) ) : '',
             null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : '',
-            null === $preview ? esc_url( wp_make_link_relative( admin_url( 'admin-ajax.php?action=tickloom_popups_viewer' ) ) ) : ''
+            null === $preview ? esc_url( wp_make_link_relative( admin_url( 'admin-ajax.php?action=tickloom_popups_viewer' ) ) ) : '',
+            esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) )
         );
     }
 
@@ -128,7 +130,7 @@ final class Frontend {
                 'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
                 'distance' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::SCROLL_LIMIT ),
                 'page_context' => array( 'type' => 'string', 'maxLength' => 3100 ),
-            ),
+            ) + array_fill_keys( Targeting::UTM_KEYS, array( 'type' => 'string', 'maxLength' => 100 ) ),
         ) );
         register_rest_route( self::API, self::PATH . '(?P<id>[1-9][0-9]{0,18})/subscribe', array(
             'methods' => \WP_REST_Server::CREATABLE,
@@ -189,7 +191,7 @@ final class Frontend {
                 'scroll' => $config['scroll_after'] > 0 && (int) ( $query['distance'] ?? 0 ) >= $config['scroll_after'],
                 default => true,
             };
-            if ( ! $enabled || ! Targeting::allows( $config, $device, $page ) ) {
+            if ( ! $enabled || ! Targeting::allows( $config, $device, $page ) || ! Targeting::matches_utm( $config['utm'] ?? array(), $query ) ) {
                 $data['dismiss'] = true;
                 return new \WP_REST_Response( $data );
             }
@@ -220,7 +222,7 @@ final class Frontend {
                 }
             }
             $data['state'] = 'active';
-            $end = $config['schedule']['end'];
+            $end = Schedule::active_end( $config, $now );
             if ( $end ) {
                 $data['validUntil'] = min( $data['validUntil'], $end );
             }
@@ -237,7 +239,10 @@ final class Frontend {
                 }
             }
             $data['presentation'] = Config::presentation( $config );
-            if ( 'lightbox' === ( $query['view'] ?? '' ) && ! empty( $config['collect_email'] ) ) {
+            $form = 'lightbox' === ( $query['view'] ?? '' ) ? Forms::offer( $id, $config ) : array();
+            if ( $form ) {
+                $data['externalForm'] = $form;
+            } elseif ( 'lightbox' === ( $query['view'] ?? '' ) && ! empty( $config['collect_email'] ) ) {
                 $form = Leads::form( $id, $config, $now );
                 $data['lead'] = array( 'html' => Leads::markup( $form ), 'token' => $form['token'] );
             }

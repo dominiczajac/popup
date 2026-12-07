@@ -93,7 +93,6 @@
         dialog.append(controls, heading, body);
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && dialog.open && session?.escClose === false) {
-                // Prevent a native close request even in browsers without the closedby attribute.
                 event.preventDefault();
                 event.stopPropagation();
             }
@@ -140,7 +139,6 @@
                 focusContent();
                 return true;
             } catch {
-                // The document may no longer be active.
             }
         }
         close(false);
@@ -283,7 +281,7 @@
     function render(offer, revision) {
         const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
         const lead = session.lead;
-        const signature = JSON.stringify([revision, offer, hideClose, lead?.html]);
+        const signature = JSON.stringify([revision, offer, hideClose, lead?.html, !!session.form]);
         if (session.signature === signature) return;
         session.signature = signature;
         const restoreInside = body.contains(document.activeElement) || document.activeElement === heading
@@ -327,11 +325,10 @@
         if (offer.borderRadius !== undefined) dialog.style.setProperty('--tickloom-popup-radius', offer.borderRadius + 'px');
         applyCustomCss(offer.customCss);
         const message = el('div', 'tickloom-popup-message');
-        // The resolver and the authenticated preview use the same narrow server allowlist.
         message.innerHTML = offer.message;
         const image = message.querySelector('img[src][width][height]');
         dialog.toggleAttribute('data-image', Boolean(image));
-        dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !message.textContent.trim());
+        dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !session.form && !message.textContent.trim());
         if (image) {
             dialog.style.setProperty('--tickloom-popup-image-width', image.width + 'px');
             dialog.style.setProperty('--tickloom-popup-image-ratio', image.width / image.height);
@@ -344,12 +341,17 @@
         dialog.setAttribute('aria-label', title || labels.popup || 'Popup');
         body.replaceChildren(message);
         message.addEventListener('click', event => {
-            if (event.target.closest?.('a[href]') && session && !session.clicked) {
+            if (event.isTrusted && event.target.closest?.('a[href]') && session && !session.clicked) {
                 session.clicked = true;
                 record(session, 'click');
             }
         });
         if (lead) body.append(subscriptionForm(session, lead.html));
+        if (session.form && root.dataset.formModule) {
+            const holder = el('div', 'tickloom-form-host');
+            body.append(holder);
+            import(root.dataset.formModule).then(module => module.mount(holder, session.form, dismiss)).catch(() => {});
+        }
         if (restoreInside) focusContent();
     }
 
@@ -450,7 +452,6 @@
                     return false;
                 }
                 history[id] = [...views.slice(-99), now];
-                // Reserve a view so a storage failure cannot allow unlimited automatic displays.
                 storage.setItem(key, JSON.stringify(history));
             } catch {
                 return false;
@@ -463,7 +464,6 @@
                 if (!shown) storage.setItem(key, previous);
             }
         };
-        // A cap must hold across tabs even when both attempts arrive at the same time.
         return navigator.locks?.request ? navigator.locks.request(key, { signal }, attempt) : false;
     }
 
@@ -518,6 +518,11 @@
             url.searchParams.set('view', 'lightbox');
             url.searchParams.set('viewer_support', '1');
             url.searchParams.set('measure', '1');
+            const query = new URLSearchParams(location.search);
+            for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+                const values = query.getAll(key);
+                if (values.length === 1 && /^[a-z0-9][a-z0-9_.~ -]{0,99}$/i.test(values[0])) url.searchParams.set(key, values[0]);
+            }
             const variant = active.statistics?.variant || previousVariant(active.id);
             if (variant) url.searchParams.set('variant', variant);
             if (active.source) {
@@ -551,7 +556,6 @@
             if (data.schemaVersion !== 1 || data.popupId !== active.id || data.requestToken !== token
                 || ![data.serverNow, data.validUntil].every(Number.isSafeInteger) || data.serverNow < 1
                 || data.validUntil <= data.serverNow || data.validUntil > data.serverNow + 60) throw new Error('Invalid resolver response');
-            // The server truncates to seconds. Reserve that second and the full round-trip.
             const expiresAt = start + (data.validUntil - data.serverNow - 1) * 1000;
             const remaining = expiresAt - performance.now();
             clearTimeout(expiryTimer);
@@ -570,6 +574,7 @@
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
                 || !validPresentation(data.presentation)) throw new Error();
+            active.form = data.externalForm;
             const lead = data.lead;
             active.lead = lead && text(lead.html, 4800) && signedToken.test(lead.token) ? lead : null;
             const stats = data.statistics;
@@ -590,7 +595,6 @@
             }
             if (data.countdownEndsAt !== undefined && (!Number.isSafeInteger(data.countdownEndsAt)
                 || !Number.isSafeInteger(data.serverNowMs) || data.serverNowMs < 1)) throw new Error('Invalid countdown deadline');
-            // Count time spent in transit so a delayed result cannot revive an expired offer.
             active.countdownAt = data.countdownEndsAt === undefined ? Infinity : start + data.countdownEndsAt - data.serverNowMs;
             const present = () => {
                 if (!current() || controller.signal.aborted || performance.now() >= expiresAt) return false;
@@ -677,7 +681,6 @@
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const link = event.target.closest?.('a[href]');
         if (!link || link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return;
-        // A second click on the current fragment does not emit hashchange.
         const id = link.dataset.tickloomPopup ?? (link.href === location.href ? fragmentId(location.hash) : null);
         const fallback = link.hasAttribute('data-tickloom-popup') && http(link.href) ? link.href : '';
         if (validId(id) && open(Number(id), link, fallback)) event.preventDefault();
