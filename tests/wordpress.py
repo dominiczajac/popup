@@ -334,7 +334,7 @@ with sync_playwright() as playwright:
     uploader.get_by_label('Popup name').fill('Image-only fixture')
     expect(uploader.get_by_label('Pause this popup')).not_to_be_checked()
     uploader.get_by_role('button', name='Save popup').click()
-    uploader.wait_for_url('**&saved=1')
+    expect(uploader.get_by_text('Popup saved.', exact=True)).to_be_visible()
     expect(uploader.get_by_label('Pause this popup')).not_to_be_checked()
     image_popup_id = int(parse_qs(urlsplit(uploader.url).query)['edit'][0])
     image_only = visitor.new_page()
