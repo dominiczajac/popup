@@ -13,7 +13,7 @@
     async function save(choice) {
         if (pending) return;
         pending = true;
-        error.hidden = true;
+        error.textContent = '';
         const data = new FormData(form);
         data.set('review_choice', choice);
         data.set('review_response', 'json');
@@ -21,7 +21,7 @@
             const response = await fetch(endpoint, {method: 'POST', credentials: 'same-origin', body: data});
             if (!response.ok || !(await response.json()).success) throw new Error();
             if (card.contains(document.activeElement)) {
-                const heading = card.closest('.wrap')?.querySelector('h1');
+                const heading = document.querySelector('#wpbody-content h1') || document.querySelector('#wpbody-content');
                 if (heading) {
                     if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
                     heading.focus({preventScroll: true});
@@ -29,7 +29,7 @@
             }
             card.hidden = true;
         } catch {
-            error.hidden = false;
+            error.textContent = error.dataset.message;
         } finally {
             pending = false;
         }
@@ -37,7 +37,7 @@
 
     form.addEventListener('submit', event => {
         event.preventDefault();
-        save('later');
+        save(event.submitter?.value || 'later');
     });
     // Preserve native link behavior (including keyboard and opening a new tab).
     link.addEventListener('click', () => save('rate'));

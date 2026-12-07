@@ -44,9 +44,3 @@
 .tickloom-companion-status--active { color: #14532d; background: #e4f6e8; border-color: #9acba4; }
 .tickloom-companion-status--inactive { color: #8d271d; background: #fff0ed; border-color: #e8aaa0; }
 .tickloom-companion-hint { flex-basis: 100%; color: #50575e; font-size: 12px; }
-.tickloom-review-card { border: 1px solid #dcdcde; border-radius: 6px; background: #fff; margin: 0 0 1rem; padding: 14px; max-width: 460px; }
-.tickloom-review-card h2 { margin: .25rem 0 .45rem; font-size: 15px; }
-.tickloom-review-card p { margin: 0 0 .65rem; }
-.tickloom-review-card form { display: flex; flex-wrap: wrap; gap: .4rem; }
-.tickloom-review-card .description { margin-top: .5rem; }
-.tickloom-review-stars { color: #4a4b95; font-size: 21px; line-height: 1; letter-spacing: .12em; }

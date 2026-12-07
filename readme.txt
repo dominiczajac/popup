@@ -3,7 +3,7 @@ Tags: popup, lightbox, image, marketing, exit intent
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.6.1
+Stable tag: 0.6.2
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -98,6 +98,9 @@ In Integrations, pick a published Contact Form 7 or WPForms form that you can ed
 Choose Weekly in Schedule and status. Select the local weekdays and the opening and closing times. An equal or earlier closing time means the window ends the next day. Date-range bounds can additionally limit the weekly windows. Empty weekday selection means every day.
 
 == Changelog ==
+
+= 0.6.2 =
+* Show one dismissible review prompt across the WordPress admin.
 
 = 0.6.1 =
 * Show companion plugin status and add an optional review reminder.
