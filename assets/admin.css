@@ -32,8 +32,8 @@
 .tickloom-edit-tabs button[aria-pressed="true"] { background: #dceaf5; }
 .tickloom-companions { border: 1px solid #dcdcde; border-radius: 6px; background: #fff; margin: 0 0 1rem; padding: 14px; }
 .tickloom-companions h2 { margin: 0 0 .65rem; font-size: 15px; }
-.tickloom-companion { display: block; border: 1px solid #dcdcde; border-radius: 5px; background: #fff; overflow: hidden; color: #1d2327; text-decoration: none; }
-.tickloom-companion + .tickloom-companion { margin-top: .65rem; }
+.tickloom-companion { display: block; border: 1px solid #dcdcde; border-radius: 5px; background: #fff; overflow: hidden; color: #1d2327; text-decoration: none; overflow-wrap: anywhere; }
+.tickloom-companions-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .tickloom-companion:hover, .tickloom-companion:focus { border-color: #2271b1; color: #1d2327; }
 .tickloom-companion img { width: 100%; height: auto; display: block; }
 .tickloom-companion-info { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .55rem; padding: .45rem .65rem; }

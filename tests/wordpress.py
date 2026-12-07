@@ -142,7 +142,7 @@ with sync_playwright() as playwright:
     executable = '/usr/bin/chromium'
     options = {'executable_path': executable} if engine == 'chromium' and os.path.isfile(executable) else {}
     browser = browser_type.launch(**options)
-    admin = browser.new_page(viewport={'width': 1280, 'height': 850})
+    admin = browser.new_context(viewport={'width': 1280, 'height': 850}).new_page()
     admin.add_init_script("if (!location.hash && new URLSearchParams(location.search).get('page') === 'tickloom-popups') history.replaceState(null, '', location.href + '#tickloom-all');")
     login(admin, edit_user, password)
     tabbed = admin.context.new_page()
@@ -153,6 +153,9 @@ with sync_playwright() as playwright:
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_hidden()
     companion = tabbed.get_by_role('region', name='Other Tickloom plugins')
     expect(companion.get_by_role('link')).to_have_count(2)
+    expect(companion.locator('img')).to_have_count(2)
+    companion.scroll_into_view_if_needed()
+    assert companion.locator('img').evaluate_all('images => Promise.all(images.map(image => image.decode())).then(() => images.every(image => image.naturalWidth === 640 && image.naturalHeight === 640))')
     assert all(link.startswith('https://downloads.wordpress.org/plugin/') and link.endswith('.latest-stable.zip')
                for link in companion.get_by_role('link').evaluate_all('links => links.map(link => link.href)'))
     general.focus()

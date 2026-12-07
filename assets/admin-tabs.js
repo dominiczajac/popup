@@ -6,6 +6,7 @@
     const form = group.closest('form');
     const list = group.querySelector('[data-tickloom-tablist]');
     const toggle = group.querySelector('[data-tickloom-show-all]');
+    if (!list || !toggle) return;
     const buttons = Array.from(list.querySelectorAll('button[data-panel]'));
     const panels = buttons.map(button => document.getElementById(button.dataset.panel));
     if (!buttons.length || panels.some(panel => !panel || !form.contains(panel))) return;
@@ -47,7 +48,11 @@
 
     function reveal(target) {
         const index = panelIndex(target);
-        if (index >= 0 && !showingAll && index !== selected) update(index);
+        if (index < 0) return;
+        if (!showingAll && index !== selected) update(index);
+        for (let ancestor = target.parentElement; ancestor && ancestor !== form; ancestor = ancestor.parentElement) {
+            if (ancestor.tagName === 'DETAILS') ancestor.open = true;
+        }
     }
 
     function fromHash(hash) {

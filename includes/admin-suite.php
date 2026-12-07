@@ -29,6 +29,7 @@ final class Admin_Suite {
         ?>
         <section class="tickloom-companions" aria-labelledby="tickloom-companions-title">
             <h2 id="tickloom-companions-title"><?php echo esc_html( __( 'Other Tickloom plugins', 'tickloom-popups' ) ); ?></h2>
+            <div class="tickloom-companions-list">
             <?php foreach ( $plugins as $slug => $name ) :
                 $file = $slug . '/' . ( 'tickloom-countdown-timers' === $slug ? 'email-countdown-timer' : $slug ) . '.php';
                 $status = '';
@@ -37,12 +38,12 @@ final class Admin_Suite {
                 } elseif ( defined( 'WP_PLUGIN_DIR' ) && is_file( WP_PLUGIN_DIR . '/' . $file ) ) {
                     $status = __( 'Installed', 'tickloom-popups' );
                 }
-                $asset = 'assets/companions/' . $slug . '.png';
+                $asset = 'assets/companions/' . $slug . '.webp';
                 $url = 'https://downloads.wordpress.org/plugin/' . $slug . '.latest-stable.zip';
                 ?>
                 <a class="tickloom-companion" href="<?php echo esc_url( $url ); ?>" referrerpolicy="no-referrer">
                     <?php if ( is_file( dirname( FILE ) . '/' . $asset ) ) : ?>
-                        <img src="<?php echo esc_url( plugins_url( $asset, FILE ) ); ?>" alt="" decoding="async" loading="lazy" width="772" height="250">
+                        <img src="<?php echo esc_url( plugins_url( $asset, FILE ) ); ?>" alt="" decoding="async" loading="lazy" width="640" height="640">
                     <?php endif; ?>
                     <span class="tickloom-companion-info">
                         <strong><?php echo esc_html( $name ); ?></strong>
@@ -51,6 +52,7 @@ final class Admin_Suite {
                     </span>
                 </a>
             <?php endforeach; ?>
+            </div>
         </section>
         <?php
     }
