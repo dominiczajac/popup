@@ -893,10 +893,30 @@ msgstr "Pokaż wszystkie sekcje"
 msgid "Other Tickloom plugins"
 msgstr "Inne wtyczki Tickloom"
 
-#: includes/admin-suite.php:49
-msgid "Download ZIP"
-msgstr "Pobierz ZIP"
-
 #: includes/admin-suite.php:38
 msgid "Installed"
 msgstr "Zainstalowana"
+
+#. translators: %s: companion plugin name.
+#: includes/admin-suite.php:40
+#, php-format
+msgid "View %s on WordPress.org"
+msgstr "Zobacz %s w katalogu WordPress.org"
+
+#. translators: %s: companion plugin name.
+#: includes/admin-suite.php:44
+#, php-format
+msgid "Open %s"
+msgstr "Otwórz %s"
+
+#. translators: %s: companion plugin name.
+#: includes/admin-suite.php:48
+#, php-format
+msgid "Manage %s in WordPress"
+msgstr "Zarządzaj %s w WordPressie"
+
+#. translators: %s: companion plugin name.
+#: includes/admin-suite.php:53
+#, php-format
+msgid "Install %s"
+msgstr "Zainstaluj %s"

@@ -88,7 +88,7 @@ Enable Statistics and A/B test in the popup editor. It counts displays, a conten
 == Changelog ==
 
 = 0.5.1 =
-* Add editor tabs and companion plugin links in the sidebar.
+* Add editor tabs and official companion installs from sidebar banners.
 
 = 0.5.0 =
 * Add opt-in subscriptions and webhooks, local statistics and A/B testing, mobile exit intent and role, country and cart rules.
