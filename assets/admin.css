@@ -39,4 +39,14 @@
 .tickloom-companion-link:focus-visible { outline: 3px solid #2271b1; outline-offset: -3px; }
 .tickloom-companion img { width: 100%; height: auto; display: block; }
 .tickloom-companion-info { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .55rem; padding: .45rem .65rem; }
-.tickloom-companion-status { color: #50575e; font-size: 12px; }
+.tickloom-companion-status { display: inline-flex; align-items: center; gap: .32rem; padding: .12rem .45rem; border: 1px solid; border-radius: 999px; font-size: 11px; font-weight: 650; line-height: 1.4; }
+.tickloom-companion-status::before { content: ''; width: .43rem; height: .43rem; border-radius: 50%; border: 1px solid currentColor; background: currentColor; }
+.tickloom-companion-status--active { color: #14532d; background: #e4f6e8; border-color: #9acba4; }
+.tickloom-companion-status--inactive { color: #8d271d; background: #fff0ed; border-color: #e8aaa0; }
+.tickloom-companion-hint { flex-basis: 100%; color: #50575e; font-size: 12px; }
+.tickloom-review-card { border: 1px solid #dcdcde; border-radius: 6px; background: #fff; margin: 0 0 1rem; padding: 14px; max-width: 460px; }
+.tickloom-review-card h2 { margin: .25rem 0 .45rem; font-size: 15px; }
+.tickloom-review-card p { margin: 0 0 .65rem; }
+.tickloom-review-card form { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tickloom-review-card .description { margin-top: .5rem; }
+.tickloom-review-stars { color: #4a4b95; font-size: 21px; line-height: 1; letter-spacing: .12em; }

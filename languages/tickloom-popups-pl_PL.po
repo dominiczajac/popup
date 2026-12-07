@@ -920,3 +920,55 @@ msgstr "Zarządzaj %s w WordPressie"
 #, php-format
 msgid "Install %s"
 msgstr "Zainstaluj %s"
+
+#: includes/admin-suite.php
+msgid "Inactive"
+msgstr "Nieaktywna"
+
+#: includes/admin-suite.php
+msgid "Click the banner to open."
+msgstr "Kliknij baner, aby otworzyć."
+
+#: includes/admin-suite.php
+msgid "Click the banner to manage activation."
+msgstr "Kliknij baner, aby przejść do aktywacji."
+
+#: includes/admin-suite.php
+msgid "Click the banner to install."
+msgstr "Kliknij baner, aby zainstalować."
+
+#: includes/admin-suite.php
+msgid "Share your experience"
+msgstr "Podziel się opinią"
+
+#: includes/admin-suite.php
+msgid "Your honest review on WordPress.org helps others decide if this plugin is right for them."
+msgstr "Twoja szczera opinia na WordPress.org pomoże innym zdecydować, czy ta wtyczka jest dla nich."
+
+#: includes/admin-suite.php
+msgid "Rate plugin"
+msgstr "Oceń wtyczkę"
+
+#: includes/admin-suite.php
+msgid "Maybe later"
+msgstr "Może później"
+
+#: includes/admin-suite.php
+msgid "You cannot change this preference."
+msgstr "Nie możesz zmienić tego ustawienia."
+
+#: includes/admin-suite.php
+msgid "Use the review form to change this preference."
+msgstr "Użyj formularza oceny, aby zmienić to ustawienie."
+
+#: includes/admin-suite.php
+msgid "Choose a review reminder action."
+msgstr "Wybierz działanie dla przypomnienia o ocenie."
+
+#: includes/admin-suite.php
+msgid "The review preference could not be saved."
+msgstr "Nie udało się zapisać ustawienia przypomnienia."
+
+#: includes/admin-suite.php
+msgid "The review preference could not be saved. Please try again."
+msgstr "Nie udało się zapisać ustawienia przypomnienia. Spróbuj ponownie."
