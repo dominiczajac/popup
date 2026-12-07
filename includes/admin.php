@@ -17,6 +17,7 @@ final class Admin {
     private const SAVE = 'tickloom_popups_save';
 
     public static function register(): void {
+        Admin_Suite::register_review();
         add_action( 'admin_menu', array( self::class, 'menu' ) );
         add_action( 'admin_post_tickloom_popups_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_popups_preview', array( self::class, 'preview' ) );
@@ -268,6 +269,7 @@ final class Admin {
                 </nav>
             </header>
             <?php if ( null === $id ) : ?>
+                <?php Admin_Suite::review(); ?>
                 <section class="tickloom-popup-admin-card"><h2><?php esc_html_e( 'Popups', 'tickloom-popups' ); ?></h2><?php self::listing(); ?></section>
             <?php else : ?>
                 <?php self::editor( $post ); ?>
@@ -471,7 +473,7 @@ final class Admin {
                     <button class="button" type="submit" form="tickloom-popup-editor" name="action" value="tickloom_popups_preview" formnovalidate
                         formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" formtarget="_blank"><?php esc_html_e( 'Preview unsaved popup (new tab)', 'tickloom-popups' ); ?></button>
                 </section>
-                <?php Admin_Suite::companions(); ?>
+                <?php Admin_Suite::companions(); Admin_Suite::review(); ?>
                 <?php if ( $id ) : ?>
                     <section class="tickloom-popup-admin-card">
                         <h2><?php esc_html_e( 'Embed codes', 'tickloom-popups' ); ?></h2>
