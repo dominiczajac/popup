@@ -10,7 +10,7 @@ final class Statistics {
     private const META = '_tickloom_popup_totals';
     public const EVENTS = array( 'view', 'click', 'signup' );
     private const TOKEN_SECONDS = 120;
-    private const TOKEN_PATTERN = '/^([0-9]{1,10})\.([0-9a-f]{32})([0-9a-f]{32})$/D';
+    private const TOKEN_PATTERN = '/^([1-9][0-9]{0,9})\.([0-9a-f]{32})([0-9a-f]{32})$/D';
 
     private static function group( array $config ): string {
         return hash( 'sha256', $config['message_html'] . "\x00" . ( $config['message_variant'] ?? '' ) );

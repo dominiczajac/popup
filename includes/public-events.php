@@ -55,6 +55,24 @@ final class Public_Events {
             ? max( 0, (int) ( $value['count'] ?? 0 ) ) : 0;
     }
 
+    /** Drop request-local option results before the authoritative read under the popup lock. */
+    private static function refresh( string $key ): void {
+        if ( wp_using_ext_object_cache() ) {
+            return;
+        }
+        $options = array( '_transient_' . $key, '_transient_timeout_' . $key );
+        foreach ( $options as $option ) {
+            wp_cache_delete( $option, 'options' );
+        }
+        $notoptions = wp_cache_get( 'notoptions', 'options' );
+        if ( is_array( $notoptions ) ) {
+            foreach ( $options as $option ) {
+                unset( $notoptions[ $option ] );
+            }
+            wp_cache_set( 'notoptions', $notoptions, 'options' );
+        }
+    }
+
     /** Fast rejection before the popup lock. consume() remains the authoritative check. */
     public static function allowed( string $purpose, int $id, int $now ): bool {
         $limits = self::limits( $purpose, $id );
@@ -71,6 +89,7 @@ final class Public_Events {
         $limits = self::limits( $purpose, $id );
         $minute = intdiv( $now, 60 );
         $global_key = self::rate_key( $purpose, $id, 'global' );
+        self::refresh( $global_key );
         $global = self::count( $global_key, $minute );
         if ( $global >= $limits['global'] ) {
             return false;
@@ -83,6 +102,7 @@ final class Public_Events {
             return true;
         }
         $source_key = self::rate_key( $purpose, $id, 'source|' . self::source() );
+        self::refresh( $source_key );
         $source = self::count( $source_key, $minute );
         return $source < $limits['source']
             && set_transient( $source_key, array( 'minute' => $minute, 'count' => $source + 1 ), $expires );

@@ -3,6 +3,7 @@
 use Tickloom\Popups\Config;
 use Tickloom\Popups\Leads;
 use Tickloom\Popups\Presets;
+use Tickloom\Popups\Public_Events;
 use Tickloom\Popups\Repository;
 use Tickloom\Popups\Schedule;
 use Tickloom\Popups\Statistics;
@@ -223,6 +224,21 @@ try {
         $check( 400 === $post_event( $signup, 'subscribe', array_replace( $payload, array( 'consent' => false ) ), $origin )->get_status()
             && 400 === $post_event( $signup, 'subscribe', $payload, 'https://other.invalid' )->get_status(),
             'Signup rejects missing consent and cross-origin requests' );
+        $check( 400 === $post_event( $signup, 'subscribe', array_replace( $payload, array( 'token' => '0' . $offer['lead']['token'] ) ), $origin )->get_status()
+            && 409 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
+                'token' => '00' . $offer['statistics']['token'] ), $origin )->get_status(),
+            'Public tickets reject leading-zero slot aliases before replay tracking' );
+        $fail_lead = static fn( bool $empty, array $post ): bool => Leads::TYPE === ( $post['post_type'] ?? '' ) ? true : $empty;
+        add_filter( 'wp_insert_post_empty_content', $fail_lead, 10, 2 );
+        try {
+            $failed_lead = $post_event( $signup, 'subscribe', $payload, $origin );
+        } finally {
+            remove_filter( 'wp_insert_post_empty_content', $fail_lead, 10 );
+        }
+        $retried_lead = $post_event( $signup, 'subscribe', $payload, $origin );
+        $check( 503 === $failed_lead->get_status() && 200 === $retried_lead->get_status()
+            && true === $retried_lead->get_data()['accepted'] && 1 === count( Leads::export_personal( $email )['data'] ),
+            'A failed lead insert leaves its ticket retryable and the retry stores the subscription' );
         $check( 204 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
             'token' => $offer['statistics']['token'] ), $origin )->get_status(), 'An opted-in display increments its variant count' );
         $check( 409 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
@@ -296,6 +312,34 @@ try {
     }
     wp_delete_post( $rate_popup, true );
     array_pop( $ids );
+    if ( ! wp_using_ext_object_cache() ) {
+        $cache_key = 'tickloom_popups_rate_' . hash( 'sha256', 'statistics|' . $signup . '|global' );
+        $cache_minute = intdiv( time(), 60 );
+        $cache_limits = static function ( array $current, string $purpose, int $id ) use ( $signup ): array {
+            return 'statistics' === $purpose && $signup === $id ? array( 'global' => 3, 'source' => 3 ) : $current;
+        };
+        add_filter( 'tickloom_popups_public_event_limits', $cache_limits, 10, 3 );
+        try {
+            delete_transient( $cache_key );
+            set_transient( $cache_key, array( 'minute' => $cache_minute, 'count' => 1 ), 120 );
+            $primed = get_transient( $cache_key );
+            global $wpdb;
+            $external = $wpdb->update( $wpdb->options,
+                array( 'option_value' => maybe_serialize( array( 'minute' => $cache_minute, 'count' => 2 ) ) ),
+                array( 'option_name' => '_transient_' . $cache_key ) );
+            $consumed = Repository::locked( $signup,
+                static fn(): int => (int) Public_Events::consume( 'statistics', $signup, time() ) );
+            $fresh = get_transient( $cache_key );
+            $check( is_array( $primed ) && 1 === $primed['count'] && 1 === $external && 1 === $consumed
+                && is_array( $fresh ) && 3 === $fresh['count'] && ! Public_Events::allowed( 'statistics', $signup, time() ),
+                'The authoritative rate update refreshes a request-local transient cached before the popup lock' );
+        } finally {
+            remove_filter( 'tickloom_popups_public_event_limits', $cache_limits, 10 );
+            delete_transient( $cache_key );
+        }
+    } else {
+        $check( true, 'Persistent object caches bypass request-local transient option state' );
+    }
     $retention_settings = get_option( \Tickloom\Popups\SETTINGS, array() );
     $retention_ids = array();
     try {

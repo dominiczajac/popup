@@ -13,7 +13,7 @@ final class Leads {
     public const RETENTION_MAX_DAYS = 3650;
     private const RETENTION_BATCH = 200;
     private const SLOT_SECONDS = 300;
-    private const TOKEN_PATTERN = '/^([0-9]{1,10})\.([0-9a-f]{32})([0-9a-f]{32})$/D';
+    private const TOKEN_PATTERN = '/^([1-9][0-9]{0,9})\.([0-9a-f]{32})([0-9a-f]{32})$/D';
 
     public static function register(): void {
         register_post_type( self::TYPE, array(
@@ -211,18 +211,22 @@ final class Leads {
                 if ( ! Public_Events::consume( 'lead', $id, $now ) ) {
                     return -2;
                 }
-                if ( ! Public_Events::consume_ticket( 'lead', $id, 'subscribe', $parts[0], self::SLOT_SECONDS * 2 ) ) {
-                    return 0;
-                }
                 if ( get_posts( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
                     'title' => $email, 'numberposts' => 1, 'fields' => 'ids' ) ) ) {
-                    return 0;
+                    return Public_Events::consume_ticket( 'lead', $id, 'subscribe', $parts[0], self::SLOT_SECONDS * 2 ) ? 0 : -3;
                 }
                 $consent = $config['lead_consent'];
-                $id = wp_insert_post( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
+                $lead = wp_insert_post( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
                     'post_name' => wp_generate_uuid4(), 'post_title' => wp_slash( $email ),
                     'post_content' => wp_slash( $consent ) ), true );
-                return is_wp_error( $id ) || ! $id ? -3 : $id;
+                if ( is_wp_error( $lead ) || ! $lead ) {
+                    return -3;
+                }
+                if ( ! Public_Events::consume_ticket( 'lead', $id, 'subscribe', $parts[0], self::SLOT_SECONDS * 2 ) ) {
+                    wp_delete_post( $lead, true );
+                    return -3;
+                }
+                return $lead;
             } );
         } catch ( \RuntimeException $error ) {
             $lead = -2;
