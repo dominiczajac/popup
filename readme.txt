@@ -7,7 +7,7 @@ Stable tag: 0.7.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Build free exit-intent popups with email opt-ins, WooCommerce cart targeting, and local A/B testing.
+Show the right offer at the right moment. Free, self-hosted popups with exit intent, targeting and local A/B testing.
 
 == Description ==
 
