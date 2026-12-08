@@ -102,6 +102,9 @@ def verify(lab, args):
         if args.minimum:
             wp('core', 'update', '/opt/popups-lab/wordpress-6.4.zip', '--force')
             wp('core', 'update-db')
+        else:
+            wp('core', 'update', '--version=7.2', '--force')
+            wp('core', 'update-db')
         wp('option', 'update', 'show_avatars', '0')
         state = {'web': web, 'base': base, 'wordpress': wp('core', 'version').stdout.strip(),
                  'php': wp('eval', 'echo PHP_VERSION;').stdout.strip()}
