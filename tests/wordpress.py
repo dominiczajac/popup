@@ -174,8 +174,52 @@ with sync_playwright() as playwright:
     editor_nav = tabbed.get_by_role('navigation', name=section_name)
     expect(editor_nav.get_by_role('link', name='Troubleshooting')).to_be_visible()
     expect(editor_nav.get_by_role('link', name='Popups')).to_have_attribute('aria-current', 'page')
+    preset_name = 'Browser offer ' + namespace
+    editor_selector = 'tickloom_popup_message'
+    image_url = wp('eval', f'echo wp_get_attachment_url({image_id});')
+    fixture_message = (f'<h2>Offer preview</h2><p><a href="{base}/shop/">Shop now</a> [tickloom_timer id="123"]</p>'
+                       f'<p><img class="wp-image-{image_id}" src="{image_url}" alt="Preset media"></p>')
+    tabbed.wait_for_function(f'window.tinymce?.get("{editor_selector}")?.initialized')
+    tabbed.locator('[name="name"]').fill('Unsaved popup name')
+    tabbed.locator('[name="open_after"]').fill('27')
+    tabbed.locator('[name="background"]').fill('#fedca0')
+    tabbed.evaluate('(html) => tinymce.get("tickloom_popup_message").setContent(html)', fixture_message)
+    status = tabbed.locator('#tickloom-popup-preset-status')
+    picker = tabbed.locator('[data-tickloom-popup-presets]')
+    preset_endpoint = picker.get_attribute('data-endpoint')
+    response = tabbed.request.post(preset_endpoint, form={'action': 'tickloom_popups_presets', 'preset_operation': 'save',
+                                                         'preset_name': 'Invalid nonce', 'nonce': 'wrong'})
+    assert response.status == 403
+    tabbed.locator('#tickloom-popup-preset-name').fill(preset_name)
+    tabbed.locator('#tickloom-popup-preset-name').press('Enter')
+    expect(status).to_have_text('Preset saved.')
+    assert 'edit=0' in tabbed.url
+    expect(tabbed.locator('[name="name"]')).to_have_value('Unsaved popup name')
+    expect(tabbed.locator('[name="open_after"]')).to_have_value('27')
+    tabbed.locator('#tickloom-popup-preset-name').fill(preset_name.upper())
+    tabbed.locator('#tickloom-popup-save-preset').click()
+    expect(status).to_have_text('A preset with this name already exists.')
+    tabbed.reload()
+    tabbed.wait_for_function(f'window.tinymce?.get("{editor_selector}")?.initialized')
+    tabbed.locator('#tickloom-popup-preset').select_option(label=preset_name)
+    tabbed.locator('[name="name"]').fill('Different popup name')
+    tabbed.locator('[name="open_after"]').fill('38')
+    tabbed.locator('#tickloom-popup-apply-preset').click()
+    expect(status).to_have_text('Preset applied.')
+    expect(tabbed.locator('[name="name"]')).to_have_value('Different popup name')
+    expect(tabbed.locator('[name="open_after"]')).to_have_value('38')
+    expect(tabbed.locator('[name="background"]')).to_have_value('#fedca0')
+    visual_content = tabbed.evaluate(f'tinymce.get("{editor_selector}").getContent()')
+    assert all(value in visual_content for value in ('Offer preview', 'Preset media', 'synthetic-popup-media', '/shop/'))
+    assert 'tickloom_timer' not in visual_content
+    tabbed.once('dialog', lambda dialog: dialog.accept())
+    tabbed.locator('#tickloom-popup-remove-preset').click()
+    expect(status).to_have_text('Preset removed.')
+    expect(tabbed.locator('#tickloom-popup-preset option')).to_have_count(1)
+    assert 'edit=0' in tabbed.url
     tabbed.close()
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
+    check(True, 'Named presets read and restore TinyMCE content, preserve unsaved campaign controls, and reject duplicates and invalid nonces')
 
     help_url = base + '/wp-admin/admin.php?page=' + slug + '-troubleshooting'
     help_context = browser.new_context(java_script_enabled=False, storage_state=admin.context.storage_state())

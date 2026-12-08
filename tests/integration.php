@@ -2,6 +2,7 @@
 
 use Tickloom\Popups\Config;
 use Tickloom\Popups\Leads;
+use Tickloom\Popups\Presets;
 use Tickloom\Popups\Repository;
 use Tickloom\Popups\Schedule;
 use Tickloom\Popups\Statistics;
@@ -10,6 +11,7 @@ use Tickloom\Popups\Targeting;
 if ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() || 'popups_lab' !== DB_NAME ) {
     exit( 1 );
 }
+require_once dirname( \Tickloom\Popups\FILE ) . '/includes/presets.php';
 
 $checks = array();
 $check = static function ( bool $ok, string $label ) use ( &$checks ): void {
@@ -79,6 +81,48 @@ $reject( static fn() => Config::from_form( array( 'custom_css' => 'background-co
 $reject( static fn() => Config::from_form( array( 'custom_css' => 'position: fixed' ), array() ), 'Custom CSS rejects positioning rules' );
 $untrusted = Config::message( '<p><img src="https://example.invalid/photo.png" srcset="https://example.invalid/photo.png 2x" alt="Example"></p>' );
 $check( ! str_contains( $untrusted, 'example.invalid' ) && str_contains( $untrusted, 'hidden' ), 'Images without public Media Library references are suppressed' );
+$presets_before_test = get_option( Presets::OPTION, null );
+try {
+    delete_option( Presets::OPTION );
+    $preset_id = Presets::save( array( 'preset_name' => '  Łódź   offer  ', 'background' => 'fedca0', 'border_radius' => '17',
+        'custom_css' => 'border-radius: 21px;', 'message_html' => '<h2>Offer</h2><p><a href="/shop/">Shop</a> [tickloom_timer id="123"] [ecd_timer id="321"]</p><img src="https://example.invalid/private.png">',
+        'name' => 'Must not copy', 'paused' => '1', 'open_after' => '123', 'timer_id' => '234', 'utm_source' => 'excluded', 'collect_email' => '1',
+        'webhook_url' => 'https://example.invalid/lead', 'form_choice' => 'wpforms:234', 'measure_popup' => '1' ) );
+    $fields = Presets::load( $preset_id );
+    $check( 'Łódź offer' === Presets::names()[ $preset_id ] && '#fedca0' === $fields['background'] && '17' === $fields['border_radius']
+        && str_contains( $fields['custom_css'], '21px' ) && str_contains( $fields['message_html'], '<h2>Offer</h2>' )
+        && str_contains( $fields['message_html'], home_url( '/shop/' ) ) && ! str_contains( $fields['message_html'], 'tickloom_timer' )
+        && ! str_contains( $fields['message_html'], 'ecd_timer' ) && ! str_contains( $fields['message_html'], 'private.png' )
+        && ! array_diff_key( $fields, array_flip( Presets::fields() ) ) && ! isset( $fields['timer_id'], $fields['webhook_url'], $fields['form_choice'] ),
+        'Named presets reuse sanitized content and visuals, excluding unapproved images, timers and campaign controls' );
+    $reject( static fn() => Presets::save( array( 'preset_name' => 'LODZ offer', 'background' => '#000' ) ), 'Equivalent preset names do not overwrite saved designs' );
+    $check( '#fedca0' === Presets::load( $preset_id )['background'], 'A rejected save leaves the original preset unchanged' );
+    $german_id = Presets::save( array( 'preset_name' => 'Ähnliche Vorlage' ) );
+    $german_locale = static fn(): string => 'de_DE';
+    add_filter( 'locale', $german_locale );
+    try {
+        $check( 'Ae' === remove_accents( 'Ä' ) && 'Ähnliche Vorlage' === ( Presets::names()[ $german_id ] ?? null )
+            && '#ffffff' === Presets::load( $german_id )['background'], 'Changing the locale does not hide a named preset containing German umlauts' );
+        $reject( static fn() => Presets::save( array( 'preset_name' => 'ÄHNLICHE VORLAGE' ) ), 'An editor using another locale still cannot duplicate a preset name' );
+    } finally {
+        remove_filter( 'locale', $german_locale );
+    }
+    Presets::remove( $german_id );
+    $reject( static fn() => Presets::save( array( 'preset_name' => str_repeat( 'é', 41 ) ) ), 'The 80-byte preset name limit is enforced on the server' );
+    for ( $index = 1; $index < 30; ++$index ) {
+        Presets::save( array( 'preset_name' => 'Fixture preset ' . $index ) );
+    }
+    $reject( static fn() => Presets::save( array( 'preset_name' => 'One preset too many' ) ), 'Site-local preset storage has a fixed limit' );
+    Presets::remove( $preset_id );
+    $reject( static fn() => Presets::load( $preset_id ), 'Removing a preset leaves it unavailable for application' );
+    $check( 29 === count( Presets::names() ), 'Removing a preset does not remove another saved design' );
+} finally {
+    if ( null === $presets_before_test ) {
+        delete_option( Presets::OPTION );
+    } else {
+        update_option( Presets::OPTION, $presets_before_test, false );
+    }
+}
 $reject( static fn() => Config::from_form( array( 'open_after' => '-1' ), array() ), 'Timed opening rejects negative values' );
 $reject( static fn() => Config::from_form( array( 'open_after' => '86401' ), array() ), 'Timed opening rejects values beyond the allowed range' );
 $reject( static fn() => Config::from_form( array( 'scroll_after' => '-1' ), array() ), 'Scroll opening rejects negative distances' );

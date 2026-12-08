@@ -15,8 +15,8 @@ SLUG = 'tickloom-popups'
 FILES = {
     'LICENSE', 'readme.txt', 'tickloom-popups.php', 'uninstall.php',
     'includes/admin.php', 'includes/admin-suite.php', 'includes/config.php', 'includes/countdown.php', 'includes/forms.php', 'assets/form-host.js', 'assets/form-frame.js', 'assets/form-frame.css', 'includes/frontend.php', 'includes/repository.php',
-    'includes/schedule.php', 'includes/targeting.php', 'includes/custom-css.php', 'includes/leads.php', 'includes/statistics.php', 'includes/troubleshooting.php',
-    'assets/admin.css', 'assets/admin-review.js', 'assets/admin-review.css', 'assets/admin.js', 'assets/admin-tabs.js',
+    'includes/presets.php', 'includes/schedule.php', 'includes/targeting.php', 'includes/custom-css.php', 'includes/leads.php', 'includes/statistics.php', 'includes/troubleshooting.php',
+    'assets/admin.css', 'assets/admin-presets.js', 'assets/admin-review.js', 'assets/admin-review.css', 'assets/admin.js', 'assets/admin-tabs.js',
     'assets/companions/tickloom-countdown-timers.webp', 'assets/companions/tickloom-notification-promo-bars.webp', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'blocks/popup-button/block.json',
     'languages/tickloom-popups-pl_PL.po', 'languages/tickloom-popups-pl_PL.mo',
     'languages/tickloom-popups-pl_PL-tickloom-popups-button.json',
