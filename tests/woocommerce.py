@@ -120,7 +120,7 @@ with sync_playwright() as playwright:
     page = blocks.new_page()
     page.goto(landing)
     no_popup(page, 'Opening a landing page with an empty cart does not open the popup')
-    with page.expect_response(lambda response: '/resolve' in unquote(response.url) and 'trigger=cart_add' in response.url,
+    with page.expect_response(lambda response: '/resolve' in unquote(response.url) and 'cart_claim=1' in response.url,
                               timeout=15000) as initial_resolution:
         block_add(page, product)
     initial = initial_resolution.value
@@ -146,6 +146,23 @@ with sync_playwright() as playwright:
     page.evaluate('''() => window.jQuery?.(document.body).trigger('added_to_cart')''')
     passed(page.locator('dialog[open]').count() == 1, 'Duplicate classic and blocks signals keep one popup open')
     blocks.close()
+
+    second_popup = int(wp('eval', r'''echo \Tickloom\Popups\Repository::save(0,0,'Alternative accessory','publish',[
+        'message_html'=>'<h2>Second accessory offer</h2>',
+        'cart_add_product'=>''' + repr(str(product)) + r''']);'''))
+    alternative = browser.new_context()
+    page = alternative.new_page()
+    page.goto(landing)
+    page.evaluate('''id => {
+        const scope = document.querySelector('#tickloom-popup-root').dataset.frequencyScope || '/';
+        localStorage.setItem('tickloom-popups:views:' + scope, JSON.stringify({[id]: [Date.now()]}));
+    }''', str(popup))
+    block_add(page, product)
+    expect(page.get_by_role('dialog')).to_be_visible(timeout=15000)
+    passed('Second accessory offer' in page.get_by_role('dialog').inner_text(),
+           'A capped first candidate leaves the receipt for a second eligible accessory popup')
+    alternative.close()
+    wp('post', 'update', str(second_popup), '--post_status=draft')
 
     wp('option', 'update', 'show_on_front', 'page')
     wp('option', 'update', 'page_on_front', str(landing_id))

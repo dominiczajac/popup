@@ -144,6 +144,8 @@ final class Frontend {
                 'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'mobile_exit', 'scroll', 'cart_add' ) ),
                 'cart_receipt' => array( 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                 'cart_refresh' => array( 'type' => 'string', 'pattern' => '^[0-9]{10,12}\.[0-9a-f]{64}$', 'maxLength' => 80 ),
+                'cart_claim' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                'cart_revision' => array( 'type' => 'integer', 'minimum' => 1 ),
                 'viewer' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'viewer_support' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
@@ -251,17 +253,22 @@ final class Frontend {
                 if ( '' !== $refresh ) {
                     $authorized = Cart_Trigger::verifies_refresh( $id, $config['cart_add_product'], $receipt, $refresh );
                 } else {
-                    $authorized = Cart_Trigger::matches( $config['cart_add_product'], $receipt )
-                        && Cart_Trigger::consume( $receipt );
+                    $authorized = Cart_Trigger::matches( $config['cart_add_product'], $receipt );
+                    if ( $authorized && '1' === ( $query['cart_claim'] ?? '' ) ) {
+                        $authorized = (int) ( $query['cart_revision'] ?? 0 ) === $config['config_revision']
+                            && Cart_Trigger::consume( $receipt );
+                    }
                 }
                 if ( ! $authorized ) {
                     $data['dismiss'] = true;
                     return new \WP_REST_Response( $data );
                 }
-                $data['cartRefresh'] = Cart_Trigger::refresh_proof( $id, $config['cart_add_product'], $receipt );
-                if ( '' === $data['cartRefresh'] ) {
-                    $data['dismiss'] = true;
-                    return new \WP_REST_Response( $data );
+                if ( '' !== $refresh || '1' === ( $query['cart_claim'] ?? '' ) ) {
+                    $data['cartRefresh'] = Cart_Trigger::refresh_proof( $id, $config['cart_add_product'], $receipt );
+                    if ( '' === $data['cartRefresh'] ) {
+                        $data['dismiss'] = true;
+                        return new \WP_REST_Response( $data );
+                    }
                 }
             }
             $data['state'] = 'active';
