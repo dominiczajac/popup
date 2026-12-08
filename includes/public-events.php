@@ -38,7 +38,7 @@ final class Public_Events {
     /** Hash the web-server peer with a daily key. Forwarding headers are intentionally ignored. */
     private static function source(): string {
         $address = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] )
-            ? trim( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+            ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
         $packed = filter_var( $address, FILTER_VALIDATE_IP ) ? inet_pton( $address ) : false;
         $identity = false === $packed ? 'unknown' : bin2hex( $packed );
         return hash_hmac( 'sha256', 'tickloom-popups-source|' . $identity,
