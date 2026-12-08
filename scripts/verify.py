@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-popups'
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
 MYSQL = 'mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902'
-CURRENT = 'wordpress@sha256:63dbbdf2c9ea29a2e4f417c0d4e7c4b821725d115127f70838dbbc5051ee4db0'
+CURRENT = 'wordpress@sha256:2bf7573f4d7fc3b5ba7ed97d27bdeb0c0fa94c1a46c7700fcb0086fbaf70f003'
 PHP81 = 'wordpress@sha256:4c64df591c9a52a22eb14893ad0e842f43406dd67ce3b012ff433ab930f10695'
 TOOLS = (
     ('wp-cli.phar', 'https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar',
@@ -102,11 +102,16 @@ def verify(lab, args):
         if args.minimum:
             wp('core', 'update', '/opt/popups-lab/wordpress-6.4.zip', '--force')
             wp('core', 'update-db')
+        else:
+            wp('core', 'update', '--version=7.2', '--force')
+            wp('core', 'update-db')
         wp('option', 'update', 'show_avatars', '0')
         state = {'web': web, 'base': base, 'wordpress': wp('core', 'version').stdout.strip(),
                  'php': wp('eval', 'echo PHP_VERSION;').stdout.strip()}
         if args.minimum:
             assert state['wordpress'] == '6.4' and state['php'].startswith('8.1.')
+        else:
+            assert state['wordpress'].startswith('7.2'), 'The current profile requires WordPress 7.2.'
         (lab / 'state.json').write_text(json.dumps(state))
         auth_path = lab / 'auth.json'
         auth_path.touch(mode=0o600)
