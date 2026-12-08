@@ -1229,7 +1229,9 @@ for key in ('loading', 'offer'):
     values = sorted(round(item[key], 2) for item in timings)
     metrics[key] = {'p50_ms': values[len(values)//2], 'p95_ms': values[math.ceil(0.95 * len(values)) - 1]}
 check(metrics['loading']['p95_ms'] <= 100, 'The loader appears within the 100 ms fixture budget')
-check(manifest['frontend_gzip_bytes'] <= 10300, 'Default frontend JS and CSS stay below 10.1 KiB gzip')
+check(manifest['frontend_gzip_bytes'] <= 10800, 'Default frontend JS and CSS stay below 10.6 KiB gzip')
+check(len(gzip.compress((root / 'assets/cart-trigger.js').read_bytes(), compresslevel=9)) <= 1200,
+      'WooCommerce cart listener stays in a small optional module')
 (lab / 'verification.json').write_text(json.dumps({
     'wordpress': state['wordpress'], 'php': state['php'], 'browser': {'engine': engine, 'version': browser_version},
     'commit': manifest['commit'], 'zip_sha256': manifest['zip_sha256'], 'checks': checks, 'companions': companions,

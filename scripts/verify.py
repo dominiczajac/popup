@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import secrets
 import shutil
@@ -16,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-popups'
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
 MYSQL = 'mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902'
-CURRENT = 'wordpress@sha256:2bf7573f4d7fc3b5ba7ed97d27bdeb0c0fa94c1a46c7700fcb0086fbaf70f003'
+CURRENT = os.environ.get( 'TICKLOOM_TEST_WORDPRESS_IMAGE',
+                         'wordpress@sha256:2bf7573f4d7fc3b5ba7ed97d27bdeb0c0fa94c1a46c7700fcb0086fbaf70f003' )
 PHP81 = 'wordpress@sha256:4c64df591c9a52a22eb14893ad0e842f43406dd67ce3b012ff433ab930f10695'
 TOOLS = (
     ('wp-cli.phar', 'https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar',
@@ -28,6 +30,10 @@ MINIMUM = ('wordpress-6.4.zip', 'https://wordpress.org/wordpress-6.4.zip',
            '91b2ea1843541e58baca15fa0545f098c8cc5496572e1fa08c0b5f2a630a59ed')
 CACHE = ('wp-super-cache.zip', 'https://downloads.wordpress.org/plugin/wp-super-cache.3.1.3.zip',
          'e2773f2146be15c088d5fa4e6280d433b6c08c4d155257be5580b0d69dfcf270')
+WOOCOMMERCE = ('woocommerce-11.3.1.zip', 'https://downloads.wordpress.org/plugin/woocommerce.11.3.1.zip',
+               '1502600c738840f7f9ebfa2f11e1aaff087221a5fc5a2006c51be2d874ae2a09')
+LOCAL_CORE = ('wordpress-7.2.zip', 'https://wordpress.org/wordpress-7.2.zip',
+              '1c2cc8b25bf47aedc0bf5efcdd3188280cadab326ef40f2f90f84940517889a7')
 
 
 def docker(*args, check=True):
@@ -51,6 +57,10 @@ def prepare(lab, args):
         downloads.append(MINIMUM)
     if args.cache:
         downloads.append(CACHE)
+    if args.woocommerce:
+        downloads.append(WOOCOMMERCE)
+    if os.environ.get( 'TICKLOOM_TEST_WORDPRESS_IMAGE' ) and not args.minimum:
+        downloads.append(LOCAL_CORE)
     for name, url, expected in downloads:
         path = lab / name
         if args.tools:
@@ -103,7 +113,10 @@ def verify(lab, args):
             wp('core', 'update', '/opt/popups-lab/wordpress-6.4.zip', '--force')
             wp('core', 'update-db')
         else:
-            wp('core', 'update', '--version=7.2', '--force')
+            if os.environ.get( 'TICKLOOM_TEST_WORDPRESS_IMAGE' ):
+                wp('core', 'update', '/opt/popups-lab/wordpress-7.2.zip', '--force')
+            else:
+                wp('core', 'update', '--version=7.2', '--force')
             wp('core', 'update-db')
         wp('option', 'update', 'show_avatars', '0')
         state = {'web': web, 'base': base, 'wordpress': wp('core', 'version').stdout.strip(),
@@ -120,19 +133,27 @@ def verify(lab, args):
         suffix = 'minimum' if args.minimum else 'current'
         profile = 'directory-' if args.directory else ''
         output = ROOT / 'dist' / f'{profile}{suffix}-{args.engine}'
-        subprocess.run([sys.executable, '-u', str(ROOT / 'tests/wordpress.py'), str(lab), args.engine], check=True, timeout=240)
-        shutil.copyfile(lab / 'verification.json', output.with_suffix('.json'))
-        if args.cache:
-            subprocess.run([sys.executable, '-u', str(ROOT / 'tests/cache.py'), str(lab), args.engine], check=True, timeout=150)
-            shutil.copyfile(lab / 'cache.json', ROOT / 'dist' / f'{profile}cache.json')
-        wp('plugin', 'install', '/opt/popups-lab/plugin-check.zip', '--activate')
-        wp('plugin', 'deactivate', SLUG)
-        check = wp('--require=/var/www/html/wp-content/plugins/plugin-check/cli.php', '--no-color', 'plugin', 'check',
-                   SLUG, '--format=strict-json', check=False)
-        output.with_suffix('.pcp.txt').write_text(check.stdout + check.stderr)
-        if check.returncode or check.stderr or check.stdout.strip() not in ('Success: Checks complete. No errors found.', '[]'):
-            raise RuntimeError(f'Plugin Check reported a finding or invalid report. Inspect {output.with_suffix(".pcp.txt")}.')
-        print('PASS Plugin Check 2.1.0', flush=True)
+        if args.woocommerce_only:
+            wp('plugin', 'install', '/opt/popups-lab/tickloom-popups.zip', '--activate')
+        else:
+            subprocess.run([sys.executable, '-u', str(ROOT / 'tests/wordpress.py'), str(lab), args.engine], check=True, timeout=240)
+            shutil.copyfile(lab / 'verification.json', output.with_suffix('.json'))
+            if args.cache:
+                subprocess.run([sys.executable, '-u', str(ROOT / 'tests/cache.py'), str(lab), args.engine], check=True, timeout=150)
+                shutil.copyfile(lab / 'cache.json', ROOT / 'dist' / f'{profile}cache.json')
+        if args.woocommerce:
+            wp('plugin', 'install', '/opt/popups-lab/woocommerce-11.3.1.zip', '--activate')
+            subprocess.run([sys.executable, '-u', str(ROOT / 'tests/woocommerce.py'), str(lab), args.engine], check=True, timeout=210)
+            shutil.copyfile(lab / 'woocommerce.json', ROOT / 'dist' / f'{profile}woocommerce.json')
+        if not args.woocommerce_only:
+            wp('plugin', 'install', '/opt/popups-lab/plugin-check.zip', '--activate')
+            wp('plugin', 'deactivate', SLUG)
+            check = wp('--require=/var/www/html/wp-content/plugins/plugin-check/cli.php', '--no-color', 'plugin', 'check',
+                       SLUG, '--format=strict-json', check=False)
+            output.with_suffix('.pcp.txt').write_text(check.stdout + check.stderr)
+            if check.returncode or check.stderr or check.stdout.strip() not in ('Success: Checks complete. No errors found.', '[]'):
+                raise RuntimeError(f'Plugin Check reported a finding or invalid report. Inspect {output.with_suffix(".pcp.txt")}.')
+            print('PASS Plugin Check 2.1.0', flush=True)
         if args.multisite:
             subprocess.run([sys.executable, '-u', str(ROOT / 'tests/multisite.py'), str(lab)], check=True, timeout=160)
             shutil.copyfile(lab / 'multisite.json', ROOT / 'dist' / f'{profile}multisite.json')
@@ -146,6 +167,8 @@ def main():
     parser.add_argument('--engine', choices=('chromium', 'firefox', 'webkit'), default='chromium')
     parser.add_argument('--minimum', action='store_true')
     parser.add_argument('--cache', action='store_true')
+    parser.add_argument('--woocommerce', action='store_true')
+    parser.add_argument('--woocommerce-only', action='store_true')
     parser.add_argument('--multisite', action='store_true')
     parser.add_argument('--installer', type=Path, default=ROOT / 'dist' / f'{SLUG}.zip',
                         help='Verify this installer and its adjacent JSON build manifest')

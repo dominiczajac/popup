@@ -60,6 +60,11 @@ $check( '' === Config::url( 'ftp://example.invalid/a' ) && '' === Config::url( '
 $check( Config::url( '/offer/#tickloom-popup-7' ) === home_url( '/offer/#tickloom-popup-7' ), 'A root-relative fragment is normalized without loss' );
 $reject( static fn() => Config::from_form( array( 'message_html' => str_repeat( 'é', Config::MESSAGE_LIMIT + 1 ) ), array() ), 'Character limits are enforced without truncating saved text' );
 $reject( static fn() => Config::from_form( array( 'close_after' => '-1' ), array() ), 'The closing delay rejects invalid values' );
+$cart_opening = Config::from_form( array( 'cart_add_product' => '123456789' ), array() );
+$check( 123456789 === $cart_opening['cart_add_product'] && Config::valid( $cart_opening ),
+    'A selected WooCommerce product ID is stored as a separate automatic trigger' );
+$reject( static fn() => Config::from_form( array( 'cart_add_product' => '-1' ), array() ),
+    'An invalid WooCommerce add trigger is rejected' );
 $reject( static fn() => Config::from_form( array( 'size_mode' => 'fixed', 'width' => '5000' ), array() ), 'Fixed dimensions are bounded' );
 $reject( static fn() => Config::from_form( array( 'border' => 'red' ), array() ), 'Custom appearance accepts only hexadecimal colors' );
 $lightbox = Config::from_form( array( 'background' => '222', 'padding' => '0', 'backdrop_opacity' => '0' ), array() );
@@ -417,7 +422,8 @@ try {
     $ids[] = $automatic_id = Repository::save( 0, 0, 'Automatic fixture', 'draft', $automatic );
     $check( ! in_array( $automatic_id, array_column( Repository::automatic( '' ), 'id' ), true ), 'Drafts are absent from automatic discovery' );
     Repository::save( $automatic_id, 1, 'Automatic fixture', 'publish', $automatic );
-    $check( array( 'id' => $automatic_id, 'after' => 12, 'exit' => true, 'scroll' => 0, 'devices' => Targeting::DEVICES ) === Repository::automatic( '' )[0],
+    $check( array( 'id' => $automatic_id, 'after' => 12, 'exit' => true, 'scroll' => 0, 'cartAdd' => 0,
+        'devices' => Targeting::DEVICES ) === Repository::automatic( '' )[0],
         'Only the public ID and trigger settings enter automatic discovery' );
     $check( true === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 11 ) )['dismiss']
         && 'active' === $call( $automatic_id, false, array( 'trigger' => 'delay', 'elapsed' => 12 ) )['state']

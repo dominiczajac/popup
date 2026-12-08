@@ -32,6 +32,9 @@ jobs:
           - browser: chromium
             profile: directory-minimum
             options: --minimum --installer dist/tickloom-popups-directory.zip
+          - browser: chromium
+            profile: woocommerce
+            options: --woocommerce --woocommerce-only --cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -40,6 +43,8 @@ jobs:
         run: |
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
           find assets -name '*.js' -print0 | xargs -0 -n1 node --check
+          php tests/cart-trigger.php
+          node tests/cart-trigger.cjs
           build_options=()
           installer=dist/tickloom-popups.zip
           if [[ "${{ matrix.profile }}" == directory* ]]; then

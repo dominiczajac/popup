@@ -22,6 +22,8 @@
     const exits = candidates.filter(item => item.exit);
     const mobileExits = candidates.filter(item => item.mobileExit);
     const scrolled = candidates.filter(item => item.scroll > 0).sort((a, b) => a.scroll - b.scroll || a.id - b.id);
+    const cartAdded = candidates.filter(item => Number.isSafeInteger(item.cartAdd) && item.cartAdd > 0);
+    let cartTrigger;
     const attempted = { delay: new Set(), exit: new Set(), mobile_exit: new Set(), scroll: new Set() };
     let automaticDone = false;
     let automaticTimer;
@@ -416,7 +418,8 @@
 
     function finishAutomatic(active) {
         close(active.opened);
-        if (active.source !== 'delay') tryAutomatic(active.source);
+        cartTrigger?.retry();
+        if (active.source !== 'cart_add' && active.source !== 'delay') tryAutomatic(active.source);
         scheduleAutomatic();
     }
 
@@ -440,7 +443,7 @@
 
     function showWithinLimit(id, { limit, seconds }, signal, display) {
         const key = 'tickloom-popups:views:' + (root.dataset.frequencyScope || '/');
-        const attempt = () => {
+        const attempt = async () => {
             if (signal.aborted || document.hidden) return false;
             const now = Date.now();
             let storage, previous;
@@ -461,7 +464,7 @@
             }
             let shown = false;
             try {
-                shown = display();
+                shown = await display();
                 return shown;
             } finally {
                 if (!shown) storage.setItem(key, previous);
@@ -533,6 +536,10 @@
                 url.searchParams.set('trigger', active.source);
                 if (active.source === 'delay') url.searchParams.set('elapsed', Math.min(86400, Math.floor(start / 1000)));
                 if (active.source === 'scroll') url.searchParams.set('distance', active.distance);
+                if (active.source === 'cart_add') {
+                    url.searchParams.set('cart_receipt', active.cartReceipt);
+                    if (active.cartAuthorization) url.searchParams.set('cart_refresh', active.cartAuthorization);
+                }
             }
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const resolve = async () => {
@@ -578,6 +585,10 @@
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
                 || !validPresentation(data.presentation)) throw new Error();
+            if (active.source === 'cart_add' && active.cartAuthorization) {
+                if (!/^[0-9]{10,12}\.[0-9a-f]{64}$/.test(data.cartRefresh || '')) throw new Error();
+                active.cartAuthorization = data.cartRefresh;
+            }
             active.form = data.externalForm;
             const lead = data.lead;
             active.lead = lead && text(lead.html, 4800) && signedToken.test(lead.token) ? lead : null;
@@ -600,10 +611,27 @@
             if (data.countdownEndsAt !== undefined && (!Number.isSafeInteger(data.countdownEndsAt)
                 || !Number.isSafeInteger(data.serverNowMs) || data.serverNowMs < 1)) throw new Error('Invalid countdown deadline');
             active.countdownAt = data.countdownEndsAt === undefined ? Infinity : start + data.countdownEndsAt - data.serverNowMs;
-            const present = () => {
+            const present = async () => {
                 if (!current() || controller.signal.aborted || performance.now() >= expiresAt) return false;
                 if (active.source && !active.opened && (editingField() || conflictingModal()
                     || !active.devices.includes(currentDevice()))) return false;
+                if (active.source === 'cart_add' && !active.cartAuthorization) {
+                    const claimUrl = new URL(url);
+                    claimUrl.searchParams.set('cart_claim', '1');
+                    claimUrl.searchParams.set('cart_revision', data.revision);
+                    if (active.statistics?.variant) claimUrl.searchParams.set('variant', active.statistics.variant);
+                    const claim = await request(claimUrl, { credentials: 'same-origin',
+                        headers: { 'X-WP-Nonce': active.viewerNonce }, signal: controller.signal });
+                    if (!claim.ok) return false;
+                    const confirmed = await claim.json();
+                    if (!current() || confirmed.state !== 'active' || confirmed.popupId !== active.id
+                        || confirmed.requestToken !== token || confirmed.revision !== data.revision
+                        || !/^[0-9]{10,12}\.[0-9a-f]{64}$/.test(confirmed.cartRefresh || '')) return false;
+                    active.cartAuthorization = confirmed.cartRefresh;
+                }
+                if (!current() || controller.signal.aborted || performance.now() >= expiresAt
+                    || (active.source && !active.opened && (editingField() || conflictingModal()
+                        || !active.devices.includes(currentDevice())))) return false;
                 active.shownAt ??= performance.now();
                 active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
                 if (!checkClosing()) return false;
@@ -617,7 +645,7 @@
             };
             const frequency = data.presentation.frequency;
             const shown = active.source && !active.opened && frequency
-                ? await showWithinLimit(active.id, frequency, controller.signal, present) : present();
+                ? await showWithinLimit(active.id, frequency, controller.signal, present) : await present();
             if (!shown) {
                 if (active.source && (session === active || !session)) finishAutomatic(active);
                 return;
@@ -642,7 +670,7 @@
         }
     }
 
-    function open(id, trigger, fallback = '', source = '', distance = 0) {
+    function open(id, trigger, fallback = '', source = '', distance = 0, cartReceipt = null) {
         if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
@@ -653,7 +681,9 @@
             automaticDone = true;
             removeEventListener('scroll', onScroll);
         }
-        session = { id, trigger, fallback, source, distance, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
+        session = { id, trigger, fallback, source, distance, signature: '', delayAt: Infinity,
+            countdownAt: Infinity, devices, opened: dialog.open,
+            cartReceipt: cartReceipt?.token || '', viewerNonce: cartReceipt?.nonce || '' };
         closeButton.hidden = false;
         closeButton.textContent = '×';
         closeButton.setAttribute('aria-label', labels.close);
@@ -736,6 +766,13 @@
                 tryAutomatic('exit');
             }
         }, { passive: true });
+    }
+    if (cartAdded.length && root.dataset.cartModule) {
+        import(root.dataset.cartModule).then(module => {
+            cartTrigger = module.mount({ candidates: cartAdded, viewer: root.dataset.viewer,
+                canOpen: canTryAutomatic, device: currentDevice, request,
+                open: (id, receipt) => open(id, document.activeElement, '', 'cart_add', 0, receipt) });
+        }).catch(() => {});
     }
     fragment();
     scheduleAutomatic();

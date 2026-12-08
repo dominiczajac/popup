@@ -94,7 +94,7 @@ final class Frontend {
         $page = null === $preview ? Targeting::page_token() : '';
         $automatic = null === $preview ? Repository::automatic( $page ) : array();
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s" data-form-module="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s" data-form-module="%s" data-cart-module="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
             esc_attr( $page ),
@@ -102,14 +102,26 @@ final class Frontend {
             $automatic ? esc_attr( wp_json_encode( $automatic ) ) : '',
             null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : '',
             null === $preview ? esc_url( wp_make_link_relative( admin_url( 'admin-ajax.php?action=tickloom_popups_viewer' ) ) ) : '',
-            esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) )
+            esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) ),
+            null === $preview ? esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/cart-trigger.js', FILE ) ) ) : ''
         );
     }
 
     public static function viewer_nonce(): void {
         nocache_headers();
         header( 'Cache-Control: private, no-store, max-age=0' );
-        wp_send_json( array( 'nonce' => wp_create_nonce( 'wp_rest' ) ) );
+        $data = array( 'nonce' => wp_create_nonce( 'wp_rest' ) );
+        $cart_header = isset( $_SERVER['HTTP_X_TICKLOOM_CART'] ) && is_string( $_SERVER['HTTP_X_TICKLOOM_CART'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_TICKLOOM_CART'] ) ) : '';
+        $fetch_site = isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) && is_string( $_SERVER['HTTP_SEC_FETCH_SITE'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) : '';
+        $origin = isset( $_SERVER['HTTP_ORIGIN'] ) && is_string( $_SERVER['HTTP_ORIGIN'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_ORIGIN'] ) ) : '';
+        if ( '1' === $cart_header && in_array( $fetch_site, array( '', 'none', 'same-origin' ), true )
+            && ( '' === $origin || Leads::same_site( $origin ) ) ) {
+            $data['cartReceipts'] = Cart_Trigger::peek();
+        }
+        wp_send_json( $data );
     }
 
     public static function has_viewer( \WP_REST_Request $request ): bool {
@@ -129,7 +141,11 @@ final class Frontend {
                 'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
                 'measure' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'variant' => array( 'type' => 'string', 'enum' => array( 'a', 'b' ) ),
-                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'mobile_exit', 'scroll' ) ),
+                'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'mobile_exit', 'scroll', 'cart_add' ) ),
+                'cart_receipt' => array( 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
+                'cart_refresh' => array( 'type' => 'string', 'pattern' => '^[0-9]{10,12}\.[0-9a-f]{64}$', 'maxLength' => 80 ),
+                'cart_claim' => array( 'type' => 'string', 'enum' => array( '1' ) ),
+                'cart_revision' => array( 'type' => 'integer', 'minimum' => 1 ),
                 'viewer' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'viewer_support' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
@@ -194,6 +210,7 @@ final class Frontend {
                 'exit' => $config['exit_intent'],
                 'mobile_exit' => ! empty( $config['mobile_exit'] ) && 'desktop' !== $device && '' !== $device,
                 'scroll' => $config['scroll_after'] > 0 && (int) ( $query['distance'] ?? 0 ) >= $config['scroll_after'],
+                'cart_add' => $config['cart_add_product'] > 0,
                 default => true,
             };
             if ( ! $enabled || ! Targeting::allows( $config, $device, $page ) || ! Targeting::matches_utm( $config['utm'] ?? array(), $query ) ) {
@@ -224,6 +241,34 @@ final class Frontend {
                 if ( ! self::has_viewer( $request ) || ! Targeting::viewer_matches( $config ) ) {
                     $data['dismiss'] = true;
                     return new \WP_REST_Response( $data );
+                }
+            }
+            if ( 'cart_add' === ( $query['trigger'] ?? '' ) ) {
+                $receipt = is_string( $query['cart_receipt'] ?? null ) ? $query['cart_receipt'] : '';
+                $refresh = is_string( $query['cart_refresh'] ?? null ) ? $query['cart_refresh'] : '';
+                if ( ! self::has_viewer( $request ) ) {
+                    $data['dismiss'] = true;
+                    return new \WP_REST_Response( $data );
+                }
+                if ( '' !== $refresh ) {
+                    $authorized = Cart_Trigger::verifies_refresh( $id, $config['cart_add_product'], $receipt, $refresh );
+                } else {
+                    $authorized = Cart_Trigger::matches( $config['cart_add_product'], $receipt );
+                    if ( $authorized && '1' === ( $query['cart_claim'] ?? '' ) ) {
+                        $authorized = (int) ( $query['cart_revision'] ?? 0 ) === $config['config_revision']
+                            && Cart_Trigger::consume( $receipt );
+                    }
+                }
+                if ( ! $authorized ) {
+                    $data['dismiss'] = true;
+                    return new \WP_REST_Response( $data );
+                }
+                if ( '' !== $refresh || '1' === ( $query['cart_claim'] ?? '' ) ) {
+                    $data['cartRefresh'] = Cart_Trigger::refresh_proof( $id, $config['cart_add_product'], $receipt );
+                    if ( '' === $data['cartRefresh'] ) {
+                        $data['dismiss'] = true;
+                        return new \WP_REST_Response( $data );
+                    }
                 }
             }
             $data['state'] = 'active';

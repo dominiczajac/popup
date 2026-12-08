@@ -3,7 +3,7 @@ Tags: popup, exit intent, popup builder, email optin, lightbox
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -71,11 +71,15 @@ Check that it is not paused and that the trigger, schedule, page, device, audien
 
 = Can I keep page caching on? =
 
-Yes. Exclude /wp-json/tickloom-popups/v1/popups/ and its equivalent rest_route URL from caching. Keep the script and scoped CSS available. Refresh affected cached pages after an upgrade or after changing trigger or display rules. The live resolver still checks whether the popup can open.
+Yes. Exclude /wp-json/tickloom-popups/v1/popups/ and its equivalent rest_route URL from caching. For add-to-cart campaigns, also exclude the `admin-ajax.php?action=tickloom_popups_viewer` request. Keep the script and scoped CSS available. Refresh affected cached pages after an upgrade or after changing trigger or display rules. The live resolver still checks whether the popup can open.
 
 = Can I show an offer based on a WooCommerce cart? =
 
 Target a nonempty cart or an individual product or variation. Pair it with a relevant upsell, or use exit intent for an on-site reminder. This does not send abandoned-cart emails. Optional country rules use your site's existing local geolocation or proxy configuration. Unknown countries do not match.
+
+= How do I show an accessory after a customer adds a WooCommerce product? =
+
+Create a popup and add a link to the accessory in Content. Under Opening, enter the main product ID in **Open after adding WooCommerce product or variation ID**, then save the popup. Add the main product on your site to test it. A parent product ID includes its variations; a variation ID matches only that variation. The popup opens only after WooCommerce confirms the add, and the same operation cannot open it twice. It still respects the schedule, page and device rules, and the automatic display limit. Clear affected page caches after creating or changing this campaign. No add-to-cart attempt, old cart contents or failed add opens it.
 
 = Can I embed a form I already use? =
 
@@ -103,7 +107,7 @@ A button with a fallback destination remains a real link without JavaScript. An 
 
 = Does Tickloom Popups support GDPR and ePrivacy compliance? =
 
-A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. The optional data layer can feed GA4 only through your tag manager; require analytics consent there. Tickloom does not assign visitor identities or send analytics to its developers.
+A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Add-to-cart campaigns keep a product ID and one-time receipt in the WooCommerce session. The receipt is valid for 60 seconds, and expired entries are removed on the next cart or popup request or when the session expires; no separate tracking cookie is set. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. The optional data layer can feed GA4 only through your tag manager; require analytics consent there. Tickloom does not assign visitor identities or send analytics to its developers.
 
 Optional signups store emails and consent in WordPress. Use its export and erasure tools. In Settings, choose local subscription retention in days, or 0 for manual deletion. Disclose any webhook and manage data in providers and exports separately. Enable opt-in uninstall cleanup to remove local plugin data; deactivation retains it. No plugin alone ensures compliance.
 
@@ -119,6 +123,9 @@ Yes. Activate it separately on each site rather than network-wide.
 4. See a popup live on a WordPress page.
 
 == Changelog ==
+
+= 0.9.0 =
+* Open a relevant popup after WooCommerce confirms a selected product was added to the cart, including classic and block add-to-cart paths.
 
 = 0.8.0 =
 * Add optional data layer events for popup views, link clicks, closes and successful subscriptions, with GA4 setup guidance.
