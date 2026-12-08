@@ -103,7 +103,7 @@ A button with a fallback destination remains a real link without JavaScript. An 
 
 = Does Tickloom Popups support GDPR and ePrivacy compliance? =
 
-A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. Tickloom does not assign visitor identities or send analytics to its developers.
+A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. The optional data layer can feed GA4 only through your tag manager; require analytics consent there. Tickloom does not assign visitor identities or send analytics to its developers.
 
 Optional signups store emails and consent in WordPress. Use its export and erasure tools. In Settings, choose local subscription retention in days, or 0 for manual deletion. Disclose any webhook and manage data in providers and exports separately. Enable opt-in uninstall cleanup to remove local plugin data; deactivation retains it. No plugin alone ensures compliance.
 
