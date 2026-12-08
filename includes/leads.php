@@ -8,6 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Leads {
     public const TYPE = 'tickloom_popup_lead';
+    public const RETENTION_HOOK = 'tickloom_popups_prune_subscriptions';
+    public const RETENTION_MAX_DAYS = 3650;
     private const SLOT_SECONDS = 300;
     private const RATE = 100;
 
@@ -25,6 +27,47 @@ final class Leads {
         add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'exporters' ) );
         add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'erasers' ) );
         add_action( 'admin_post_tickloom_popups_export_leads', array( self::class, 'csv' ) );
+        add_action( self::RETENTION_HOOK, array( self::class, 'prune' ) );
+    }
+
+    public static function retention_days(): int {
+        $settings = get_option( SETTINGS, array() );
+        $value = $settings['lead_retention_days'] ?? 0;
+        return is_int( $value ) && $value > 0 && $value <= self::RETENTION_MAX_DAYS ? $value : 0;
+    }
+
+    public static function schedule_retention(): bool {
+        return false !== wp_next_scheduled( self::RETENTION_HOOK )
+            || true === wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::RETENTION_HOOK );
+    }
+
+    public static function clear_retention(): void {
+        wp_clear_scheduled_hook( self::RETENTION_HOOK );
+    }
+
+    /** Delete only old, locally stored subscriptions. No work occurs unless an admin opts in. */
+    public static function prune(): void {
+        $days = self::retention_days();
+        if ( ! $days ) {
+            return;
+        }
+        $ids = get_posts( array(
+            'post_type' => self::TYPE,
+            'post_status' => 'private',
+            'fields' => 'ids',
+            'numberposts' => 200,
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'date_query' => array( array(
+                'column' => 'post_date_gmt',
+                'before' => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ),
+            ) ),
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+        ) );
+        foreach ( $ids as $id ) {
+            wp_delete_post( $id, true );
+        }
     }
 
     public static function webhook_url( string $value ): string {

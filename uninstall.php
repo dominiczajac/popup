@@ -7,6 +7,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 function tickloom_popups_remove_site_data(): void {
+    wp_clear_scheduled_hook( 'tickloom_popups_prune_subscriptions' );
     $settings = get_option( 'tickloom_popups_settings', array() );
     if ( true !== ( $settings['cleanup'] ?? false ) ) {
         return;

@@ -237,6 +237,33 @@ try {
         delete_transient( 'tickloom_popups_leads_' . $signup );
     }
     $check( array() === Leads::export_personal( $email )['data'], 'WordPress privacy erasure removes the saved subscription' );
+    $retention_settings = get_option( \Tickloom\Popups\SETTINGS, array() );
+    $retention_ids = array();
+    try {
+        foreach ( array( array( Leads::TYPE, 45 ), array( Leads::TYPE, 5 ), array( 'post', 45 ) ) as $index => $fixture ) {
+            list( $type, $age ) = $fixture;
+            $date = gmdate( 'Y-m-d H:i:s', time() - $age * DAY_IN_SECONDS );
+            $retention_ids[] = (int) wp_insert_post( array( 'post_type' => $type, 'post_status' => 'private',
+                'post_date' => get_date_from_gmt( $date ), 'post_date_gmt' => $date,
+                'post_title' => 'retention-' . $index . '@example.invalid' ) );
+        }
+        $check( count( array_filter( $retention_ids ) ) === 3, 'Synthetic local retention fixtures are present' );
+        update_option( \Tickloom\Popups\SETTINGS, array_replace( $retention_settings, array( 'lead_retention_days' => 0 ) ), false );
+        do_action( Leads::RETENTION_HOOK );
+        $check( null !== get_post( $retention_ids[0] ), 'A zero retention setting never deletes existing subscriptions' );
+        update_option( \Tickloom\Popups\SETTINGS, array_replace( $retention_settings, array( 'lead_retention_days' => 30 ) ), false );
+        $check( Leads::schedule_retention() && Leads::schedule_retention() && 'hourly' === wp_get_schedule( Leads::RETENTION_HOOK ),
+            'A scheduled retention job is available and repeated setup is idempotent' );
+        do_action( Leads::RETENTION_HOOK );
+        $check( null === get_post( $retention_ids[0] ) && null !== get_post( $retention_ids[1] ) && null !== get_post( $retention_ids[2] ),
+            'Scheduled retention erases expired local leads and leaves recent leads and unrelated posts alone' );
+    } finally {
+        Leads::clear_retention();
+        foreach ( array_filter( $retention_ids ) as $record ) {
+            wp_delete_post( $record, true );
+        }
+        update_option( \Tickloom\Popups\SETTINGS, $retention_settings, false );
+    }
     $hook_url = 'https://example.invalid/tickloom-fixture';
     $original_settings = get_option( \Tickloom\Popups\SETTINGS, array() );
     $delivered = array();

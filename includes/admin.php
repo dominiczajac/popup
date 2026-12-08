@@ -290,7 +290,7 @@ final class Admin {
             'Opening a popup sends its ID, a one-time request token, the page context and the screen size category to this website. An automatic opening also sends the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. The request omits cookies. If an automatic display limit is enabled, the browser stores timestamps locally for this site and popup. The limit uses timestamps from the last 30 days. Older entries are removed when the browser next checks a limit. The timestamps are not sent to the server. Tickloom Popups does not assign visitor identifiers. Your hosting service may keep standard access logs.',
             'tickloom-popups'
         ) ) . wpautop( esc_html__(
-            'If you enable email subscriptions, Tickloom Popups stores the submitted email address, the popup, the consent statement and the submission time on this website. Administrators can export subscriptions, and the WordPress privacy tools can export or erase a visitor’s subscriptions. If an administrator configures a webhook, new subscriptions are also sent to that service. Explain its privacy terms and retention to visitors before collecting addresses.',
+            'If you enable email subscriptions, Tickloom Popups stores the email address, popup, consent statement and submission time on this site. WordPress privacy tools can export or erase local subscriptions. Administrators can configure scheduled local retention and export CSV files. If you connect a webhook, disclose that recipient and handle requests and retention there separately. These tools do not erase past exports or backups.',
             'tickloom-popups'
         ) ) . wpautop( esc_html__(
             'Optional aggregate statistics count popup displays, content link clicks and successful subscriptions. They are stored per popup and variant, with no visitor identifiers, cookies or event histories. In an A/B test, browser session storage keeps the same variant for the current tab.',
@@ -900,6 +900,12 @@ final class Admin {
                 <?php if ( current_user_can( 'manage_options' ) ) : ?>
                     <?php self::field( 'lead_webhook', __( 'Subscription webhook URL', 'tickloom-popups' ), (string) ( $settings['lead_webhook'] ?? '' ), 2048, 'url' ); ?>
                     <p class="description"><?php esc_html_e( 'Optional HTTPS destination for new subscriptions. Leave empty to store them only in WordPress.', 'tickloom-popups' ); ?></p>
+                    <label class="tickloom-popup-field"><span><?php esc_html_e( 'Local subscription retention (days)', 'tickloom-popups' ); ?></span>
+                        <input id="tickloom-popup-lead-retention" name="lead_retention_days" type="number" step="1" min="0"
+                            max="<?php echo esc_attr( (string) Leads::RETENTION_MAX_DAYS ); ?>" value="<?php echo esc_attr( (string) Leads::retention_days() ); ?>"
+                            aria-describedby="tickloom-popup-lead-retention-help">
+                    </label>
+                    <p class="description" id="tickloom-popup-lead-retention-help"><?php esc_html_e( 'Use 0 for manual deletion only. A positive value lets WordPress scheduled tasks permanently remove older subscriptions, including existing records. It does not remove copies from mailing services, webhooks, exports or backups.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'cleanup', __( 'Remove popup data when this plugin is deleted', 'tickloom-popups' ), ! empty( $settings['cleanup'] ) ? '1' : '' ); ?>
                     <?php submit_button(); ?>
                 <?php endif; ?>
@@ -918,7 +924,7 @@ final class Admin {
             wp_die( esc_html__( 'You do not have permission to manage popups.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
         }
         try {
-            $input = self::input( array( 'cleanup', 'lead_webhook' ) );
+            $input = self::input( array( 'cleanup', 'lead_webhook', 'lead_retention_days' ) );
             $settings = (array) get_option( SETTINGS, array() );
             $settings['cleanup'] = '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' );
             if ( isset( $input['lead_webhook'] ) ) {
@@ -929,7 +935,21 @@ final class Admin {
                 }
                 $settings['lead_webhook'] = $safe;
             }
+            if ( isset( $input['lead_retention_days'] ) ) {
+                $raw_days = Config::field( $input, 'lead_retention_days', 4 );
+                $days = preg_match( '/^(?:0|[1-9][0-9]{0,3})$/D', $raw_days ) ? (int) $raw_days : -1;
+                if ( $days < 0 || $days > Leads::RETENTION_MAX_DAYS ) {
+                    throw new InvalidArgumentException( esc_html__( 'Enter a whole number between 0 and 3650 for subscription retention.', 'tickloom-popups' ) );
+                }
+                if ( $days > 0 && ! Leads::schedule_retention() ) {
+                    throw new InvalidArgumentException( esc_html__( 'WordPress could not schedule subscription cleanup. Check scheduled tasks and try again.', 'tickloom-popups' ) );
+                }
+                $settings['lead_retention_days'] = $days;
+            }
             update_option( SETTINGS, $settings, false );
+            if ( isset( $input['lead_retention_days'] ) && 0 === Leads::retention_days() ) {
+                Leads::clear_retention();
+            }
         } catch ( InvalidArgumentException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
         }

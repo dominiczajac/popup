@@ -38,7 +38,11 @@ register_activation_hook( FILE, static function ( bool $network_wide ): void {
         wp_die( esc_html__( 'Activate Tickloom Popups separately on each site.', 'tickloom-popups' ) );
     }
     get_role( 'administrator' )?->add_cap( CAPABILITY );
+    if ( Leads::retention_days() > 0 ) {
+        Leads::schedule_retention();
+    }
 } );
+register_deactivation_hook( FILE, array( Leads::class, 'clear_retention' ) );
 
 add_action( 'init', static function (): void {
     // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Bundled translations support independent ZIP installs.

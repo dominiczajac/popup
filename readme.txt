@@ -100,7 +100,7 @@ A button with a fallback destination remains a real link without JavaScript. An 
 
 = Does Tickloom Popups support GDPR and ePrivacy compliance? =
 
-No developer telemetry or tracking cookies. Review consent for browser frequency caps and A/B assignments. Optional signups store emails and consent in WordPress. Use its export and erasure tools, set a retention policy and disclose any webhook. Handle deletion in providers and exports separately. No plugin alone ensures compliance. Campaign checks use same-site requests. Opt-in uninstall cleanup removes local plugin data.
+No developer telemetry or tracking cookies. Review consent for browser frequency caps and A/B assignments. Optional signups store emails and consent in WordPress. Use its export and erasure tools. In Settings, choose local subscription retention in days, or 0 for manual deletion. Disclose any webhook. Handle deletion in providers and exports separately. No plugin alone ensures compliance. Campaign checks use same-site requests. Opt-in uninstall cleanup removes local plugin data.
 
 = Does it work on WordPress Multisite? =
 
