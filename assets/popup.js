@@ -629,6 +629,9 @@
                         || !/^[0-9]{10,12}\.[0-9a-f]{64}$/.test(confirmed.cartRefresh || '')) return false;
                     active.cartAuthorization = confirmed.cartRefresh;
                 }
+                if (!current() || controller.signal.aborted || performance.now() >= expiresAt
+                    || (active.source && !active.opened && (editingField() || conflictingModal()
+                        || !active.devices.includes(currentDevice())))) return false;
                 active.shownAt ??= performance.now();
                 active.delayAt = data.presentation.closeAfter ? active.shownAt + data.presentation.closeAfter * 1000 : Infinity;
                 if (!checkClosing()) return false;
