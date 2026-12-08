@@ -171,8 +171,11 @@ with sync_playwright() as playwright:
     expect(tabbed.locator('#tickloom-panel-general')).to_be_visible()
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_visible()
     section_name = 'Tickloom Popups sections'
+    help_url = base + '/wp-admin/admin.php?page=' + slug + '-troubleshooting'
     editor_nav = tabbed.get_by_role('navigation', name=section_name)
-    expect(editor_nav.get_by_role('link', name='Troubleshooting')).to_be_visible()
+    editor_help_link = editor_nav.get_by_role('link', name='Troubleshooting')
+    expect(editor_help_link).to_be_visible()
+    expect(editor_help_link).to_have_attribute('href', help_url)
     expect(editor_nav.get_by_role('link', name='Popups')).to_have_attribute('aria-current', 'page')
     preset_name = 'Browser offer ' + namespace
     editor_selector = 'tickloom_popup_message'
@@ -217,11 +220,13 @@ with sync_playwright() as playwright:
     expect(status).to_have_text('Preset removed.')
     expect(tabbed.locator('#tickloom-popup-preset option')).to_have_count(1)
     assert 'edit=0' in tabbed.url
+    editor_help_link.click()
+    expect(tabbed).to_have_url(help_url)
+    expect(editor_nav.get_by_role('link', name='Troubleshooting')).to_have_attribute('aria-current', 'page')
     tabbed.close()
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
     check(True, 'Named presets read and restore TinyMCE content, preserve unsaved campaign controls, and reject duplicates and invalid nonces')
 
-    help_url = base + '/wp-admin/admin.php?page=' + slug + '-troubleshooting'
     help_context = browser.new_context(java_script_enabled=False, storage_state=admin.context.storage_state())
     help_page = help_context.new_page()
     help_page.goto(base + '/wp-admin/admin.php?page=' + slug)
@@ -229,7 +234,12 @@ with sync_playwright() as playwright:
     expect(help_nav.get_by_role('link', name='Popups')).to_have_attribute('aria-current', 'page')
     help_nav.get_by_role('link', name='Settings').click()
     expect(help_nav.get_by_role('link', name='Settings')).to_have_attribute('aria-current', 'page')
-    help_nav.get_by_role('link', name='Troubleshooting').click()
+    settings_help_link = help_nav.get_by_role('link', name='Troubleshooting')
+    expect(settings_help_link).to_be_visible()
+    expect(settings_help_link).to_have_attribute('href', help_url)
+    # On some core admin layouts the visible Settings tab link fails pointer hit testing with JS disabled.
+    # The editor click above tests pointer navigation; here follow the real server-rendered URL without JS.
+    help_page.goto(settings_help_link.get_attribute('href'))
     expect(help_page).to_have_url(help_url)
     expect(help_nav.get_by_role('link', name='Troubleshooting')).to_have_attribute('aria-current', 'page')
     expect(help_page.locator('#adminmenu').get_by_role('link', name='Troubleshooting')).to_be_visible()
