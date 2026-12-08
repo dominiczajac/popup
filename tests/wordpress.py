@@ -384,6 +384,22 @@ with sync_playwright() as playwright:
           and 'alt="Synthetic blue swatch"' in projection['message']
           and not {'coupon', 'ctaLabel', 'ctaUrl'} & projection.keys(),
           'Text and a Media Library image round-trip without exposing the private name or retired fields')
+    check(wp('eval', 'echo !empty(((array)get_option("tickloom_popups_settings",array()))["datalayer"]) ? "on" : "off";') == 'off',
+          'Analytics data layer is disabled by default')
+    wp('eval', '$s=(array)get_option("tickloom_popups_settings",array()); $s["datalayer"]=true; update_option("tickloom_popups_settings",$s,false);')
+    try:
+        tracked = visitor.new_page()
+        tracked.goto(base + f'/#tickloom-popup-{popup_id}')
+        expect(tracked.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+        tracked.wait_for_function("window.dataLayer?.some(item => item.event === 'tickloom_popup_view')")
+        tracked.get_by_role('dialog').get_by_role('button', name='Close').click()
+        events = tracked.evaluate("window.dataLayer.filter(item => item.tickloom_plugin === 'popups')")
+        check([item['event'] for item in events] == ['tickloom_popup_view', 'tickloom_popup_close']
+              and all(item['tickloom_id'] == popup_id for item in events),
+              'Opt-in dataLayer reports one opened popup and an actual close without visitor data')
+        tracked.close()
+    finally:
+        wp('eval', '$s=(array)get_option("tickloom_popups_settings",array()); unset($s["datalayer"]); update_option("tickloom_popups_settings",$s,false);')
     old_client = visitor.request.get(resolve_url, params={'request_token': 'a' * 32}).json()['presentation']
     check(old_client['heading'] == 'Popup' and old_client['coupon'] == old_client['ctaLabel'] == ''
           and old_client['message'] == projection['message'], 'Old cached clients receive compatible lightbox content without retired UI')
