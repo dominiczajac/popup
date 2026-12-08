@@ -99,9 +99,13 @@ if manifest.get('profile') == 'directory':
         echo load_script_textdomain("tickloom-popups-button", "tickloom-popups");''')
     check(json.loads(block_catalog)['locale_data']['messages']['Button label'][0] == 'Etykieta przycisku',
           'WordPress loads the block translations from the standard language pack path')
-polish_menu = wp('--locale=pl_PL', 'eval', '''echo __("Tickloom Popups", "tickloom-popups")
-    ."|".__("Popup name", "tickloom-popups");''')
-check(polish_menu == 'Tickloom Popups|Nazwa popupa', 'The Polish catalog keeps the brand and translates the popup name field')
+wp('option', 'update', 'WPLANG', 'pl_PL')
+try:
+    polish_menu = wp('eval', '''echo __("Tickloom Popups", "tickloom-popups")
+        ."|".__("Popup name", "tickloom-popups");''')
+    check(polish_menu == 'Tickloom Popups|Nazwa popupa', 'The Polish catalog keeps the brand and translates the popup name field')
+finally:
+    wp('option', 'update', 'WPLANG', 'en_US')
 
 php_source = (root / 'tests/integration.php').read_text().removeprefix('<?php')
 native = json.loads(wp('eval', php_source))
