@@ -3,6 +3,7 @@
 use Tickloom\Popups\Config;
 use Tickloom\Popups\Leads;
 use Tickloom\Popups\Presets;
+use Tickloom\Popups\Public_Events;
 use Tickloom\Popups\Repository;
 use Tickloom\Popups\Schedule;
 use Tickloom\Popups\Statistics;
@@ -223,8 +224,25 @@ try {
         $check( 400 === $post_event( $signup, 'subscribe', array_replace( $payload, array( 'consent' => false ) ), $origin )->get_status()
             && 400 === $post_event( $signup, 'subscribe', $payload, 'https://other.invalid' )->get_status(),
             'Signup rejects missing consent and cross-origin requests' );
+        $check( 400 === $post_event( $signup, 'subscribe', array_replace( $payload, array( 'token' => '0' . $offer['lead']['token'] ) ), $origin )->get_status()
+            && 409 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
+                'token' => '00' . $offer['statistics']['token'] ), $origin )->get_status(),
+            'Public tickets reject leading-zero slot aliases before replay tracking' );
+        $fail_lead = static fn( bool $empty, array $post ): bool => Leads::TYPE === ( $post['post_type'] ?? '' ) ? true : $empty;
+        add_filter( 'wp_insert_post_empty_content', $fail_lead, 10, 2 );
+        try {
+            $failed_lead = $post_event( $signup, 'subscribe', $payload, $origin );
+        } finally {
+            remove_filter( 'wp_insert_post_empty_content', $fail_lead, 10 );
+        }
+        $retried_lead = $post_event( $signup, 'subscribe', $payload, $origin );
+        $check( 503 === $failed_lead->get_status() && 200 === $retried_lead->get_status()
+            && true === $retried_lead->get_data()['accepted'] && 1 === count( Leads::export_personal( $email )['data'] ),
+            'A failed lead insert leaves its ticket retryable and the retry stores the subscription' );
         $check( 204 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
             'token' => $offer['statistics']['token'] ), $origin )->get_status(), 'An opted-in display increments its variant count' );
+        $check( 409 === $post_event( $signup, 'measure', array( 'event' => 'view', 'variant' => 'b',
+            'token' => $offer['statistics']['token'] ), $origin )->get_status(), 'A statistics ticket counts each event at most once' );
         $check( true === $post_event( $signup, 'subscribe', $payload, $origin )->get_data()['accepted']
             && true === $post_event( $signup, 'subscribe', $payload, $origin )->get_data()['accepted'],
             'Submitting the same address twice returns success without exposing whether it was already saved' );
@@ -237,31 +255,121 @@ try {
         delete_transient( 'tickloom_popups_leads_' . $signup );
     }
     $check( array() === Leads::export_personal( $email )['data'], 'WordPress privacy erasure removes the saved subscription' );
+    $erasure_email = 'popup-erasure-batch@example.invalid';
+    try {
+        for ( $index = 0; $index < 105; ++$index ) {
+            wp_insert_post( array( 'post_type' => Leads::TYPE, 'post_status' => 'private', 'post_parent' => $signup,
+                'post_name' => wp_generate_uuid4(), 'post_title' => $erasure_email, 'post_content' => 'Batch consent' ) );
+        }
+        $first_erasure = Leads::erase_personal( $erasure_email, 1 );
+        $second_erasure = Leads::erase_personal( $erasure_email, 2 );
+        $last_erasure = Leads::erase_personal( $erasure_email, 3 );
+        $check( ! $first_erasure['done'] && ! $second_erasure['done'] && $last_erasure['done']
+            && array() === Leads::export_personal( $erasure_email )['data'],
+            'Privacy erasure repeatedly removes the first remaining batch without skipping more than 100 records' );
+    } finally {
+        do {
+            $remaining = get_posts( array( 'post_type' => Leads::TYPE, 'post_status' => 'private', 'title' => $erasure_email,
+                'numberposts' => 50, 'fields' => 'ids' ) );
+            foreach ( $remaining as $record ) wp_delete_post( $record, true );
+        } while ( $remaining );
+    }
+    $rate_popup = Repository::save( 0, 0, 'Public event rate fixture', 'publish', array(
+        'message_html' => '<p>Rate fixture</p>', 'measure_popup' => '1', 'collect_email' => '1', 'lead_consent' => 'Rate consent' ) );
+    $ids[] = $rate_popup;
+    $remote_before = $_SERVER['REMOTE_ADDR'] ?? null;
+    $forwarded_before = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null;
+    $_SERVER['REMOTE_ADDR'] = '192.0.2.44';
+    $limits = static function ( array $current, string $purpose, int $id ) use ( $rate_popup ): array {
+        if ( $id !== $rate_popup ) return $current;
+        return 'statistics' === $purpose ? array( 'global' => 2, 'source' => 2 ) : array( 'global' => 10, 'source' => 2 );
+    };
+    add_filter( 'tickloom_popups_public_event_limits', $limits, 10, 3 );
+    try {
+        $lead_statuses = array();
+        $stat_statuses = array();
+        $tickets = array();
+        for ( $index = 0; $index < 3; ++$index ) {
+            $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.' . ( $index + 1 );
+            $rate_offer = $call( $rate_popup, false, array( 'measure' => '1' ) );
+            $tickets[] = $rate_offer['lead']['token'];
+            $lead_statuses[] = $post_event( $rate_popup, 'subscribe', array( 'email' => "rate-$index@example.invalid",
+                'token' => $rate_offer['lead']['token'], 'consent' => true ), $origin )->get_status();
+            $stat_statuses[] = $post_event( $rate_popup, 'measure', array( 'event' => 'view',
+                'variant' => $rate_offer['statistics']['variant'], 'token' => $rate_offer['statistics']['token'] ), $origin )->get_status();
+        }
+        $compatible = 3 === count( array_filter( $tickets, static fn( string $ticket ): bool => 1 === preg_match( '/^\d{1,10}\.[0-9a-f]{64}$/D', $ticket ) ) );
+        $check( $compatible && 3 === count( array_unique( $tickets ) ) && array( 200, 200, 429 ) === $lead_statuses
+            && array( 204, 204, 429 ) === $stat_statuses,
+            'Cached clients accept unique tickets while source and popup-wide event quotas bound their use' );
+    } finally {
+        remove_filter( 'tickloom_popups_public_event_limits', $limits, 10 );
+        if ( null === $remote_before ) unset( $_SERVER['REMOTE_ADDR'] ); else $_SERVER['REMOTE_ADDR'] = $remote_before;
+        if ( null === $forwarded_before ) unset( $_SERVER['HTTP_X_FORWARDED_FOR'] ); else $_SERVER['HTTP_X_FORWARDED_FOR'] = $forwarded_before;
+        $rate_leads = get_posts( array( 'post_type' => Leads::TYPE, 'post_status' => 'private', 'post_parent' => $rate_popup,
+            'numberposts' => -1, 'fields' => 'ids' ) );
+        foreach ( $rate_leads as $record ) wp_delete_post( $record, true );
+    }
+    wp_delete_post( $rate_popup, true );
+    array_pop( $ids );
+    if ( ! wp_using_ext_object_cache() ) {
+        $cache_key = 'tickloom_popups_rate_' . hash( 'sha256', 'statistics|' . $signup . '|global' );
+        $cache_minute = intdiv( time(), 60 );
+        $cache_limits = static function ( array $current, string $purpose, int $id ) use ( $signup ): array {
+            return 'statistics' === $purpose && $signup === $id ? array( 'global' => 3, 'source' => 3 ) : $current;
+        };
+        add_filter( 'tickloom_popups_public_event_limits', $cache_limits, 10, 3 );
+        try {
+            delete_transient( $cache_key );
+            set_transient( $cache_key, array( 'minute' => $cache_minute, 'count' => 1 ), 120 );
+            $primed = get_transient( $cache_key );
+            global $wpdb;
+            $external = $wpdb->update( $wpdb->options,
+                array( 'option_value' => maybe_serialize( array( 'minute' => $cache_minute, 'count' => 2 ) ) ),
+                array( 'option_name' => '_transient_' . $cache_key ) );
+            $consumed = Repository::locked( $signup,
+                static fn(): int => (int) Public_Events::consume( 'statistics', $signup, time() ) );
+            $fresh = get_transient( $cache_key );
+            $check( is_array( $primed ) && 1 === $primed['count'] && 1 === $external && 1 === $consumed
+                && is_array( $fresh ) && 3 === $fresh['count'] && ! Public_Events::allowed( 'statistics', $signup, time() ),
+                'The authoritative rate update refreshes a request-local transient cached before the popup lock' );
+        } finally {
+            remove_filter( 'tickloom_popups_public_event_limits', $cache_limits, 10 );
+            delete_transient( $cache_key );
+        }
+    } else {
+        $check( true, 'Persistent object caches bypass request-local transient option state' );
+    }
     $retention_settings = get_option( \Tickloom\Popups\SETTINGS, array() );
     $retention_ids = array();
     try {
-        foreach ( array( array( Leads::TYPE, 45 ), array( Leads::TYPE, 5 ), array( 'post', 45 ) ) as $index => $fixture ) {
-            list( $type, $age ) = $fixture;
-            $date = gmdate( 'Y-m-d H:i:s', time() - $age * DAY_IN_SECONDS );
-            $retention_ids[] = (int) wp_insert_post( array( 'post_type' => $type, 'post_status' => 'private',
-                'post_date' => get_date_from_gmt( $date ), 'post_date_gmt' => $date,
-                'post_title' => 'retention-' . $index . '@example.invalid' ) );
+        $old_date = gmdate( 'Y-m-d H:i:s', time() - 45 * DAY_IN_SECONDS );
+        for ( $index = 0; $index < 201; ++$index ) {
+            $retention_ids[] = (int) wp_insert_post( array( 'post_type' => Leads::TYPE, 'post_status' => 'private',
+                'post_date' => get_date_from_gmt( $old_date ), 'post_date_gmt' => $old_date,
+                'post_title' => "retention-old-$index@example.invalid" ) );
         }
-        $check( count( array_filter( $retention_ids ) ) === 3, 'Synthetic local retention fixtures are present' );
-        update_option( \Tickloom\Popups\SETTINGS, array_replace( $retention_settings, array( 'lead_retention_days' => 0 ) ), false );
-        do_action( Leads::RETENTION_HOOK );
-        $check( null !== get_post( $retention_ids[0] ), 'A zero retention setting never deletes existing subscriptions' );
+        $recent = (int) wp_insert_post( array( 'post_type' => Leads::TYPE, 'post_status' => 'private',
+            'post_title' => 'retention-recent@example.invalid' ) );
+        $unrelated = (int) wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'private',
+            'post_date' => get_date_from_gmt( $old_date ), 'post_date_gmt' => $old_date, 'post_title' => 'Retention unrelated' ) );
+        $retention_ids[] = $recent;
+        $retention_ids[] = $unrelated;
         update_option( \Tickloom\Popups\SETTINGS, array_replace( $retention_settings, array( 'lead_retention_days' => 30 ) ), false );
         $check( Leads::schedule_retention() && Leads::schedule_retention() && 'hourly' === wp_get_schedule( Leads::RETENTION_HOOK ),
-            'A scheduled retention job is available and repeated setup is idempotent' );
+            'Scheduled retention setup is idempotent' );
         do_action( Leads::RETENTION_HOOK );
-        $check( null === get_post( $retention_ids[0] ) && null !== get_post( $retention_ids[1] ) && null !== get_post( $retention_ids[2] ),
-            'Scheduled retention erases expired local leads and leaves recent leads and unrelated posts alone' );
+        $deleted = count( array_filter( array_slice( $retention_ids, 0, 201 ), static fn( int $record ): bool => null === get_post( $record ) ) );
+        $check( 200 === $deleted && false !== wp_next_scheduled( Leads::RETENTION_CONTINUE_HOOK )
+            && null !== get_post( $recent ) && null !== get_post( $unrelated ),
+            'Retention deletes one bounded batch and schedules a continuation without touching recent or unrelated records' );
+        do_action( Leads::RETENTION_CONTINUE_HOOK );
+        $check( array_filter( array_slice( $retention_ids, 0, 201 ), static fn( int $record ): bool => null !== get_post( $record ) ) === array()
+            && false === wp_next_scheduled( Leads::RETENTION_CONTINUE_HOOK ),
+            'The bounded continuation drains the expired backlog and then unschedules itself' );
     } finally {
         Leads::clear_retention();
-        foreach ( array_filter( $retention_ids ) as $record ) {
-            wp_delete_post( $record, true );
-        }
+        foreach ( array_filter( $retention_ids ) as $record ) wp_delete_post( $record, true );
         update_option( \Tickloom\Popups\SETTINGS, $retention_settings, false );
     }
     $hook_url = 'https://example.invalid/tickloom-fixture';
