@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Build a reproducible installation ZIP from the runtime allowlist."""
 import argparse
+import gettext
 import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -27,7 +29,23 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def check_catalog(path):
+    payload = path.read_bytes()
+    if len(payload) < 28:
+        raise ValueError('Polish MO catalog is truncated')
+    magic, revision, count, originals, translations, hash_count, hash_offset = struct.unpack_from('<7I', payload)
+    if (magic != 0x950412de or revision != 0 or count == 0 or originals != 28
+            or translations != originals + count * 8 or hash_offset != translations + count * 8
+            or hash_offset + hash_count * 4 > len(payload)):
+        raise ValueError('Polish MO catalog has an invalid GNU index header')
+    with path.open('rb') as handle:
+        catalog = gettext.GNUTranslations(handle)
+    if catalog.gettext('Popup name') != 'Nazwa popupa':
+        raise ValueError('Polish MO catalog does not contain the expected popup name translation')
+
+
 def build(path, directory=False):
+    check_catalog(ROOT / f'languages/{SLUG}-pl_PL.mo')
     runtime_dirs = ('includes', 'assets', 'blocks', 'languages')
     actual = {file.relative_to(ROOT).as_posix() for directory in runtime_dirs
               for file in (ROOT / directory).rglob('*') if file.is_file() or file.is_symlink()}
