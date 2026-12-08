@@ -100,7 +100,7 @@ A button with a fallback destination remains a real link without JavaScript. An 
 
 = What data does Tickloom Popups use? =
 
-A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Tickloom does not assign visitor identities or send analytics to its developers. Enable the deletion option in Settings to remove plugin-owned data on uninstall. Deactivation retains it.
+A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Tickloom does not assign visitor identities or send analytics to its developers. Optional signups store emails and consent in WordPress; use its privacy tools and choose local retention in Settings. Disclose and manage retention for any webhook separately. Enable the deletion option in Settings to remove plugin-owned data on uninstall. Deactivation retains it.
 
 = Does it work on WordPress Multisite? =
 
