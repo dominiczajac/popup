@@ -117,6 +117,7 @@ Yes. Activate it separately on each site rather than network-wide.
 
 = 0.7.1 =
 * Add optional cleanup for expired local subscriptions.
+* Explain benefits on the Plugins screen.
 
 = 0.7.0 =
 * Save and reuse named content and appearance presets without publishing the popup. Rules, schedules and integrations are excluded.

@@ -1127,3 +1127,7 @@ msgstr "WordPress nie mógł zaplanować usuwania zapisów. Sprawdź zadania cyk
 
 msgid "If you enable email subscriptions, Tickloom Popups stores the email address, popup, consent statement and submission time on this site. WordPress privacy tools can export or erase local subscriptions. Administrators can configure scheduled local retention and export CSV files. If you connect a webhook, disclose that recipient and handle requests and retention there separately. These tools do not erase past exports or backups."
 msgstr "Po włączeniu formularza zapisu Tickloom Popups przechowuje adres e-mail, identyfikator popupa, treść zgody i czas zapisu na tej witrynie. Narzędzia prywatności WordPressa pozwalają eksportować i usuwać lokalne zapisy. Administratorzy mogą ustawić okres przechowywania oraz pobrać pliki CSV. Jeśli podłączysz webhook, ujawnij odbiorcę i obsługuj u niego żądania oraz retencję oddzielnie. Narzędzia nie usuwają wcześniejszych eksportów ani kopii zapasowych."
+
+#: tickloom-popups.php:4
+msgid "Turn interest into signups and highlight timely offers with targeted popups. Use your forms, images or a live countdown without editing your theme."
+msgstr "Zamieniaj zainteresowanie w zapisy i pokazuj oferty we właściwym momencie. Twórz dopasowane popupy z formularzem, grafiką lub licznikiem bez edycji motywu."

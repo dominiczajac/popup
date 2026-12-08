@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Tickloom Popups
- * Description: Show configurable lightboxes with text and images, opened from links or automatic triggers.
+ * Description: Turn interest into signups and highlight timely offers with targeted popups. Use your forms, images or a live countdown without editing your theme.
  * Version: 0.7.1
  * Requires at least: 6.4
  * Requires PHP: 8.1
