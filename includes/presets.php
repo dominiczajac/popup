@@ -29,7 +29,8 @@ final class Presets {
     }
 
     private static function key( string $name ): string {
-        $base = remove_accents( $name );
+        // The same site can have editors using different interface locales.
+        $base = remove_accents( $name, 'en_US' );
         return hash( 'sha256', function_exists( 'mb_strtolower' ) ? mb_strtolower( $base, 'UTF-8' ) : strtolower( $base ) );
     }
 

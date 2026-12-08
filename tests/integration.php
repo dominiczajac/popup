@@ -97,6 +97,17 @@ try {
         'Named presets reuse sanitized content and visuals, excluding unapproved images, timers and campaign controls' );
     $reject( static fn() => Presets::save( array( 'preset_name' => 'LODZ offer', 'background' => '#000' ) ), 'Equivalent preset names do not overwrite saved designs' );
     $check( '#fedca0' === Presets::load( $preset_id )['background'], 'A rejected save leaves the original preset unchanged' );
+    $german_id = Presets::save( array( 'preset_name' => 'Ähnliche Vorlage' ) );
+    $german_locale = static fn(): string => 'de_DE';
+    add_filter( 'locale', $german_locale );
+    try {
+        $check( 'Ae' === remove_accents( 'Ä' ) && 'Ähnliche Vorlage' === ( Presets::names()[ $german_id ] ?? null )
+            && '#ffffff' === Presets::load( $german_id )['background'], 'Changing the locale does not hide a named preset containing German umlauts' );
+        $reject( static fn() => Presets::save( array( 'preset_name' => 'ÄHNLICHE VORLAGE' ) ), 'An editor using another locale still cannot duplicate a preset name' );
+    } finally {
+        remove_filter( 'locale', $german_locale );
+    }
+    Presets::remove( $german_id );
     $reject( static fn() => Presets::save( array( 'preset_name' => str_repeat( 'é', 41 ) ) ), 'The 80-byte preset name limit is enforced on the server' );
     for ( $index = 1; $index < 30; ++$index ) {
         Presets::save( array( 'preset_name' => 'Fixture preset ' . $index ) );
