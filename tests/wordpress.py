@@ -99,9 +99,15 @@ if manifest.get('profile') == 'directory':
         echo load_script_textdomain("tickloom-popups-button", "tickloom-popups");''')
     check(json.loads(block_catalog)['locale_data']['messages']['Button label'][0] == 'Etykieta przycisku',
           'WordPress loads the block translations from the standard language pack path')
+# WP-CLI booted in English; WordPress 6.4 needs a direct load after the late switch.
 polish_menu = wp('eval', '''add_filter("locale", static fn() => "pl_PL");
     add_filter("pre_determine_locale", static fn() => "pl_PL");
     unload_textdomain("tickloom-popups", true);
+    if (version_compare(get_bloginfo("version"), "6.5", "<")) {
+        $catalog = WP_LANG_DIR . "/plugins/tickloom-popups-pl_PL.mo";
+        if (!is_file($catalog)) $catalog = dirname(\Tickloom\Popups\FILE) . "/languages/tickloom-popups-pl_PL.mo";
+        load_textdomain("tickloom-popups", $catalog);
+    }
     echo get_locale()."|".determine_locale()."|".__("Tickloom Popups", "tickloom-popups")
         ."|".__("Popup name", "tickloom-popups");''')
 check(polish_menu == 'pl_PL|pl_PL|Tickloom Popups|Nazwa popupa',
