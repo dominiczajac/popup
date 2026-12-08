@@ -84,7 +84,8 @@ final class Repository {
             $settings = Targeting::settings( $config );
             if ( Targeting::allows_page( $settings, $page ) ) {
                 $candidates[] = array( 'id' => (int) $id, 'after' => $config['open_after'],
-                    'exit' => $config['exit_intent'], 'scroll' => $config['scroll_after'], 'devices' => $settings['devices'] )
+                    'exit' => $config['exit_intent'], 'scroll' => $config['scroll_after'],
+                    'cartAdd' => $config['cart_add_product'], 'devices' => $settings['devices'] )
                     + ( ! empty( $config['mobile_exit'] ) ? array( 'mobileExit' => true ) : array() );
             }
         }
@@ -198,7 +199,8 @@ final class Repository {
     }
 
     private static function has_automatic_trigger( array $config ): bool {
-        return $config['open_after'] > 0 || $config['scroll_after'] > 0 || $config['exit_intent'] || ! empty( $config['mobile_exit'] );
+        return $config['open_after'] > 0 || $config['scroll_after'] > 0 || $config['cart_add_product'] > 0
+            || $config['exit_intent'] || ! empty( $config['mobile_exit'] );
     }
 
     private static function update_post( int $id, string $title, string $status ): void {

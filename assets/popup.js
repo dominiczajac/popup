@@ -22,6 +22,8 @@
     const exits = candidates.filter(item => item.exit);
     const mobileExits = candidates.filter(item => item.mobileExit);
     const scrolled = candidates.filter(item => item.scroll > 0).sort((a, b) => a.scroll - b.scroll || a.id - b.id);
+    const cartAdded = candidates.filter(item => Number.isSafeInteger(item.cartAdd) && item.cartAdd > 0);
+    let cartTrigger;
     const attempted = { delay: new Set(), exit: new Set(), mobile_exit: new Set(), scroll: new Set() };
     let automaticDone = false;
     let automaticTimer;
@@ -416,7 +418,8 @@
 
     function finishAutomatic(active) {
         close(active.opened);
-        if (active.source !== 'delay') tryAutomatic(active.source);
+        if (active.source === 'cart_add') cartTrigger?.retry();
+        else if (active.source !== 'delay') tryAutomatic(active.source);
         scheduleAutomatic();
     }
 
@@ -533,6 +536,7 @@
                 url.searchParams.set('trigger', active.source);
                 if (active.source === 'delay') url.searchParams.set('elapsed', Math.min(86400, Math.floor(start / 1000)));
                 if (active.source === 'scroll') url.searchParams.set('distance', active.distance);
+                if (active.source === 'cart_add') url.searchParams.set('cart_receipt', active.cartReceipt);
             }
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const resolve = async () => {
@@ -642,7 +646,7 @@
         }
     }
 
-    function open(id, trigger, fallback = '', source = '', distance = 0) {
+    function open(id, trigger, fallback = '', source = '', distance = 0, cartReceipt = null) {
         if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
@@ -653,7 +657,9 @@
             automaticDone = true;
             removeEventListener('scroll', onScroll);
         }
-        session = { id, trigger, fallback, source, distance, signature: '', delayAt: Infinity, countdownAt: Infinity, devices, opened: dialog.open };
+        session = { id, trigger, fallback, source, distance, signature: '', delayAt: Infinity,
+            countdownAt: Infinity, devices, opened: dialog.open,
+            cartReceipt: cartReceipt?.token || '', viewerNonce: cartReceipt?.nonce || '' };
         closeButton.hidden = false;
         closeButton.textContent = '×';
         closeButton.setAttribute('aria-label', labels.close);
@@ -736,6 +742,13 @@
                 tryAutomatic('exit');
             }
         }, { passive: true });
+    }
+    if (cartAdded.length && root.dataset.cartModule) {
+        import(root.dataset.cartModule).then(module => {
+            cartTrigger = module.mount({ candidates: cartAdded, viewer: root.dataset.viewer,
+                canOpen: canTryAutomatic, device: currentDevice, request,
+                open: (id, receipt) => open(id, document.activeElement, '', 'cart_add', 0, receipt) });
+        }).catch(() => {});
     }
     fragment();
     scheduleAutomatic();

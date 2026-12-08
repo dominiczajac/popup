@@ -37,7 +37,8 @@ final class Config {
     public const VIEW_LIMIT = 100;
     public const VIEW_PERIODS = array( 'day' => 86400, 'week' => 604800, 'month' => 2592000 );
     private const ADDED_DEFAULTS = array(
-        'open_after' => 0, 'scroll_after' => 0, 'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
+        'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0,
+        'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
         'border_radius' => self::DIMENSIONS['border_radius'][2],
         'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
         'background_close' => true, 'esc_close' => true, 'close_x' => 'right', 'close_y' => 'top',
@@ -236,6 +237,7 @@ final class Config {
             'close_after' => self::integer( $input, 'close_after', 0, self::CLOSE_LIMIT, 0, $previous['close_after'] ?? null ),
             'open_after' => self::integer( $input, 'open_after', 0, self::OPEN_LIMIT, 0, $previous['open_after'] ?? null ),
             'scroll_after' => self::integer( $input, 'scroll_after', 0, self::SCROLL_LIMIT, 0, $previous['scroll_after'] ?? null ),
+            'cart_add_product' => self::integer( $input, 'cart_add_product', 0, 9007199254740991, 0, $previous['cart_add_product'] ?? null ),
             'view_limit' => self::integer( $input, 'view_limit', 0, self::VIEW_LIMIT, 0, $previous['view_limit'] ?? null ),
             'view_period' => self::choice( $input, 'view_period', array_keys( self::VIEW_PERIODS ), $previous['view_period'] ?? 'week' ),
             'exit_intent' => '1' === self::choice( $input, 'exit_intent', array( '', '1' ),
@@ -294,6 +296,7 @@ final class Config {
             || ! Targeting::valid( Targeting::settings( $value ) )
             || ! is_int( $value['open_after'] ) || $value['open_after'] < 0 || $value['open_after'] > self::OPEN_LIMIT
             || ! is_int( $value['scroll_after'] ) || $value['scroll_after'] < 0 || $value['scroll_after'] > self::SCROLL_LIMIT
+            || ! is_int( $value['cart_add_product'] ) || $value['cart_add_product'] < 0 || $value['cart_add_product'] > 9007199254740991
             || ! is_bool( $value['exit_intent'] )
             || ! is_int( $value['view_limit'] ) || $value['view_limit'] < 0 || $value['view_limit'] > self::VIEW_LIMIT
             || ! in_array( $value['view_period'], array_keys( self::VIEW_PERIODS ), true )
