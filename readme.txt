@@ -1,5 +1,5 @@
 === Tickloom Popups ===
-Tags: popup, exit intent, lightbox, lead generation, ab testing
+Tags: popup, exit intent, popup builder, email optin, lightbox
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -7,7 +7,7 @@ Stable tag: 0.7.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Show the right offer at the right moment. Free, self-hosted popups with exit intent, targeting and local A/B testing.
+Build free exit-intent popups with email opt-ins, WooCommerce cart targeting, and local A/B testing.
 
 == Description ==
 
