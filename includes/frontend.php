@@ -66,7 +66,12 @@ final class Frontend {
 
     public static function assets(): void {
         wp_enqueue_style( SLUG, plugins_url( 'assets/popup.css', FILE ), array(), VERSION );
-        wp_enqueue_script( SLUG, plugins_url( 'assets/popup.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+        $settings = (array) get_option( SETTINGS, array() );
+        $layer = ! is_admin() && ! empty( $settings['datalayer'] ) ? SLUG . '-datalayer' : '';
+        if ( $layer ) {
+            wp_enqueue_script( $layer, plugins_url( 'assets/datalayer.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+        }
+        wp_enqueue_script( SLUG, plugins_url( 'assets/popup.js', FILE ), $layer ? array( $layer ) : array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
     }
 
     public static function bootstrap(): void {
@@ -88,9 +93,8 @@ final class Frontend {
         );
         $page = null === $preview ? Targeting::page_token() : '';
         $automatic = null === $preview ? Repository::automatic( $page ) : array();
-        $settings = (array) get_option( SETTINGS, array() );
         printf(
-            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s" data-form-module="%s" data-datalayer="%s"></div>',
+            '<div id="tickloom-popup-root" hidden data-copy="%s" data-resolver="%s" data-page="%s" data-preview="%s" data-automatic="%s" data-frequency-scope="%s" data-viewer="%s" data-form-module="%s"></div>',
             esc_attr( wp_json_encode( $labels ) ),
             null === $preview ? esc_url( wp_make_link_relative( rest_url( self::API . self::PATH . '0/resolve' ) ) ) : '',
             esc_attr( $page ),
@@ -98,8 +102,7 @@ final class Frontend {
             $automatic ? esc_attr( wp_json_encode( $automatic ) ) : '',
             null === $preview ? esc_attr( wp_make_link_relative( home_url( '/' ) ) ) : '',
             null === $preview ? esc_url( wp_make_link_relative( admin_url( 'admin-ajax.php?action=tickloom_popups_viewer' ) ) ) : '',
-            esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) ),
-            ! empty( $settings['datalayer'] ) && null === $preview ? '1' : '0'
+            esc_url( add_query_arg( 'ver', VERSION, plugins_url( 'assets/form-host.js', FILE ) ) )
         );
     }
 
