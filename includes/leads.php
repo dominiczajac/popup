@@ -165,11 +165,13 @@ final class Leads {
 
     public static function submit( \WP_REST_Request $request ): \WP_REST_Response {
         $id = Config::id( $request->get_url_params()['id'] ?? null );
+        if ( ! $id || ! self::same_site( $request->get_header( 'origin' ) ) || strlen( $request->get_body() ) > 2048 ) {
+            return new \WP_REST_Response( array( 'accepted' => false ), 400 );
+        }
         $body = $request->get_json_params();
         $email = $body['email'] ?? null;
         $token = $body['token'] ?? null;
-        if ( ! $id || ! self::same_site( $request->get_header( 'origin' ) ) || strlen( $request->get_body() ) > 2048
-            || ! is_string( $email ) || strlen( $email ) > 254 || ! is_email( $email )
+        if ( ! is_string( $email ) || strlen( $email ) > 254 || ! is_email( $email )
             || ! is_string( $token ) || ! preg_match( self::TOKEN_PATTERN, $token, $parts )
             || true !== ( $body['consent'] ?? null ) ) {
             return new \WP_REST_Response( array( 'accepted' => false ), 400 );

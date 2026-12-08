@@ -77,12 +77,14 @@ final class Statistics {
 
     public static function collect( \WP_REST_Request $request ): \WP_REST_Response {
         $id = Config::id( $request->get_url_params()['id'] ?? null );
+        if ( ! $id || strlen( $request->get_body() ) > 256 || ! Leads::same_site( $request->get_header( 'origin' ) ) ) {
+            return new \WP_REST_Response( null, 400 );
+        }
         $body = $request->get_json_params();
         $event = $body['event'] ?? null;
         $arm = $body['variant'] ?? null;
         $token = $body['token'] ?? null;
-        if ( ! $id || strlen( $request->get_body() ) > 256 || ! Leads::same_site( $request->get_header( 'origin' ) )
-            || ! is_string( $event ) || 'signup' === $event || ! is_string( $arm ) || ! is_string( $token ) ) {
+        if ( ! is_string( $event ) || 'signup' === $event || ! is_string( $arm ) || ! is_string( $token ) ) {
             return new \WP_REST_Response( null, 400 );
         }
         if ( ! Public_Events::allowed( 'statistics', $id, time() ) ) {
