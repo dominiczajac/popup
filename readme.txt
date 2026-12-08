@@ -3,7 +3,7 @@ Tags: popup, exit intent, lightbox, lead generation, ab testing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -29,7 +29,7 @@ Invite signups, highlight a relevant deal or remind shoppers what is in their ca
 
 The deferred script and stylesheet total about 10 KiB gzipped, before images or integrations. Your site serves popup content when needed. Keep full-page caching on and measure Core Web Vitals with your own theme, assets and triggers.
 
-WordPress permissions protect campaign editing. Tickloom does not send telemetry to its developers, set tracking cookies or build visitor profiles. Local counters, browser frequency limits and email collection are optional. If you enable signups, your site stores addresses and consent details. A webhook only sends them to a destination you configure. Your host and form providers have their own data practices.
+WordPress permissions protect campaign editing. Counters, frequency limits and email collection are optional. See the FAQ for browser storage, subscriptions and integrations.
 
 = Build a campaign with the free Tickloom plugins =
 
@@ -98,9 +98,11 @@ In Appearance, fit the popup to its content or set dimensions and padding. Choos
 
 A button with a fallback destination remains a real link without JavaScript. An email link takes the reader to a public webpage. It does not run the popup inside the email.
 
-= What data does Tickloom Popups use? =
+= Does Tickloom Popups support GDPR and ePrivacy compliance? =
 
-A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Tickloom does not assign visitor identities or send analytics to its developers. Optional signups store emails and consent in WordPress; use its privacy tools and choose local retention in Settings. Disclose and manage retention for any webhook separately. Enable the deletion option in Settings to remove plugin-owned data on uninstall. Deactivation retains it.
+A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. Tickloom does not assign visitor identities or send analytics to its developers.
+
+Optional signups store emails and consent in WordPress. Use its export and erasure tools. In Settings, choose local subscription retention in days, or 0 for manual deletion. Disclose any webhook and manage data in providers and exports separately. Enable opt-in uninstall cleanup to remove local plugin data; deactivation retains it. No plugin alone ensures compliance.
 
 = Does it work on WordPress Multisite? =
 
@@ -114,6 +116,11 @@ Yes. Activate it separately on each site rather than network-wide.
 4. See a popup live on a WordPress page.
 
 == Changelog ==
+
+= 0.7.1 =
+* Add optional cleanup for expired local subscriptions.
+* Bound anonymous signup and statistics traffic, reject repeated event tickets, and continue retention cleanup in small batches.
+* Explain benefits on the Plugins screen.
 
 = 0.7.0 =
 * Save and reuse named content and appearance presets without publishing the popup. Rules, schedules and integrations are excluded.
