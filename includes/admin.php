@@ -295,6 +295,9 @@ final class Admin {
         ) ) . wpautop( esc_html__(
             'Optional aggregate statistics count popup displays, content link clicks and successful subscriptions. They are stored per popup and variant, with no visitor identifiers, cookies or event histories. In an A/B test, browser session storage keeps the same variant for the current tab.',
             'tickloom-popups'
+        ) ) . wpautop( esc_html__(
+            'If enabled, the analytics data layer adds popup view, link click, close and successful subscription events with the popup ID and variant to the page. It does not include email addresses. A site-installed tag manager may send these events to third parties, subject to your consent configuration.',
+            'tickloom-popups'
         ) ) );
     }
 
@@ -896,6 +899,7 @@ final class Admin {
             <form class="tickloom-popup-admin-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'tickloom_popups_settings' ); ?>
                 <input type="hidden" name="action" value="tickloom_popups_settings">
+                <input type="hidden" name="settings_revision" value="<?php echo esc_attr( (string) max( 0, (int) ( $settings['revision'] ?? 0 ) ) ); ?>">
                 <p><?php esc_html_e( 'Set display rules in each popup editor.', 'tickloom-popups' ); ?></p>
                 <?php if ( current_user_can( 'manage_options' ) ) : ?>
                     <?php self::field( 'lead_webhook', __( 'Subscription webhook URL', 'tickloom-popups' ), (string) ( $settings['lead_webhook'] ?? '' ), 2048, 'url' ); ?>
@@ -907,6 +911,8 @@ final class Admin {
                     </label>
                     <p class="description" id="tickloom-popup-lead-retention-help"><?php esc_html_e( 'Use 0 for manual deletion only. A positive value lets WordPress scheduled tasks permanently remove older subscriptions, including existing records. It does not remove copies from mailing services, webhooks, exports or backups.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'cleanup', __( 'Remove popup data when this plugin is deleted', 'tickloom-popups' ), ! empty( $settings['cleanup'] ) ? '1' : '' ); ?>
+                    <?php self::checkbox( 'datalayer', __( 'Push popup views, link clicks, closes and successful subscriptions to dataLayer', 'tickloom-popups' ), ! empty( $settings['datalayer'] ) ? '1' : '' ); ?>
+                    <p class="description"><?php esc_html_e( 'Off by default. In Google Tag Manager, create Custom Event triggers for tickloom_popup_view, tickloom_popup_click, tickloom_popup_close and tickloom_popup_subscribe. Map tickloom_id and tickloom_variant to GA4 event parameters. Require analytics consent in GTM before firing GA4. This plugin does not load Google Analytics or include email addresses in events.', 'tickloom-popups' ); ?></p>
                     <?php submit_button(); ?>
                 <?php endif; ?>
             </form>
@@ -924,9 +930,16 @@ final class Admin {
             wp_die( esc_html__( 'You do not have permission to manage popups.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
         }
         try {
-            $input = self::input( array( 'cleanup', 'lead_webhook', 'lead_retention_days' ) );
+            $input = self::input( array( 'cleanup', 'datalayer', 'lead_webhook', 'lead_retention_days', 'settings_revision' ) );
             $settings = (array) get_option( SETTINGS, array() );
+            $revision = max( 0, (int) ( $settings['revision'] ?? 0 ) );
+            $submitted_revision = Config::field( $input, 'settings_revision', 10 );
+            if ( ! ctype_digit( $submitted_revision ) || (string) $revision !== $submitted_revision ) {
+                wp_die( esc_html__( 'The settings changed in another tab. Reload and try again.', 'tickloom-popups' ), '', array( 'response' => 409, 'back_link' => true ) );
+            }
             $settings['cleanup'] = '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' );
+            $settings['datalayer'] = '1' === Config::choice( $input, 'datalayer', array( '', '1' ), '' );
+            $settings['revision'] = $revision + 1;
             if ( isset( $input['lead_webhook'] ) ) {
                 $raw = Config::field( $input, 'lead_webhook', 2048 );
                 $safe = Leads::webhook_url( $raw );

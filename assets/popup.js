@@ -55,6 +55,7 @@
 
     function close(restoreFocus = true) {
         if (!session) return;
+        if (session.opened && session.measured) record(session, 'close');
         const { trigger } = session;
         session = null;
         stop();
@@ -265,6 +266,7 @@
                 });
                 if (!response.ok || (await response.json()).accepted !== true) throw new Error();
                 active.subscribed = true;
+                record(active, 'subscribe');
                 output.textContent = labels.subscribed;
                 form.replaceWith(output);
                 output.tabIndex = -1;
@@ -492,7 +494,8 @@
     }
 
     function record(active, event) {
-        if (!active.statistics) return;
+        window.tickloomPopupLayer?.(active.id, event, active.statistics?.variant || 'a');
+        if (!active.statistics || (event !== 'view' && event !== 'click')) return;
         const { variant, token } = active.statistics;
         request(endpoint(active.id, 'measure'), {
             method: 'POST',
@@ -606,7 +609,7 @@
                 if (!checkClosing()) return false;
                 render(data.presentation, data.revision);
                 const shown = show();
-                if (shown && !active.measured && active.statistics) {
+                if (shown && !active.measured) {
                     active.measured = true;
                     record(active, 'view');
                 }

@@ -1131,3 +1131,41 @@ msgstr "Po włączeniu formularza zapisu Tickloom Popups przechowuje adres e-mai
 #: tickloom-popups.php:4
 msgid "Turn interest into signups and highlight timely offers with targeted popups. Use your forms, images or a live countdown without editing your theme."
 msgstr "Zamieniaj zainteresowanie w zapisy i pokazuj oferty we właściwym momencie. Twórz dopasowane popupy z formularzem, grafiką lub licznikiem bez edycji motywu."
+
+msgid ""
+"Push popup views, link clicks, closes and successful subscriptions to "
+"dataLayer"
+msgstr ""
+"Przekazuj wyświetlenia, kliknięcia, zamknięcia i udane zapisy do dataLayer"
+
+
+msgid ""
+"Off by default. In Google Tag Manager, create Custom Event triggers for "
+"tickloom_popup_view, tickloom_popup_click, tickloom_popup_close and "
+"tickloom_popup_subscribe. Map tickloom_id and tickloom_variant to GA4 event "
+"parameters. Require analytics consent in GTM before firing GA4. This plugin "
+"does not load Google Analytics or include email addresses in events."
+msgstr ""
+"Domyślnie wyłączone. W Menedżerze tagów Google utwórz wyzwalacze zdarzeń "
+"niestandardowych tickloom_popup_view, tickloom_popup_click, "
+"tickloom_popup_close i tickloom_popup_subscribe. Przypisz tickloom_id oraz "
+"tickloom_variant do parametrów zdarzenia GA4. Wymagaj zgody analitycznej w "
+"GTM przed uruchomieniem GA4. Wtyczka nie ładuje Google Analytics ani nie "
+"dodaje adresów e-mail do zdarzeń."
+
+
+msgid ""
+"If enabled, the analytics data layer adds popup view, link click, close and "
+"successful subscription events with the popup ID and variant to the page. It"
+" does not include email addresses. A site-installed tag manager may send "
+"these events to third parties, subject to your consent configuration."
+msgstr ""
+"Po włączeniu warstwa danych analitycznych dodaje do strony zdarzenia "
+"wyświetlenia, kliknięcia, zamknięcia i udanego zapisu wraz z ID popupa i "
+"wariantem. Nie zawiera adresów e-mail. Menedżer tagów zainstalowany w "
+"witrynie może przesłać te zdarzenia podmiotom trzecim zgodnie z konfiguracją"
+" zgód."
+
+msgid "The settings changed in another tab. Reload and try again."
+msgstr ""
+"Ustawienia zmieniły się w innej karcie. Odśwież stronę i spróbuj ponownie."

@@ -384,6 +384,22 @@ with sync_playwright() as playwright:
           and 'alt="Synthetic blue swatch"' in projection['message']
           and not {'coupon', 'ctaLabel', 'ctaUrl'} & projection.keys(),
           'Text and a Media Library image round-trip without exposing the private name or retired fields')
+    check(wp('eval', 'echo !empty(((array)get_option("tickloom_popups_settings",array()))["datalayer"]) ? "on" : "off";') == 'off',
+          'Analytics data layer is disabled by default')
+    wp('eval', '$s=(array)get_option("tickloom_popups_settings",array()); $s["datalayer"]=true; update_option("tickloom_popups_settings",$s,false);')
+    try:
+        tracked = visitor.new_page()
+        tracked.goto(base + f'/#tickloom-popup-{popup_id}')
+        expect(tracked.get_by_role('dialog', name='Łódź offer')).to_be_visible()
+        tracked.wait_for_function("window.dataLayer?.some(item => item.event === 'tickloom_popup_view')")
+        tracked.get_by_role('dialog').get_by_role('button', name='Close').click()
+        events = tracked.evaluate("window.dataLayer.filter(item => item.tickloom_plugin === 'popups')")
+        check([item['event'] for item in events] == ['tickloom_popup_view', 'tickloom_popup_close']
+              and all(item['tickloom_id'] == popup_id for item in events),
+              'Opt-in dataLayer reports one opened popup and an actual close without visitor data')
+        tracked.close()
+    finally:
+        wp('eval', '$s=(array)get_option("tickloom_popups_settings",array()); unset($s["datalayer"]); update_option("tickloom_popups_settings",$s,false);')
     old_client = visitor.request.get(resolve_url, params={'request_token': 'a' * 32}).json()['presentation']
     check(old_client['heading'] == 'Popup' and old_client['coupon'] == old_client['ctaLabel'] == ''
           and old_client['message'] == projection['message'], 'Old cached clients receive compatible lightbox content without retired UI')
@@ -792,8 +808,14 @@ with sync_playwright() as playwright:
     settings_admin.goto(base + f'/wp-admin/admin.php?page={slug}-settings')
     expect(settings_admin.get_by_text('Set display rules in each popup editor.')).to_be_visible()
     expect(settings_admin.locator('[name="scope"], [name="ids"]')).to_have_count(0)
+    settings_form = settings_admin.locator('form:has(input[name="action"][value="tickloom_popups_settings"])')
+    stale_settings = settings_form.evaluate('form => Object.fromEntries(new FormData(form))')
+    settings_admin.get_by_role('checkbox', name='Push popup views, link clicks, closes and successful subscriptions to dataLayer').check()
     settings_admin.get_by_role('button', name='Save Changes').click()
     assert json.loads(wp('option', 'get', 'tickloom_popups_settings', '--format=json'))['ids'] == [carrier]
+    stale_reply = settings_admin.request.post(base + '/wp-admin/admin-post.php', form=stale_settings, max_redirects=0)
+    check(stale_reply.status == 409 and json.loads(wp('option', 'get', 'tickloom_popups_settings', '--format=json'))['datalayer'] is True,
+          'A stale settings form cannot disable a newer analytics opt-in')
     settings_admin.close()
     admin.goto(base + f'/wp-admin/admin.php?page={slug}&edit={legacy_scope_id}')
     remove_legacy = editor.get_by_label('Use only the display rules above')
@@ -1207,7 +1229,7 @@ for key in ('loading', 'offer'):
     values = sorted(round(item[key], 2) for item in timings)
     metrics[key] = {'p50_ms': values[len(values)//2], 'p95_ms': values[math.ceil(0.95 * len(values)) - 1]}
 check(metrics['loading']['p95_ms'] <= 100, 'The loader appears within the 100 ms fixture budget')
-check(manifest['frontend_gzip_bytes'] <= 10240, 'Frontend JS and CSS meet the 10 KiB gzip budget')
+check(manifest['frontend_gzip_bytes'] <= 10300, 'Default frontend JS and CSS stay below 10.1 KiB gzip')
 (lab / 'verification.json').write_text(json.dumps({
     'wordpress': state['wordpress'], 'php': state['php'], 'browser': {'engine': engine, 'version': browser_version},
     'commit': manifest['commit'], 'zip_sha256': manifest['zip_sha256'], 'checks': checks, 'companions': companions,

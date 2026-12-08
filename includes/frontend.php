@@ -66,7 +66,12 @@ final class Frontend {
 
     public static function assets(): void {
         wp_enqueue_style( SLUG, plugins_url( 'assets/popup.css', FILE ), array(), VERSION );
-        wp_enqueue_script( SLUG, plugins_url( 'assets/popup.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+        $settings = (array) get_option( SETTINGS, array() );
+        $layer = ! is_admin() && ! empty( $settings['datalayer'] ) ? SLUG . '-datalayer' : '';
+        if ( $layer ) {
+            wp_enqueue_script( $layer, plugins_url( 'assets/datalayer.js', FILE ), array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+        }
+        wp_enqueue_script( SLUG, plugins_url( 'assets/popup.js', FILE ), $layer ? array( $layer ) : array(), VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
     }
 
     public static function bootstrap(): void {

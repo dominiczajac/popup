@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Popups
  * Description: Turn interest into signups and highlight timely offers with targeted popups. Use your forms, images or a live countdown without editing your theme.
- * Version: 0.7.1
+ * Version: 0.8.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.7.1';
+const VERSION = '0.8.0';
 const FILE = __FILE__;
 const SLUG = 'tickloom-popups';
 const CAPABILITY = 'manage_tickloom_popups';

@@ -3,7 +3,7 @@ Tags: popup, exit intent, popup builder, email optin, lightbox
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.7.1
+Stable tag: 0.8.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ WordPress permissions protect campaign editing. Counters, frequency limits and e
 4. Save and test a matching page on the devices you target. Pause a popup in Schedule without deleting it.
 
 == Frequently Asked Questions ==
+
+= How do I send popup events to GA4? =
+Open **Settings**, enable the optional data layer, and clear affected page caches. The popup pushes `tickloom_popup_view`, `tickloom_popup_click`, `tickloom_popup_close`, and `tickloom_popup_subscribe` after a successful built-in form submission. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`, without the email address. In Google Tag Manager, create Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
 
 = How do I open a popup? =
 
@@ -100,7 +103,7 @@ A button with a fallback destination remains a real link without JavaScript. An 
 
 = Does Tickloom Popups support GDPR and ePrivacy compliance? =
 
-A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. Tickloom does not assign visitor identities or send analytics to its developers.
+A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Anonymous event limits use aggregate counters by default, without recording visitor IP addresses. The optional data layer can feed GA4 only through your tag manager; require analytics consent there. Tickloom does not assign visitor identities or send analytics to its developers.
 
 Optional signups store emails and consent in WordPress. Use its export and erasure tools. In Settings, choose local subscription retention in days, or 0 for manual deletion. Disclose any webhook and manage data in providers and exports separately. Enable opt-in uninstall cleanup to remove local plugin data; deactivation retains it. No plugin alone ensures compliance.
 
@@ -116,6 +119,9 @@ Yes. Activate it separately on each site rather than network-wide.
 4. See a popup live on a WordPress page.
 
 == Changelog ==
+
+= 0.8.0 =
+* Add optional data layer events for popup views, link clicks, closes and successful subscriptions, with GA4 setup guidance.
 
 = 0.7.1 =
 * Add optional cleanup for expired local subscriptions.
