@@ -10,14 +10,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/admin-suite.php';
+require_once __DIR__ . '/presets.php';
 
 final class Admin {
     private static array $submitted = array();
     private static string $error = '';
     private const SAVE = 'tickloom_popups_save';
+    private const PRESETS = 'tickloom_popups_presets';
 
     public static function register(): void {
         Admin_Suite::register_review();
+        add_action( 'wp_ajax_' . self::PRESETS, array( self::class, 'preset_request' ) );
         add_action( 'admin_menu', array( self::class, 'menu' ) );
         add_action( 'admin_post_tickloom_popups_manage', array( self::class, 'manage' ) );
         add_action( 'admin_post_tickloom_popups_preview', array( self::class, 'preview' ) );
@@ -58,8 +61,8 @@ final class Admin {
                     wp_add_inline_script( 'code-editor',
                         'document.addEventListener("DOMContentLoaded", function () {'
                         . ' const field = document.getElementById("tickloom-popup-css");'
-                        . ' if (field) wp.codeEditor.initialize(field, ' . wp_json_encode( $css_editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ')'
-                        . '.codemirror.getInputField().setAttribute("aria-describedby", "tickloom-popup-css-help");'
+                        . ' if (field) { field.tickloomPopupCodeEditor = wp.codeEditor.initialize(field, ' . wp_json_encode( $css_editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ').codemirror;'
+                        . ' field.tickloomPopupCodeEditor.getInputField().setAttribute("aria-describedby", "tickloom-popup-css-help"); }'
                         . ' }, {once: true});'
                     );
                 }
@@ -70,6 +73,15 @@ final class Admin {
                 }
                 wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
                 wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), $dependencies, VERSION, true );
+                wp_enqueue_script( SLUG . '-admin-presets', plugins_url( 'assets/admin-presets.js', FILE ), array( SLUG . '-admin' ), VERSION, true );
+                wp_localize_script( SLUG . '-admin-presets', 'tickloomPopupPresetL10n', array(
+                    'nameRequired' => __( 'Enter a preset name.', 'tickloom-popups' ),
+                    'removeConfirm' => __( 'Remove this preset?', 'tickloom-popups' ),
+                    'saved' => __( 'Preset saved.', 'tickloom-popups' ),
+                    'applied' => __( 'Preset applied.', 'tickloom-popups' ),
+                    'removed' => __( 'Preset removed.', 'tickloom-popups' ),
+                    'requestError' => __( 'The preset request failed. Try again.', 'tickloom-popups' ),
+                ) );
                 if ( $dependencies ) {
                     wp_localize_script( SLUG . '-admin', 'tickloomPopupImageL10n', array(
                         'add' => __( 'Add image', 'tickloom-popups' ),
@@ -185,6 +197,32 @@ final class Admin {
         }
         wp_safe_redirect( self::url( array( 'edit' => $id, 'saved' => '1' ) ) );
         exit;
+    }
+
+    public static function preset_request(): void {
+        self::post();
+        if ( false === check_ajax_referer( self::PRESETS, 'nonce', false ) ) {
+            wp_send_json_error( array( 'message' => __( 'Reload the popup editor and try again.', 'tickloom-popups' ) ), 403 );
+        }
+        try {
+            $request = self::input( array( 'preset_operation', 'preset_id' ) );
+            $operation = Config::choice( $request, 'preset_operation', array( 'save', 'apply', 'remove' ), '' );
+            if ( 'save' === $operation ) {
+                $id = Presets::save( self::input( array_merge( array( 'preset_name' ), Presets::fields() ) ) );
+                wp_send_json_success( array( 'id' => $id, 'names' => Presets::names() ) );
+            }
+            $id = Config::field( $request, 'preset_id', 64 );
+            if ( ! preg_match( '/\A[a-f0-9]{64}\z/', $id ) ) {
+                throw new InvalidArgumentException( esc_html__( 'Choose a saved preset.', 'tickloom-popups' ) );
+            }
+            if ( 'apply' === $operation ) {
+                wp_send_json_success( array( 'fields' => Presets::load( $id ) ) );
+            }
+            Presets::remove( $id );
+            wp_send_json_success( array( 'names' => Presets::names() ) );
+        } catch ( InvalidArgumentException | RuntimeException $error ) {
+            wp_send_json_error( array( 'message' => html_entity_decode( $error->getMessage(), ENT_QUOTES, 'UTF-8' ) ), 422 );
+        }
     }
 
     public static function manage(): void {
@@ -374,6 +412,7 @@ final class Admin {
                 <?php wp_nonce_field( self::SAVE ); ?>
                 <input type="hidden" name="id" value="<?php echo esc_attr( (string) $id ); ?>">
                 <input type="hidden" name="revision" value="<?php echo esc_attr( $value( 'revision' ) ); ?>">
+                <?php self::preset_picker(); ?>
                 <?php Admin_Suite::tabs( array(
                     'tickloom-panel-general' => __( 'General', 'tickloom-popups' ),
                     'tickloom-panel-appearance' => __( 'Appearance', 'tickloom-popups' ),
@@ -464,7 +503,14 @@ final class Admin {
                     <?php endif; ?>
                 </section>
                 </div>
-                <p><button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button></p>
+                <div class="tickloom-popup-preset-actions">
+                    <button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button>
+                    <div class="tickloom-popup-preset-actions" data-tickloom-popup-preset-save hidden>
+                        <button class="button" type="button" id="tickloom-popup-save-preset"><?php esc_html_e( 'Save as preset', 'tickloom-popups' ); ?></button>
+                        <label for="tickloom-popup-preset-name"><?php esc_html_e( 'Preset name', 'tickloom-popups' ); ?></label>
+                        <input type="text" id="tickloom-popup-preset-name" maxlength="<?php echo esc_attr( (string) Presets::NAME_LIMIT ); ?>">
+                    </div>
+                </div>
             </form>
             <aside>
                 <section class="tickloom-popup-admin-card">
@@ -511,6 +557,30 @@ final class Admin {
                 <?php endforeach; ?>
             </tbody>
         </table>
+        <?php
+    }
+
+    private static function preset_picker(): void {
+        ?>
+        <section class="tickloom-popup-admin-card" data-tickloom-popup-presets hidden
+            data-endpoint="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
+            data-nonce="<?php echo esc_attr( wp_create_nonce( self::PRESETS ) ); ?>"
+            data-fields="<?php echo esc_attr( wp_json_encode( Presets::fields() ) ); ?>">
+            <h2><?php esc_html_e( 'Custom presets', 'tickloom-popups' ); ?></h2>
+            <div class="tickloom-popup-preset-actions">
+                <label for="tickloom-popup-preset"><?php esc_html_e( 'Saved preset', 'tickloom-popups' ); ?></label>
+                <select id="tickloom-popup-preset">
+                    <option value=""><?php esc_html_e( 'Choose a preset', 'tickloom-popups' ); ?></option>
+                    <?php foreach ( Presets::names() as $id => $name ) : ?>
+                        <option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $name ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="button" type="button" id="tickloom-popup-apply-preset"><?php esc_html_e( 'Apply preset', 'tickloom-popups' ); ?></button>
+                <button class="button" type="button" id="tickloom-popup-remove-preset"><?php esc_html_e( 'Remove preset', 'tickloom-popups' ); ?></button>
+            </div>
+            <p class="description"><?php esc_html_e( 'Save the current look and main content as a preset without saving the popup. Applying one replaces only those fields. Timer shortcodes, rules, schedules and integrations are not copied.', 'tickloom-popups' ); ?></p>
+            <p id="tickloom-popup-preset-status" role="status" aria-live="polite"></p>
+        </section>
         <?php
     }
 

@@ -44,3 +44,6 @@
 .tickloom-companion-status--active { color: #14532d; background: #e4f6e8; border-color: #9acba4; }
 .tickloom-companion-status--inactive { color: #8d271d; background: #fff0ed; border-color: #e8aaa0; }
 .tickloom-companion-hint { flex-basis: 100%; color: #50575e; font-size: 12px; }
+.tickloom-popup-preset-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; }
+.tickloom-popup-preset-actions input { max-width: 100%; }
+#tickloom-popup-preset-status:empty { margin: 0; }
