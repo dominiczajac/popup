@@ -29,7 +29,7 @@ Invite signups, highlight a relevant deal or remind shoppers what is in their ca
 
 The deferred script and stylesheet total about 10 KiB gzipped, before images or integrations. Your site serves popup content when needed. Keep full-page caching on and measure Core Web Vitals with your own theme, assets and triggers.
 
-WordPress permissions protect campaign editing. Tickloom does not send telemetry to its developers, set tracking cookies or build visitor profiles. Local counters, browser frequency limits and email collection are optional. If you enable signups, your site stores addresses and consent details. A webhook only sends them to a destination you configure. Your host and form providers have their own data practices.
+WordPress permissions protect campaign editing. Counters, frequency limits and email collection are optional. See the FAQ for browser storage, subscriptions and integrations.
 
 = Build a campaign with the free Tickloom plugins =
 
@@ -98,9 +98,9 @@ In Appearance, fit the popup to its content or set dimensions and padding. Choos
 
 A button with a fallback destination remains a real link without JavaScript. An email link takes the reader to a public webpage. It does not run the popup inside the email.
 
-= What data does Tickloom Popups use? =
+= Does Tickloom Popups support GDPR and ePrivacy compliance? =
 
-A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Tickloom does not assign visitor identities or send analytics to its developers. Enable the deletion option in Settings to remove plugin-owned data on uninstall. Deactivation retains it.
+No developer telemetry or tracking cookies. Review consent for browser frequency caps and A/B assignments. Optional signups store emails and consent in WordPress. Use its export and erasure tools, set a retention policy and disclose any webhook. Handle deletion in providers and exports separately. No plugin alone ensures compliance. Campaign checks use same-site requests. Opt-in uninstall cleanup removes local plugin data.
 
 = Does it work on WordPress Multisite? =
 
