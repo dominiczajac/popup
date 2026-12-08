@@ -182,9 +182,9 @@ with sync_playwright() as playwright:
     tabbed.evaluate('(html) => tinymce.get("tickloom_popup_message").setContent(html)', fixture_message)
     status = tabbed.locator('#tickloom-popup-preset-status')
     picker = tabbed.locator('[data-tickloom-popup-presets]')
-    endpoint = picker.get_attribute('data-endpoint')
-    response = tabbed.request.post(endpoint, form={'action': 'tickloom_popups_presets', 'preset_operation': 'save',
-                                                  'preset_name': 'Invalid nonce', 'nonce': 'wrong'})
+    preset_endpoint = picker.get_attribute('data-endpoint')
+    response = tabbed.request.post(preset_endpoint, form={'action': 'tickloom_popups_presets', 'preset_operation': 'save',
+                                                         'preset_name': 'Invalid nonce', 'nonce': 'wrong'})
     assert response.status == 403
     tabbed.locator('#tickloom-popup-preset-name').fill(preset_name)
     tabbed.locator('#tickloom-popup-preset-name').press('Enter')
