@@ -8,8 +8,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Leads {
     public const TYPE = 'tickloom_popup_lead';
+    public const RETENTION_HOOK = 'tickloom_popups_prune_subscriptions';
+    public const RETENTION_CONTINUE_HOOK = 'tickloom_popups_continue_pruning_subscriptions';
+    public const RETENTION_MAX_DAYS = 3650;
+    private const RETENTION_BATCH = 200;
     private const SLOT_SECONDS = 300;
-    private const RATE = 100;
+    private const TOKEN_PATTERN = '/^([0-9]{1,10})\.([0-9a-f]{32})([0-9a-f]{32})$/D';
 
     public static function register(): void {
         register_post_type( self::TYPE, array(
@@ -25,6 +29,60 @@ final class Leads {
         add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'exporters' ) );
         add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'erasers' ) );
         add_action( 'admin_post_tickloom_popups_export_leads', array( self::class, 'csv' ) );
+        add_action( self::RETENTION_HOOK, array( self::class, 'prune' ) );
+        add_action( self::RETENTION_CONTINUE_HOOK, array( self::class, 'prune' ) );
+    }
+
+    public static function retention_days(): int {
+        $settings = get_option( SETTINGS, array() );
+        $value = $settings['lead_retention_days'] ?? 0;
+        return is_int( $value ) && $value > 0 && $value <= self::RETENTION_MAX_DAYS ? $value : 0;
+    }
+
+    public static function schedule_retention(): bool {
+        return false !== wp_next_scheduled( self::RETENTION_HOOK )
+            || true === wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::RETENTION_HOOK );
+    }
+
+    public static function clear_retention(): void {
+        wp_clear_scheduled_hook( self::RETENTION_HOOK );
+        wp_clear_scheduled_hook( self::RETENTION_CONTINUE_HOOK );
+    }
+
+    /** Delete one bounded batch and continue soon only while productive expired work remains. */
+    public static function prune(): void {
+        $days = self::retention_days();
+        if ( ! $days ) {
+            wp_clear_scheduled_hook( self::RETENTION_CONTINUE_HOOK );
+            return;
+        }
+        $ids = get_posts( array(
+            'post_type' => self::TYPE,
+            'post_status' => 'private',
+            'fields' => 'ids',
+            'numberposts' => self::RETENTION_BATCH,
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'date_query' => array( array(
+                'column' => 'post_date_gmt',
+                'before' => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ),
+            ) ),
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+        ) );
+        $deleted = 0;
+        foreach ( $ids as $id ) {
+            if ( wp_delete_post( $id, true ) ) {
+                ++$deleted;
+            }
+        }
+        if ( self::RETENTION_BATCH === count( $ids ) && $deleted > 0 ) {
+            if ( false === wp_next_scheduled( self::RETENTION_CONTINUE_HOOK ) ) {
+                wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::RETENTION_CONTINUE_HOOK );
+            }
+        } else {
+            wp_clear_scheduled_hook( self::RETENTION_CONTINUE_HOOK );
+        }
     }
 
     public static function webhook_url( string $value ): string {
@@ -43,19 +101,20 @@ final class Leads {
         return ! $deadline || $deadline > $now;
     }
 
-    private static function signature( int $id, array $config, int $slot, string $webhook ): string {
-        return hash_hmac( 'sha256', $id . '|' . $config['config_revision'] . '|' . $slot . '|' . $webhook, wp_salt( 'nonce' ) );
+    private static function signature( int $id, array $config, int $slot, string $nonce, string $webhook ): string {
+        return substr( hash_hmac( 'sha256', $id . '|' . $config['config_revision'] . '|' . $slot . '|' . $nonce . '|' . $webhook, wp_salt( 'nonce' ) ), 0, 32 );
     }
 
     public static function form( int $id, array $config, int $now ): array {
         $webhook = self::webhook();
         $host = $webhook ? wp_parse_url( $webhook, PHP_URL_HOST ) : '';
         $slot = intdiv( $now, self::SLOT_SECONDS );
+        $nonce = bin2hex( random_bytes( 16 ) );
         return array(
             'consent' => $config['lead_consent'],
             'provider' => $host ? sprintf( /* translators: %s: webhook hostname. */
                 __( 'Your email address will also be sent to %s.', 'tickloom-popups' ), $host ) : '',
-            'token' => $slot . '.' . self::signature( $id, $config, $slot, $webhook ),
+            'token' => $slot . '.' . $nonce . self::signature( $id, $config, $slot, $nonce, $webhook ),
         );
     }
 
@@ -111,7 +170,7 @@ final class Leads {
         $token = $body['token'] ?? null;
         if ( ! $id || ! self::same_site( $request->get_header( 'origin' ) ) || strlen( $request->get_body() ) > 2048
             || ! is_string( $email ) || strlen( $email ) > 254 || ! is_email( $email )
-            || ! is_string( $token ) || ! preg_match( '/^([0-9]{1,10})\.([0-9a-f]{64})$/D', $token, $parts )
+            || ! is_string( $token ) || ! preg_match( self::TOKEN_PATTERN, $token, $parts )
             || true !== ( $body['consent'] ?? null ) ) {
             return new \WP_REST_Response( array( 'accepted' => false ), 400 );
         }
@@ -125,6 +184,14 @@ final class Leads {
         if ( $sent_slot < $slot - 1 || $sent_slot > $slot ) {
             return new \WP_REST_Response( array( 'accepted' => false ), 409 );
         }
+        $preflight = Repository::published( $id );
+        $preflight_webhook = self::webhook();
+        if ( ! $preflight || ! hash_equals( self::signature( $id, $preflight, $sent_slot, $parts[2], $preflight_webhook ), $parts[3] ) ) {
+            return new \WP_REST_Response( array( 'accepted' => false ), 409 );
+        }
+        if ( ! Public_Events::allowed( 'lead', $id, $now ) ) {
+            return new \WP_REST_Response( array( 'accepted' => false ), 429 );
+        }
         $consent = '';
         $webhook = '';
         try {
@@ -133,17 +200,18 @@ final class Leads {
                 $webhook = self::webhook();
                 if ( ! $config || ! self::available( $config, $now ) || ! Targeting::country_matches( $config )
                     || ( Targeting::needs_viewer( $config ) && ( ! Frontend::has_viewer( $request ) || ! Targeting::viewer_matches( $config ) ) )
-                    || ! hash_equals( self::signature( $id, $config, $sent_slot, $webhook ), $parts[2] ) ) {
+                    || ! hash_equals( self::signature( $id, $config, $sent_slot, $parts[2], $webhook ), $parts[3] ) ) {
                     return -1;
                 }
-                $rate_key = 'tickloom_popups_leads_' . $id;
-                $rate = get_transient( $rate_key );
-                $minute = intdiv( $now, 60 );
-                $count = ( $rate['minute'] ?? null ) === $minute ? (int) $rate['count'] : 0;
-                if ( $count >= self::RATE ) {
+                if ( Public_Events::ticket_used( 'lead', $id, 'subscribe', $parts[0] ) ) {
+                    return 0;
+                }
+                if ( ! Public_Events::consume( 'lead', $id, $now ) ) {
                     return -2;
                 }
-                set_transient( $rate_key, array( 'minute' => $minute, 'count' => $count + 1 ), 120 );
+                if ( ! Public_Events::consume_ticket( 'lead', $id, 'subscribe', $parts[0], self::SLOT_SECONDS * 2 ) ) {
+                    return 0;
+                }
                 if ( get_posts( array( 'post_type' => self::TYPE, 'post_status' => 'private', 'post_parent' => $id,
                     'title' => $email, 'numberposts' => 1, 'fields' => 'ids' ) ) ) {
                     return 0;
@@ -215,7 +283,9 @@ final class Leads {
         return array( 'data' => $data, 'done' => count( $posts ) < 50 );
     }
 
-    public static function erase_personal( string $email ): array {
+    public static function erase_personal( string $email, int $page = 1 ): array {
+        // Deletion shifts later rows forward, so every privacy callback must read the first remaining batch.
+        unset( $page );
         $posts = self::records( array( 'title' => $email ) );
         $removed = 0;
         foreach ( $posts as $lead ) {
