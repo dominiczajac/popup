@@ -55,6 +55,7 @@
 
     function close(restoreFocus = true) {
         if (!session) return;
+        if (session.opened && session.measured) layerEvent(session, 'close');
         const { trigger } = session;
         session = null;
         stop();
@@ -265,6 +266,7 @@
                 });
                 if (!response.ok || (await response.json()).accepted !== true) throw new Error();
                 active.subscribed = true;
+                layerEvent(active, 'subscribe');
                 output.textContent = labels.subscribed;
                 form.replaceWith(output);
                 output.tabIndex = -1;
@@ -492,6 +494,7 @@
     }
 
     function record(active, event) {
+        layerEvent(active, event);
         if (!active.statistics) return;
         const { variant, token } = active.statistics;
         request(endpoint(active.id, 'measure'), {
@@ -499,6 +502,16 @@
             keepalive: true, headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ event, variant, token })
         }).catch(() => {});
+    }
+
+    function layerEvent(active, event) {
+        if (root.dataset.datalayer !== '1' || preview || !validId(String(active.id))) return;
+        const layer = window.dataLayer;
+        if (layer !== undefined && !Array.isArray(layer)) return;
+        window.dataLayer = layer || [];
+        window.dataLayer.push({ event: 'tickloom_popup_' + event,
+            tickloom_plugin: 'popups', tickloom_id: Number(active.id),
+            tickloom_variant: active.statistics?.variant || 'a' });
     }
 
     async function refresh() {
@@ -606,7 +619,7 @@
                 if (!checkClosing()) return false;
                 render(data.presentation, data.revision);
                 const shown = show();
-                if (shown && !active.measured && active.statistics) {
+                if (shown && !active.measured) {
                     active.measured = true;
                     record(active, 'view');
                 }

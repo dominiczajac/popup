@@ -46,6 +46,9 @@ WordPress permissions protect campaign editing. Counters, frequency limits and e
 
 == Frequently Asked Questions ==
 
+= How do I send popup events to GA4? =
+Open **Settings**, enable the optional data layer, and clear affected page caches. The popup pushes `tickloom_popup_view`, `tickloom_popup_click`, `tickloom_popup_close`, and `tickloom_popup_subscribe` after a successful built-in form submission. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`, without the email address. In Google Tag Manager, create Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
+
 = How do I open a popup? =
 
 In Display rules, set a delay in seconds or a scroll distance in pixels from the top of the page. Use 0 to turn either off. Desktop exit intent detects a pointer leaving the top edge. The mobile option uses a quick upward scroll after reading further down. It does not intercept the Back button. The first eligible automatic trigger wins. Use a block, shortcode or direct link to open on demand.
