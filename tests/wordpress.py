@@ -100,7 +100,7 @@ if manifest.get('profile') == 'directory':
     check(json.loads(block_catalog)['locale_data']['messages']['Button label'][0] == 'Etykieta przycisku',
           'WordPress loads the block translations from the standard language pack path')
 # WP-CLI booted in English; WordPress 6.4 needs a direct load after the late switch.
-polish_menu = wp('eval', '''add_filter("locale", static fn() => "pl_PL");
+polish_menu = wp('eval', r'''add_filter("locale", static fn() => "pl_PL");
     add_filter("pre_determine_locale", static fn() => "pl_PL");
     unload_textdomain("tickloom-popups", true);
     if (version_compare(get_bloginfo("version"), "6.5", "<")) {
