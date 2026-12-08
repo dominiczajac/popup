@@ -11,7 +11,7 @@ use Tickloom\Popups\Targeting;
 if ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI || 'local' !== wp_get_environment_type() || 'popups_lab' !== DB_NAME ) {
     exit( 1 );
 }
-require_once dirname( __DIR__ ) . '/includes/presets.php';
+require_once dirname( \Tickloom\Popups\FILE ) . '/includes/presets.php';
 
 $checks = array();
 $check = static function ( bool $ok, string $label ) use ( &$checks ): void {

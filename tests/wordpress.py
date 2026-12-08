@@ -172,8 +172,9 @@ with sync_playwright() as playwright:
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_visible()
     preset_name = 'Browser offer ' + namespace
     editor_selector = 'tickloom_popup_message'
-    fixture_message = ('<h2>Offer preview</h2><p><a href="/shop/">Shop now</a> [tickloom_timer id="123"]</p>'
-                       f'<p><img class="wp-image-{image_id}" alt="Preset media"></p>')
+    image_url = wp('eval', f'echo wp_get_attachment_url({image_id});')
+    fixture_message = (f'<h2>Offer preview</h2><p><a href="{base}/shop/">Shop now</a> [tickloom_timer id="123"]</p>'
+                       f'<p><img class="wp-image-{image_id}" src="{image_url}" alt="Preset media"></p>')
     tabbed.wait_for_function(f'window.tinymce?.get("{editor_selector}")?.initialized')
     tabbed.locator('[name="name"]').fill('Unsaved popup name')
     tabbed.locator('[name="open_after"]').fill('27')
