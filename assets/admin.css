@@ -2,6 +2,8 @@
 .tickloom-popup-admin-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-block: 1.5rem; }
 .tickloom-popup-admin-header h1 { font-size: 1.5rem; line-height: 1.35; padding: 0; }
 .tickloom-popup-admin-header nav { display: flex; align-items: center; gap: 1rem; }
+.tickloom-popup-page-tabs { margin-block-end: 1rem; }
+.tickloom-popup-help code { overflow-wrap: anywhere; }
 .tickloom-popup-admin-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(235px, 1fr); gap: 20px; align-items: start; }
 .tickloom-popup-admin-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 16px 18px; margin-bottom: 14px; }
 .tickloom-popup-admin-card h2 { margin: 0 0 13px; font-size: 16px; }

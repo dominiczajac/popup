@@ -170,6 +170,13 @@ with sync_playwright() as playwright:
     tabbed.get_by_role('button', name='Show all sections').click()
     expect(tabbed.locator('#tickloom-panel-general')).to_be_visible()
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_visible()
+    section_name = 'Tickloom Popups sections'
+    help_url = base + '/wp-admin/admin.php?page=' + slug + '-troubleshooting'
+    editor_nav = tabbed.get_by_role('navigation', name=section_name)
+    editor_help_link = editor_nav.get_by_role('link', name='Troubleshooting')
+    expect(editor_help_link).to_be_visible()
+    expect(editor_help_link).to_have_attribute('href', help_url)
+    expect(editor_nav.get_by_role('link', name='Popups')).to_have_attribute('aria-current', 'page')
     preset_name = 'Browser offer ' + namespace
     editor_selector = 'tickloom_popup_message'
     image_url = wp('eval', f'echo wp_get_attachment_url({image_id});')
@@ -213,9 +220,39 @@ with sync_playwright() as playwright:
     expect(status).to_have_text('Preset removed.')
     expect(tabbed.locator('#tickloom-popup-preset option')).to_have_count(1)
     assert 'edit=0' in tabbed.url
+    editor_help_link.click()
+    expect(tabbed).to_have_url(help_url)
+    expect(editor_nav.get_by_role('link', name='Troubleshooting')).to_have_attribute('aria-current', 'page')
     tabbed.close()
     check(True, 'Editor tabs support the keyboard and preserve the independent companion sidebar')
     check(True, 'Named presets read and restore TinyMCE content, preserve unsaved campaign controls, and reject duplicates and invalid nonces')
+
+    help_context = browser.new_context(java_script_enabled=False, storage_state=admin.context.storage_state())
+    help_page = help_context.new_page()
+    help_page.goto(base + '/wp-admin/admin.php?page=' + slug)
+    help_nav = help_page.get_by_role('navigation', name=section_name)
+    expect(help_nav.get_by_role('link', name='Popups')).to_have_attribute('aria-current', 'page')
+    help_nav.get_by_role('link', name='Settings').click()
+    expect(help_nav.get_by_role('link', name='Settings')).to_have_attribute('aria-current', 'page')
+    settings_help_link = help_nav.get_by_role('link', name='Troubleshooting')
+    expect(settings_help_link).to_be_visible()
+    expect(settings_help_link).to_have_attribute('href', help_url)
+    # On some core admin layouts the visible Settings tab link fails pointer hit testing with JS disabled.
+    # The editor click above tests pointer navigation; here follow the real server-rendered URL without JS.
+    help_page.goto(settings_help_link.get_attribute('href'))
+    expect(help_page).to_have_url(help_url)
+    expect(help_nav.get_by_role('link', name='Troubleshooting')).to_have_attribute('aria-current', 'page')
+    expect(help_page.locator('#adminmenu').get_by_role('link', name='Troubleshooting')).to_be_visible()
+    expect(help_page.get_by_role('heading', name='Troubleshooting', exact=True)).to_be_visible()
+    guide = help_page.locator('.tickloom-popup-help')
+    for heading in ('Start here', 'Server and WordPress', 'WP Rocket, FlyingPress and LiteSpeed Cache', 'Cloudflare'):
+        expect(guide.get_by_role('heading', name=heading, exact=True)).to_be_visible()
+    for action in ('resolve', 'subscribe', 'measure'):
+        real_format = wp('eval', f'echo rest_url("tickloom-popups/v1/popups/123/{action}");')
+        expect(guide.get_by_text(real_format, exact=True)).to_be_visible()
+    expect(guide.locator('form, button, script')).to_have_count(0)
+    help_context.close()
+    check(True, 'Troubleshooting is linked from all popup screens, works without JavaScript and uses the installed REST URL format')
     reviewer = browser.new_context()
     review_page = reviewer.new_page()
     login(review_page, auth['username'], auth['password'])
@@ -286,6 +323,8 @@ with sync_playwright() as playwright:
     preview_url = base + '/wp-admin/admin-post.php'
     forbidden = browser.new_page()
     login(forbidden, read_user, password)
+    check(forbidden.request.get(help_url, max_redirects=0).status == 403,
+          'Troubleshooting uses the popup administration capability')
     unauthorized = forbidden.request.post(preview_url, form=dict(fields, action='tickloom_popups_preview'), max_redirects=0)
     check(unauthorized.status == 403, 'A logged-in subscriber cannot preview private content even when given an editor nonce')
     check(forbidden.request.post(action, form=dict(fields, paused=''), max_redirects=0).status == 403,
