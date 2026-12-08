@@ -899,6 +899,7 @@ final class Admin {
             <form class="tickloom-popup-admin-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'tickloom_popups_settings' ); ?>
                 <input type="hidden" name="action" value="tickloom_popups_settings">
+                <input type="hidden" name="settings_revision" value="<?php echo esc_attr( (string) max( 0, (int) ( $settings['revision'] ?? 0 ) ) ); ?>">
                 <p><?php esc_html_e( 'Set display rules in each popup editor.', 'tickloom-popups' ); ?></p>
                 <?php if ( current_user_can( 'manage_options' ) ) : ?>
                     <?php self::field( 'lead_webhook', __( 'Subscription webhook URL', 'tickloom-popups' ), (string) ( $settings['lead_webhook'] ?? '' ), 2048, 'url' ); ?>
@@ -929,10 +930,16 @@ final class Admin {
             wp_die( esc_html__( 'You do not have permission to manage popups.', 'tickloom-popups' ), '', array( 'response' => 403 ) );
         }
         try {
-            $input = self::input( array( 'cleanup', 'datalayer', 'lead_webhook', 'lead_retention_days' ) );
+            $input = self::input( array( 'cleanup', 'datalayer', 'lead_webhook', 'lead_retention_days', 'settings_revision' ) );
             $settings = (array) get_option( SETTINGS, array() );
+            $revision = max( 0, (int) ( $settings['revision'] ?? 0 ) );
+            $submitted_revision = Config::field( $input, 'settings_revision', 10 );
+            if ( ! ctype_digit( $submitted_revision ) || (string) $revision !== $submitted_revision ) {
+                wp_die( esc_html__( 'The settings changed in another tab. Reload and try again.', 'tickloom-popups' ), '', array( 'response' => 409, 'back_link' => true ) );
+            }
             $settings['cleanup'] = '1' === Config::choice( $input, 'cleanup', array( '', '1' ), '' );
             $settings['datalayer'] = '1' === Config::choice( $input, 'datalayer', array( '', '1' ), '' );
+            $settings['revision'] = $revision + 1;
             if ( isset( $input['lead_webhook'] ) ) {
                 $raw = Config::field( $input, 'lead_webhook', 2048 );
                 $safe = Leads::webhook_url( $raw );

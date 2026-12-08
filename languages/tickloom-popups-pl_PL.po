@@ -1165,3 +1165,7 @@ msgstr ""
 "wariantem. Nie zawiera adresów e-mail. Menedżer tagów zainstalowany w "
 "witrynie może przesłać te zdarzenia podmiotom trzecim zgodnie z konfiguracją"
 " zgód."
+
+msgid "The settings changed in another tab. Reload and try again."
+msgstr ""
+"Ustawienia zmieniły się w innej karcie. Odśwież stronę i spróbuj ponownie."

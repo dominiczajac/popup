@@ -808,8 +808,14 @@ with sync_playwright() as playwright:
     settings_admin.goto(base + f'/wp-admin/admin.php?page={slug}-settings')
     expect(settings_admin.get_by_text('Set display rules in each popup editor.')).to_be_visible()
     expect(settings_admin.locator('[name="scope"], [name="ids"]')).to_have_count(0)
+    settings_form = settings_admin.locator('form:has(input[name="action"][value="tickloom_popups_settings"])')
+    stale_settings = settings_form.evaluate('form => Object.fromEntries(new FormData(form))')
+    settings_admin.get_by_role('checkbox', name='Push popup views, link clicks, closes and successful subscriptions to dataLayer').check()
     settings_admin.get_by_role('button', name='Save Changes').click()
     assert json.loads(wp('option', 'get', 'tickloom_popups_settings', '--format=json'))['ids'] == [carrier]
+    stale_reply = settings_admin.request.post(base + '/wp-admin/admin-post.php', form=stale_settings, max_redirects=0)
+    check(stale_reply.status == 409 and json.loads(wp('option', 'get', 'tickloom_popups_settings', '--format=json'))['datalayer'] is True,
+          'A stale settings form cannot disable a newer analytics opt-in')
     settings_admin.close()
     admin.goto(base + f'/wp-admin/admin.php?page={slug}&edit={legacy_scope_id}')
     remove_legacy = editor.get_by_label('Use only the display rules above')
