@@ -33,6 +33,10 @@ final class Admin {
         return add_query_arg( 'page', SLUG . '-settings', admin_url( 'admin.php' ) );
     }
 
+    private static function troubleshooting_url(): string {
+        return add_query_arg( 'page', SLUG . '-troubleshooting', admin_url( 'admin.php' ) );
+    }
+
     public static function menu(): void {
         $screen = add_menu_page( __( 'Tickloom Popups', 'tickloom-popups' ), __( 'Tickloom Popups', 'tickloom-popups' ),
             CAPABILITY, SLUG, array( self::class, 'render' ), 'dashicons-screenoptions' );
@@ -40,6 +44,8 @@ final class Admin {
             CAPABILITY, SLUG, array( self::class, 'render' ) );
         $settings = add_submenu_page( SLUG, __( 'Popup settings', 'tickloom-popups' ), __( 'Settings', 'tickloom-popups' ),
             CAPABILITY, SLUG . '-settings', array( self::class, 'settings' ) );
+        $troubleshooting = add_submenu_page( SLUG, __( 'Troubleshooting', 'tickloom-popups' ), __( 'Troubleshooting', 'tickloom-popups' ),
+            CAPABILITY, SLUG . '-troubleshooting', array( self::class, 'troubleshooting' ) );
         add_action( 'load-' . $screen, static function (): void {
             if ( self::is_post() ) {
                 self::save();
@@ -79,9 +85,13 @@ final class Admin {
                 }
             }
         } );
-        add_action( 'load-' . $settings, static function (): void {
-            wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
-        } );
+        foreach ( array( $settings, $troubleshooting ) as $page ) {
+            if ( $page ) {
+                add_action( 'load-' . $page, static function (): void {
+                    wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
+                } );
+            }
+        }
     }
 
     private static function edit_id(): ?int {
@@ -268,11 +278,39 @@ final class Admin {
                     <a class="button<?php echo null === $id ? ' button-primary' : ''; ?>" href="<?php echo esc_url( self::url( array( 'edit' => 0 ) ) ); ?>"><?php esc_html_e( 'Add popup', 'tickloom-popups' ); ?></a>
                 </nav>
             </header>
+            <?php self::page_tabs( 'popups' ); ?>
             <?php if ( null === $id ) : ?>
                 <section class="tickloom-popup-admin-card"><h2><?php esc_html_e( 'Popups', 'tickloom-popups' ); ?></h2><?php self::listing(); ?></section>
             <?php else : ?>
                 <?php self::editor( $post ); ?>
             <?php endif; ?>
+        </div>
+        <?php
+    }
+
+    private static function page_tabs( string $current ): void {
+        $pages = array(
+            'popups' => array( self::url(), __( 'Popups', 'tickloom-popups' ) ),
+            'settings' => array( self::settings_url(), __( 'Settings', 'tickloom-popups' ) ),
+            'troubleshooting' => array( self::troubleshooting_url(), __( 'Troubleshooting', 'tickloom-popups' ) ),
+        );
+        ?>
+        <nav class="nav-tab-wrapper tickloom-popup-page-tabs" aria-label="<?php esc_attr_e( 'Tickloom Popups sections', 'tickloom-popups' ); ?>">
+            <?php foreach ( $pages as $key => list( $url, $label ) ) : ?>
+                <a class="<?php echo esc_attr( $key === $current ? 'nav-tab nav-tab-active' : 'nav-tab' ); ?>" href="<?php echo esc_url( $url ); ?>"<?php if ( $key === $current ) : ?> aria-current="page"<?php endif; ?>><?php echo esc_html( $label ); ?></a>
+            <?php endforeach; ?>
+        </nav>
+        <?php
+    }
+
+    public static function troubleshooting(): void {
+        self::access();
+        require_once __DIR__ . '/troubleshooting.php';
+        ?>
+        <div class="wrap tickloom-popup-admin">
+            <header class="tickloom-popup-admin-header"><h1><?php esc_html_e( 'Troubleshooting', 'tickloom-popups' ); ?></h1></header>
+            <?php self::page_tabs( 'troubleshooting' ); ?>
+            <?php Troubleshooting::guide(); ?>
         </div>
         <?php
     }
@@ -784,6 +822,7 @@ final class Admin {
         $settings = get_option( SETTINGS, array() );
         ?>
         <div class="wrap tickloom-popup-admin"><header class="tickloom-popup-admin-header"><h1><?php esc_html_e( 'Popup settings', 'tickloom-popups' ); ?></h1></header>
+            <?php self::page_tabs( 'settings' ); ?>
             <form class="tickloom-popup-admin-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'tickloom_popups_settings' ); ?>
                 <input type="hidden" name="action" value="tickloom_popups_settings">

@@ -989,3 +989,66 @@ msgstr "Już oceniłem"
 #: includes/admin-suite.php
 msgid "Dismiss review notice"
 msgstr "Zamknij prośbę o ocenę"
+
+msgid "Troubleshooting"
+msgstr "Rozwiązywanie problemów"
+
+msgid "Tickloom Popups sections"
+msgstr "Sekcje Tickloom Popups"
+
+msgid "Start here"
+msgstr "Zacznij tutaj"
+
+msgid "Open the public page while logged out in a private window. If a display limit is in place, start a new private session for a clean test. A private window does not bypass page or CDN caching."
+msgstr "Otwórz publiczną stronę w oknie prywatnym, bez logowania. Jeśli ustawiono limit wyświetleń, rozpocznij nową sesję prywatną. Tryb prywatny nie omija pamięci podręcznej strony ani CDN."
+
+msgid "Check that the popup is active, not paused, and in its scheduled window. Check the WordPress time zone and the popup’s page, device, UTM and audience rules. Test with the intended device, campaign URL and, if required, a matching account."
+msgstr "Sprawdź, czy popup jest aktywny, nie jest wstrzymany i mieści się w harmonogramie. Sprawdź strefę czasową WordPressa oraz reguły dotyczące stron, urządzeń, UTM i odbiorców. Przetestuj właściwe urządzenie, adres kampanii oraz, jeśli to konieczne, konto spełniające reguły."
+
+msgid "For automatic openings, test the configured delay or scroll distance. Desktop exit intent detects the pointer leaving through the top. Mobile exit intent uses a quick upward scroll after reading further down the page. A linked timer that has ended can prevent the popup from opening."
+msgstr "Jeśli popup ma otwierać się automatycznie, przetestuj ustawiony czas opóźnienia lub dystans przewijania. Na komputerze wykrywanie zamiaru wyjścia reaguje na przesunięcie kursora poza górną krawędź strony. Na urządzeniach mobilnych reaguje na szybkie przewinięcie w górę po przeczytaniu dalszej części strony. Jeśli powiązany licznik zakończył odliczanie, popup może się nie otworzyć."
+
+msgid "A popup’s direct link needs a public page that loads Tickloom Popups. The link still follows the popup’s display rules and schedule."
+msgstr "Bezpośredni odnośnik do popupa wymaga publicznej strony, która ładuje Tickloom Popups. Odnośnik nadal uwzględnia reguły wyświetlania i harmonogram popupa."
+
+msgid "If a form or timer is missing, verify that Contact Form 7, WPForms or Tickloom Countdown Timers is active as appropriate. Confirm the selected form is published and works outside the popup, or test the same timer shortcode on a normal page."
+msgstr "Jeśli brakuje formularza lub licznika, sprawdź, czy odpowiednia wtyczka jest aktywna: Contact Form 7, WPForms lub Tickloom Countdown Timers. Upewnij się, że wybrany formularz jest opublikowany i działa poza popupem, lub przetestuj ten sam krótki kod licznika na zwykłej stronie."
+
+msgid "Server and WordPress"
+msgstr "Serwer i WordPress"
+
+msgid "Open Site Health"
+msgstr "Otwórz Stan witryny"
+
+msgid "Check Tools → Site Health for REST API or loopback errors. Reproduce the issue with the browser’s Network panel open. A 403 can come from WordPress or a firewall. A 404 can point to the wrong route or rewrites. For a 5xx response, check the hosting or PHP error log."
+msgstr "Wybierz Narzędzia → Stan witryny i sprawdź, czy występują błędy interfejsu REST API lub żądań zwrotnych. Odtwórz problem przy otwartym panelu Sieć w przeglądarce. Odpowiedź 403 może pochodzić z WordPressa lub zapory. Odpowiedź 404 może wskazywać nieprawidłową ścieżkę lub problem z regułami przepisywania adresów. Przy odpowiedzi 5xx sprawdź log błędów hostingu lub PHP."
+
+msgid "Use the failing request’s time and path to locate its entry in your WordPress, hosting or firewall logs. Do not disable REST protection or firewall rules across the entire site."
+msgstr "Użyj czasu i ścieżki żądania zakończonego błędem, aby znaleźć jego wpis w logach WordPressa, hostingu lub zapory. Nie wyłączaj ochrony REST ani reguł zapory w całej witrynie."
+
+msgid "WP Rocket, FlyingPress and LiteSpeed Cache"
+msgstr "WP Rocket, FlyingPress i LiteSpeed Cache"
+
+msgid "In the browser’s Network panel, confirm that the popup script loads. If the optimizer delays it until the first interaction, the opening delay or scroll trigger may start late. If a form alone is affected, also check the form host and frame scripts."
+msgstr "W panelu Sieć przeglądarki sprawdź, czy skrypt popupa się ładuje. Jeśli optymalizator opóźnia go do pierwszej interakcji, odliczanie opóźnienia lub wykrywanie przewijania może zacząć się później. Jeśli problem dotyczy tylko formularza, sprawdź również skrypty osadzające i obsługujące jego ramkę."
+
+msgid "If the test confirms a timing conflict, exclude only the affected script from the responsible optimization, such as delay, deferred loading or combining. Purge the page and host cache, then retest while logged out. Leave other optimizations enabled."
+msgstr "Jeśli test potwierdzi konflikt w kolejności ładowania, wyklucz tylko skrypt, którego dotyczy problem, z właściwej optymalizacji, np. opóźniania, odraczania ładowania lub łączenia plików. Wyczyść pamięć podręczną strony i hostingu, a następnie przetestuj ponownie bez logowania. Pozostaw pozostałe optymalizacje włączone."
+
+msgid "If the popup opens without styles, confirm the popup stylesheet was loaded. If unused-CSS removal dropped its styles, preserve only the plugin’s stylesheet or affected selectors."
+msgstr "Jeśli popup otwiera się bez stylów, sprawdź, czy załadowano jego arkusz CSS. Jeśli style usunęła optymalizacja nieużywanego CSS, zachowaj tylko arkusz tej wtyczki lub selektory, których dotyczy problem."
+
+msgid "Cloudflare"
+msgstr "Cloudflare"
+
+msgid "If a Cache Rule overrides the plugin’s no-store headers, bypass the cache only for the affected Tickloom requests on this hostname. Preserve the full query string, including the REST route, popup request parameters and any UTM tags used for targeting."
+msgstr "Jeśli reguła pamięci podręcznej nadpisuje nagłówki no-store wtyczki, pomiń pamięć podręczną tylko dla żądań Tickloom, których dotyczy problem, na tej domenie. Zachowaj pełne parametry adresu, w tym ścieżkę REST, parametry żądania popupa i znaczniki UTM używane w regułach wyświetlania."
+
+msgid "The addresses below use this site’s REST URL format. The number 123 stands for a popup ID. Match actual requests from the Network panel, not every WordPress REST route."
+msgstr "Poniższe adresy mają format adresów REST tej witryny. Liczba 123 oznacza przykładowy identyfikator popupa. Dopasuj regułę do rzeczywistych żądań z panelu Sieć, a nie do wszystkich ścieżek REST WordPressa."
+
+msgid "When account-based rules or a form are enabled, check the matching viewer or form-frame request too. Leave those requests uncached, and never cache subscription or measurement submissions."
+msgstr "Jeśli włączono reguły zależne od konta lub formularz, sprawdź również odpowiednie żądanie dotyczące odwiedzającego lub ramki formularza. Nie zapisuj tych żądań w pamięci podręcznej ani nie buforuj zapisu subskrypcji lub pomiarów."
+
+msgid "A Cloudflare challenge points to a security rule. A 403 alone does not identify its source. Check Cloudflare Security Events or ask your host to identify the request before changing a rule. Keep any exception limited to the confirmed request and leave protection enabled elsewhere."
+msgstr "Ekran weryfikacji Cloudflare wskazuje na regułę bezpieczeństwa. Sam kod 403 nie określa źródła odpowiedzi. Przed zmianą reguły sprawdź zdarzenia bezpieczeństwa Cloudflare lub poproś hosting o zidentyfikowanie żądania. Ogranicz wyjątek do potwierdzonego żądania i pozostaw ochronę włączoną w pozostałych miejscach."
