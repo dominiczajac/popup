@@ -1,170 +1,128 @@
 === Tickloom Popups ===
-Tags: popup, lightbox, image, marketing, exit intent
+Tags: popup, exit intent, lightbox, lead generation, ab testing
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.6.2
+Stable tag: 0.7.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Show WordPress lightbox popups on exit intent, scroll, delay or link click, with optional live countdowns.
+Show the right offer at the right moment. Free, self-hosted popups with exit intent, targeting and local A/B testing.
 
 == Description ==
 
-Create a lightbox with formatted text, links and images from the Media Library in one content editor. Set the popup, border and close button colors. Choose a colored or blurred backdrop. Fit the popup to its content or set its width, height and padding in pixels.
+Invite signups, highlight a relevant deal or remind shoppers what is in their cart. Build the popup in WordPress and preview it before publishing.
 
-A popup can open from a button or direct link, after a set number of seconds, after scrolling, or when the mouse leaves through the top of the browser viewport. The browser requests the current popup from the site at the time of opening. Use a single date range or make the popup available at any time.
+**Free now and always.** Tickloom Popups is free and open source. No Pro upgrade, subscription or Tickloom account. Exit intent, advanced display rules, scheduling and A/B testing are included.
 
-Choose where each popup can open by device and by page or post. Customize or hide the close button, set an optional closing delay, or pick a Tickloom timer whose deadline closes the popup.
+= What you can do with Tickloom Popups =
+
+* **Give visitors a reason to stay.** Open a popup on desktop or mobile exit intent, after a delay or after readers scroll far enough. Set a frequency limit so the prompt does not keep getting in their way.
+* **Keep offers relevant.** Combine page, device, UTM and WordPress audience rules with weekly time windows, so different visitors can see the right offer at the right time.
+* **Learn what works without sending analytics away.** Compare two headlines, images or offers with local A/B testing. Opt in to aggregate displays, link clicks and signups from the built-in form.
+* **Make the cart more useful.** Offer a relevant add-on when a selected WooCommerce product is in the cart, or pair a nonempty-cart rule with exit intent for an on-site reminder.
+* **Turn interest into signups.** Use the built-in consent form and export a CSV, send signups to an optional HTTPS webhook, or embed a Contact Form 7 or WPForms form you already use.
+* **Make the deadline clear.** Add a live timer from Tickloom Countdown Timers and close the popup at its deadline. Your WordPress site serves the timer.
+* **Match your site without code.** Add text, links and Media Library images, then adjust the size, colors, backdrop and close button in the tabbed editor. Save a named preset to reuse the design and content. Open by block, shortcode or link.
+
+= Lightweight and under your control =
+
+The deferred script and stylesheet total about 10 KiB gzipped, before images or integrations. Your site serves popup content when needed. Keep full-page caching on and measure Core Web Vitals with your own theme, assets and triggers.
+
+WordPress permissions protect campaign editing. Tickloom does not send telemetry to its developers, set tracking cookies or build visitor profiles. Local counters, browser frequency limits and email collection are optional. If you enable signups, your site stores addresses and consent details. A webhook only sends them to a destination you configure. Your host and form providers have their own data practices.
+
+= Build a campaign with the free Tickloom plugins =
+
+* Use [Tickloom Notification & Promo Bars](https://wordpress.org/plugins/tickloom-notification-promo-bars/) to open the details from a bar's button.
+* Use [Tickloom Countdown Timers](https://wordpress.org/plugins/tickloom-countdown-timers/) for a clear, self-hosted deadline on your site or in email.
+* Both companions are optional.
 
 == Installation ==
 
-1. Install and activate Tickloom Popups. In multisite, activate it separately on each site.
-2. Open Tickloom Popups, select Add popup and enter a popup name.
-3. Write the content or choose Add image to insert an image. Set the appearance and display rules, then save. Use Pause this popup under Schedule and status to stop it from appearing.
-4. Under Opening, enable a delay or exit intent for automatic display. For manual opening, use a Popup button block or copy the shortcode from Embed codes.
-5. Visit a page that matches the display rules. Use Preview unsaved popup in the editor to inspect unpublished content and appearance privately.
+1. Install and activate Tickloom Popups from Plugins > Add New.
+2. Open Tickloom Popups > Add popup. Write your message, add an image and preview it.
+3. Choose an automatic trigger under Display rules, or use the Popup button block, shortcode or direct link.
+4. Save and test a matching page on the devices you target. Pause a popup in Schedule without deleting it.
 
 == Frequently Asked Questions ==
 
-= Can I override the popup appearance with CSS? =
+= How do I open a popup? =
 
-Use Custom CSS under Appearance. Enter one supported declaration per line. These styles override the corresponding appearance settings for that popup, including in its unsaved preview.
+In Display rules, set a delay in seconds or a scroll distance in pixels from the top of the page. Use 0 to turn either off. Desktop exit intent detects a pointer leaving the top edge. The mobile option uses a quick upward scroll after reading further down. It does not intercept the Back button. The first eligible automatic trigger wins. Use a block, shortcode or direct link to open on demand.
 
-= Can I show a countdown inside a popup? =
+= How do I stop the same popup opening repeatedly? =
 
-Paste the Website Shortcode from Tickloom Countdown Timers into the popup’s content. The Tickloom and legacy countdown shortcodes render a live timer in the popup and its preview. Other shortcode tags appear as text.
+Set Automatic display limit to count automatic openings in this browser over a rolling 24 hours, 7 days or 30 days. Manual openings and previews are separate. Use 0 for no extra limit. A capped popup does not open automatically if browser storage or Web Locks is unavailable.
 
-= How do I open an offer from Promo Bars or alongside a countdown? =
+= How do I show a popup on one page, device or campaign link? =
 
-Paste a public page address ending in #tickloom-popup-123 into the Promo Bars button URL, replacing 123 with the popup ID. Place the Popup button block or shortcode next to a Countdown Timers block. To use the timer's deadline as an upper limit, select it under Appearance in the popup editor.
+Choose a site area and include or exclude individual pages by ID, exact path or path prefix. Exclusions win. Choose devices by viewport width, or leave all unchecked for all devices. Fill in utm_source, utm_medium or utm_campaign to match the current URL. All filled values must match, ignoring case. Tickloom does not save them or carry them to other pages.
 
-= How do automatic triggers work? =
+= Can I schedule a popup overnight or on selected days? =
 
-Under Opening, set the delay in seconds or the scroll distance in pixels from the top of the page. Enter 0 to disable either trigger. Exit intent detects a mouse leaving through the top of the browser viewport on a visible page. Triggers can work together. The first to display a popup wins, with at most one automatic opening during a page visit. Schedules, display rules, automatic display limits and linked timer deadlines still apply. The plugin does not interrupt an active form field or another modal.
+Choose a date range or Weekly in Schedule. Set days and hours in the saved time zone. A closing time equal to or earlier than the opening time means the window ends the next day. Date bounds can limit the weekly schedule. No weekday selection means every day.
 
-Mobile exit intent uses a quick upward scroll on touch devices after the visitor has moved down the page. It does not intercept navigation.
+= Why is my popup not appearing? =
 
-= Can I target users or WooCommerce shoppers? =
+Check that it is not paused and that the trigger, schedule, page, device, audience, URL and any linked timer all allow it. Try a manual link or a fresh browser session to rule out the frequency limit. Refresh affected cached pages and check that your optimizer has not delayed or removed the popup assets. A working preview does not mean a public page matches the rules.
 
-Display rules can select logged-out visitors, logged-in visitors or a WordPress role. With WooCommerce, target countries using your existing local geolocation or proxy configuration. Use a cart product rule for upsells or pair a non-empty cart rule with exit intent for an on-site cart reminder. Login and cart rules read the existing session only when needed. The plugin does not send cart recovery emails.
+= Can I keep page caching on? =
 
-= How do I limit automatic displays? =
+Yes. Exclude /wp-json/tickloom-popups/v1/popups/ and its equivalent rest_route URL from caching. Keep the script and scoped CSS available. Refresh affected cached pages after an upgrade or after changing trigger or display rules. The live resolver still checks whether the popup can open.
 
-Under Opening, set Automatic display limit and choose Day, Week or Month. The limit applies per popup and browser over a rolling period of 24 hours, 7 days or 30 days. An opening counts when the modal is shown. Manual openings and the admin preview are separate. Use 0 for no extra limit. Automatic openings with a limit require browser local storage and cross-tab synchronization through Web Locks.
+= Can I show an offer based on a WooCommerce cart? =
 
-= How do I set display rules and closing behavior? =
-
-Choose Mobile, Tablet, or Desktop in the popup's Display rules. The breakpoints are 768 and 1024 pixels. Select Entire site, All posts, All pages or Homepage and add optional include and exclude rules by post or page ID, exact path or path prefix. Exclusions take precedence. For a popup that inherited the previous global list of selected pages, the editor shows the restriction and lets you remove it per popup.
-
-The closing delay starts when the popup appears. A linked timer closes an open popup at its deadline and prevents later openings. When both are set, the earlier event takes priority. If the timer becomes unavailable, the popup uses its own schedule and closing delay. Use Background close and Esc close to let visitors dismiss the popup by clicking the backdrop or pressing Esc. The close button stays available when both the Esc key and automatic closing are unavailable.
-
-= What happens without JavaScript? =
-
-The button is a real link to its fallback destination. The link still works when Popups assets are unavailable on a page. An email link leads to the public webpage.
-
-= How do I configure page caching? =
-
-Keep page cache enabled. Bypass caching for the REST resolver under /wp-json/tickloom-popups/v1/popups/ or the corresponding rest_route query parameter. Keep the Popups script and stylesheet available on destinations. Refresh cached HTML after upgrading, changing display rules or automatic opening settings, or adding an embedded trigger. Cached markup only provides trigger hints. The resolver checks current eligibility again before opening.
-
-= What happens to a popup I created in an earlier version? =
-
-Saved headings and Media Library images appear in the content editor. Existing popup links and display rules still work. Add any offer text or links that you want to keep directly in the content editor.
-
-= What does the plugin store? =
-
-The browser sends the requested popup ID, an ephemeral request token, the page context and the screen size category to the same site, with cookies omitted. Automatic openings also send the trigger type, plus the elapsed time for timed openings or the scroll distance for scroll-based openings. An automatic display limit stores opening times per popup in the browser’s local storage and sends none of those times to the server. Expired entries older than 30 days are removed when the next limit is checked. The plugin does not keep visitor identifiers. The hosting service may retain regular access logs. Deactivation retains campaign data. Enable the deletion option in Settings to remove owned data during uninstall.
-
-= How do I collect email addresses? =
-
-Enable the form under Email subscriptions in the popup editor and enter a consent statement. Subscribers must check the consent box before submitting. WordPress stores the email, popup reference, consent text and time. Administrators can export a CSV from Popup settings. WordPress personal data tools can export and erase local subscriptions.
-
-An optional HTTPS webhook sends new subscriptions as JSON to a service you configure. The CSV includes the delivery status. Defining `TICKLOOM_POPUPS_WEBHOOK_SECRET` in wp-config.php adds an `X-Tickloom-Signature` header with the HMAC-SHA256 of the JSON body. Update your privacy policy and handle erasure separately at any service that receives addresses.
-
-= How do I measure a popup or compare two messages? =
-
-Enable Statistics and A/B test in the popup editor. It counts displays, clicks on content links and new subscriptions. Add variant B to compare its content with the main message. Totals are stored locally. The browser keeps an experiment variant for the current tab without cookies. Editing either message starts a new set of counts. The counts measure events, with no attempt to identify unique people.
-
-= Can I target campaign links with UTM parameters? =
-
-Use the Display rules tab to match any combination of utm_source, utm_medium and utm_campaign. All nonempty values must match the current page URL, irrespective of letter case. Values are not carried to other pages or stored by Tickloom.
+Target a nonempty cart or an individual product or variation. Pair it with a relevant upsell, or use exit intent for an on-site reminder. This does not send abandoned-cart emails. Optional country rules use your site's existing local geolocation or proxy configuration. Unknown countries do not match.
 
 = Can I embed a form I already use? =
 
-In Integrations, pick a published Contact Form 7 or WPForms form that you can edit. Tickloom loads it on the same site only when the campaign appears. The form provider keeps its own fields, consent, spam checks and submission processing. A successful submission can keep the provider confirmation, close the campaign or show a public code. WPForms should use a message confirmation for the Tickloom action. Tickloom does not receive submitted form fields. Native form provider integrations may contact third-party services as configured separately.
+Under Integrations, pick a published Contact Form 7 or WPForms form you can edit. Tickloom loads it on the same site when the popup appears. Keep the provider confirmation, close the popup or show a public code after successful submission. Use a message confirmation for the Tickloom action with WPForms. Tickloom does not receive submitted fields. Do not enter secret or single-use codes.
 
-= How do weekly windows work? =
+= Can I collect email addresses without another form plugin? =
 
-Choose Weekly in Schedule and status. Select the local weekdays and the opening and closing times. An equal or earlier closing time means the window ends the next day. Date-range bounds can additionally limit the weekly windows. Empty weekday selection means every day.
+Enable Email subscriptions under Integrations and write the consent statement visitors must actively accept. WordPress stores their email, popup reference, consent text and submission time. Administrators can export a CSV. WordPress privacy tools support export and erasure. If you configure a webhook, disclose the recipient and handle erasure there separately. Set TICKLOOM_POPUPS_WEBHOOK_SECRET in wp-config.php if the receiving service verifies the X-Tickloom-Signature HMAC.
+
+= How do I tell which popup message works better? =
+
+In Statistics, turn on aggregate measurement and add variant B to compare another message, image or link against the original. The variant stays consistent for the current browser tab. Totals count events, not unique people. Editing either message starts a new set of counts.
+
+= Can I show a countdown inside a popup or open it from a promo bar? =
+
+Paste the Website Shortcode from Tickloom Countdown Timers into the popup content. Link a supported timer in Integrations to close the popup at its deadline and prevent it opening afterward. If there is also a closing delay, the earlier event takes priority. To open it from Promo Bars, use the direct popup link from Embed codes as the bar's button URL on an eligible public page.
+
+= Can I customize closing, sizing and CSS? =
+
+In Appearance, fit the popup to its content or set dimensions and padding. Choose colors, a blur, close button placement and whether clicking the backdrop or pressing Escape closes it. Custom CSS accepts supported declarations only. The close button remains available when both Escape and automatic closing are unavailable.
+
+= What happens without JavaScript? Can I use a popup in email? =
+
+A button with a fallback destination remains a real link without JavaScript. An email link takes the reader to a public webpage. It does not run the popup inside the email.
+
+= What data does Tickloom Popups use? =
+
+A same-site request checks the popup, page, viewport and applicable URL or trigger information. It normally omits cookies, but audience or cart rules may need your existing site session. Frequency limits keep opening times in browser storage, and an A/B variant is kept in the current tab. Local statistics are aggregate. Tickloom does not assign visitor identities or send analytics to its developers. Enable the deletion option in Settings to remove plugin-owned data on uninstall. Deactivation retains it.
+
+= Does it work on WordPress Multisite? =
+
+Yes. Activate it separately on each site rather than network-wide.
+
+== Screenshots ==
+
+1. Create a popup in the tabbed editor and preview it before you publish.
+2. Choose when and where a popup appears with triggers and display rules.
+3. Connect a countdown or form from the Integrations tab.
+4. See a popup live on a WordPress page.
 
 == Changelog ==
 
-= 0.6.2 =
-* Show one dismissible review prompt across the WordPress admin.
+= 0.7.0 =
+* Save and reuse named content and appearance presets without publishing the popup. Rules, schedules and integrations are excluded.
 
-= 0.6.1 =
-* Show companion plugin status and add an optional review reminder.
+= 0.6.2 =
+* Add a dismissible admin review reminder.
 
 = 0.6.0 =
 * Add a visual editor for A/B creative, UTM rules and weekly windows.
 * Embed selected Contact Form 7 or WPForms forms with a post-submit action.
 
-= 0.5.1 =
-* Add editor tabs and official companion installs from sidebar banners.
-
-= 0.5.0 =
-* Add opt-in subscriptions and webhooks, local statistics and A/B testing, mobile exit intent and role, country and cart rules.
-
-= 0.4.9 =
-* Add a per-popup CSS editor with syntax highlighting and scoped appearance overrides.
-
-= 0.4.8 =
-* Group close button colors with its other settings. Set the button background opacity, border width and border color.
-
-= 0.4.7 =
-* Keep popups open on repeated Escape presses when Esc close is disabled.
-
-= 0.4.6 =
-* Remove the outline around an embedded timer and offer a blurred popup backdrop.
-* Set the popup close button position and switch backdrop and Esc dismissal on or off independently.
-
-= 0.4.5 =
-* Place the Media Library image picker in the Visual and Code formatting toolbars.
-
-= 0.4.4 =
-* Keep embedded countdown digits updating with reduced motion enabled and retain the configured timer background.
-
-= 0.4.3 =
-* Open a popup after the visitor scrolls a configurable distance from the top of the page.
-* Set the popup corner radius in pixels, including 0 for square corners.
-* Manage display rules in each popup editor.
-
-= 0.4.2 =
-* Limit automatic openings per popup and browser over a rolling day, week or month.
-
-= 0.4.1 =
-* Use the pause checkbox to control visibility when saving. Previously saved drafts start paused in the editor.
-* Add the image picker to the content editor toolbar and display Tickloom timer shortcodes inside popups.
-
-= 0.4.0 =
-* Open popups after a configurable delay or when the mouse leaves at the top of the viewport.
-* Verify automatic triggers against the current publication, schedule, display rules and countdown deadline.
-
-= 0.3.0 =
-* Unify the editor layout with Promo Bars and use Tickloom Popups as the English and Polish menu name.
-* Move text, links and images into a single content editor and simplify the dialog to a lightbox.
-* Add color pickers with HEX inputs, backdrop opacity, automatic image sizing, custom pixel dimensions and padding.
-
-= 0.2.0 =
-* Target individual popups by device and by post or page, with include and exclude rules.
-* Customize or hide the close button, set an automatic closing delay, or close at a saved Tickloom timer deadline.
-
-= 0.1.2 =
-* Validate the final CTA URL length when expanding site-relative links.
-
-= 0.1.1 =
-* Reopen offers when visitors click the current popup fragment again.
-* Validate the message length after normalizing links.
-
-= 0.1.0 =
-* Add click-triggered offers and coupons, date schedules, native dialogs, and link integration with Tickloom plugins.
+[Complete release history](https://github.com/dominiczajac/popup/blob/341443c9e655716cddf9be4ea3f23498dad7c105/readme.txt#changelog)

@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-3.0-only.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tickloom Popups 0.5.1\n"
+"Project-Id-Version: Tickloom Popups 0.7.0\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -989,3 +989,63 @@ msgstr "Już oceniłem"
 #: includes/admin-suite.php
 msgid "Dismiss review notice"
 msgstr "Zamknij prośbę o ocenę"
+
+msgid "A preset with this name already exists."
+msgstr "Szablon o tej nazwie już istnieje."
+
+msgid "Apply preset"
+msgstr "Zastosuj szablon"
+
+msgid "Choose a preset"
+msgstr "Wybierz szablon"
+
+msgid "Choose a saved preset."
+msgstr "Wybierz zapisany szablon."
+
+msgid "Custom presets"
+msgstr "Własne szablony"
+
+msgid "Enter a preset name."
+msgstr "Wpisz nazwę szablonu."
+
+msgid "Preset applied."
+msgstr "Szablon zastosowany."
+
+msgid "Preset name"
+msgstr "Nazwa szablonu"
+
+msgid "Preset removed."
+msgstr "Szablon usunięty."
+
+msgid "Preset saved."
+msgstr "Szablon zapisany."
+
+msgid "Reload the popup editor and try again."
+msgstr "Odśwież edytor popupa i spróbuj ponownie."
+
+msgid "Remove a preset before saving another one."
+msgstr "Usuń jeden szablon przed zapisaniem kolejnego."
+
+msgid "Remove preset"
+msgstr "Usuń szablon"
+
+msgid "Remove this preset?"
+msgstr "Usunąć ten szablon?"
+
+msgid "Save as preset"
+msgstr "Zapisz jako szablon"
+
+msgid "Save the current look and main content as a preset without saving the popup. Applying one replaces only those fields. Timer shortcodes, rules, schedules and integrations are not copied."
+msgstr "Zapisz wygląd i główną treść jako szablon bez zapisywania popupa. Użycie szablonu zmienia tylko te pola. Skrócone kody liczników, reguły, harmonogramy i integracje nie są kopiowane."
+
+msgid "Saved preset"
+msgstr "Zapisany szablon"
+
+msgid "The preset request failed. Try again."
+msgstr "Operacja na szablonie nie powiodła się. Spróbuj ponownie."
+
+msgid "This preset is no longer available."
+msgstr "Ten szablon nie jest już dostępny."
+
+msgid "WordPress could not update the presets. Try again."
+msgstr "WordPress nie zaktualizował szablonów. Spróbuj ponownie."

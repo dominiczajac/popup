@@ -36,6 +36,7 @@ function tickloom_popups_remove_site_data(): void {
         $role->remove_cap( 'manage_tickloom_popups' );
     }
     delete_option( 'tickloom_popups_settings' );
+    delete_option( 'tickloom_popups_presets' );
 }
 
 ( static function (): void {

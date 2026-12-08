@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tickloom Popups
  * Description: Show configurable lightboxes with text and images, opened from links or automatic triggers.
- * Version: 0.6.2
+ * Version: 0.7.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * License: GPL-3.0-only
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-const VERSION = '0.6.2';
+const VERSION = '0.7.0';
 const FILE = __FILE__;
 const SLUG = 'tickloom-popups';
 const CAPABILITY = 'manage_tickloom_popups';
