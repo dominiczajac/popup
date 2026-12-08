@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -120,10 +120,28 @@ with sync_playwright() as playwright:
     page = blocks.new_page()
     page.goto(landing)
     no_popup(page, 'Opening a landing page with an empty cart does not open the popup')
-    block_add(page, product)
+    with page.expect_response(lambda response: '/resolve' in unquote(response.url) and 'trigger=cart_add' in response.url,
+                              timeout=15000) as initial_resolution:
+        block_add(page, product)
+    initial = initial_resolution.value
     expect(page.get_by_role('dialog')).to_be_visible(timeout=15000)
     passed('Accessory offer' in page.get_by_role('dialog').inner_text(),
            'A confirmed Store API add followed by the Woo blocks event opens the popup')
+    proof = initial.json().get('cartRefresh', '')
+    passed(bool(proof), 'The opened cart popup receives a signed refresh proof')
+    replay = page.evaluate('''async ({url, proof}) => {
+        const viewerUrl = document.querySelector('#tickloom-popup-root').dataset.viewer;
+        const viewer = await (await fetch(viewerUrl, {credentials: 'same-origin'})).json();
+        const request = async (refresh) => {
+            const target = new URL(url);
+            if (refresh) target.searchParams.set('cart_refresh', refresh);
+            const response = await fetch(target, {credentials: 'same-origin', headers: {'X-WP-Nonce': viewer.nonce}});
+            return response.json();
+        };
+        return {bare: await request(''), signed: await request(proof)};
+    }''', {'url': initial.url, 'proof': proof})
+    passed(replay['bare']['state'] == 'unavailable' and replay['signed']['state'] == 'active',
+           'A consumed receipt cannot reopen the popup, but its signed proof can revalidate an open popup')
     page.evaluate('''() => document.body.dispatchEvent(new CustomEvent('wc-blocks_added_to_cart', {bubbles:true}))''')
     page.evaluate('''() => window.jQuery?.(document.body).trigger('added_to_cart')''')
     passed(page.locator('dialog[open]').count() == 1, 'Duplicate classic and blocks signals keep one popup open')

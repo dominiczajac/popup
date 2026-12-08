@@ -111,9 +111,14 @@ final class Frontend {
         nocache_headers();
         header( 'Cache-Control: private, no-store, max-age=0' );
         $data = array( 'nonce' => wp_create_nonce( 'wp_rest' ) );
-        if ( '1' === ( $_GET['cart_receipts'] ?? '' ) && '1' === ( $_SERVER['HTTP_X_TICKLOOM_CART'] ?? '' )
-            && in_array( $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', array( '', 'none', 'same-origin' ), true )
-            && ( empty( $_SERVER['HTTP_ORIGIN'] ) || Leads::same_site( $_SERVER['HTTP_ORIGIN'] ) ) ) {
+        $cart_header = isset( $_SERVER['HTTP_X_TICKLOOM_CART'] ) && is_string( $_SERVER['HTTP_X_TICKLOOM_CART'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_TICKLOOM_CART'] ) ) : '';
+        $fetch_site = isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) && is_string( $_SERVER['HTTP_SEC_FETCH_SITE'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) : '';
+        $origin = isset( $_SERVER['HTTP_ORIGIN'] ) && is_string( $_SERVER['HTTP_ORIGIN'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_ORIGIN'] ) ) : '';
+        if ( '1' === $cart_header && in_array( $fetch_site, array( '', 'none', 'same-origin' ), true )
+            && ( '' === $origin || Leads::same_site( $origin ) ) ) {
             $data['cartReceipts'] = Cart_Trigger::peek();
         }
         wp_send_json( $data );
@@ -138,6 +143,7 @@ final class Frontend {
                 'variant' => array( 'type' => 'string', 'enum' => array( 'a', 'b' ) ),
                 'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'mobile_exit', 'scroll', 'cart_add' ) ),
                 'cart_receipt' => array( 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
+                'cart_refresh' => array( 'type' => 'string', 'pattern' => '^[0-9]{10,12}\.[0-9a-f]{64}$', 'maxLength' => 80 ),
                 'viewer' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'viewer_support' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'elapsed' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => Config::OPEN_LIMIT ),
@@ -237,11 +243,23 @@ final class Frontend {
             }
             if ( 'cart_add' === ( $query['trigger'] ?? '' ) ) {
                 $receipt = is_string( $query['cart_receipt'] ?? null ) ? $query['cart_receipt'] : '';
-                if ( ! self::has_viewer( $request ) || ! Cart_Trigger::matches( $config['cart_add_product'], $receipt ) ) {
+                $refresh = is_string( $query['cart_refresh'] ?? null ) ? $query['cart_refresh'] : '';
+                if ( ! self::has_viewer( $request ) ) {
                     $data['dismiss'] = true;
                     return new \WP_REST_Response( $data );
                 }
-                if ( ! Cart_Trigger::consume( $receipt ) ) {
+                if ( '' !== $refresh ) {
+                    $authorized = Cart_Trigger::verifies_refresh( $id, $config['cart_add_product'], $receipt, $refresh );
+                } else {
+                    $authorized = Cart_Trigger::matches( $config['cart_add_product'], $receipt )
+                        && Cart_Trigger::consume( $receipt );
+                }
+                if ( ! $authorized ) {
+                    $data['dismiss'] = true;
+                    return new \WP_REST_Response( $data );
+                }
+                $data['cartRefresh'] = Cart_Trigger::refresh_proof( $id, $config['cart_add_product'], $receipt );
+                if ( '' === $data['cartRefresh'] ) {
                     $data['dismiss'] = true;
                     return new \WP_REST_Response( $data );
                 }

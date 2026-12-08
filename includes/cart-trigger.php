@@ -31,13 +31,15 @@ final class Cart_Trigger {
         $saved = $session->get( self::KEY, array() );
         if ( ! is_array( $saved ) ) return array();
         $now = time();
-        return array_values( array_filter( $saved, static function ( $item ) use ( $now ): bool {
+        $valid = array_values( array_filter( $saved, static function ( $item ) use ( $now ): bool {
             return is_array( $item ) && isset( $item['token'], $item['product'], $item['variation'], $item['time'] )
                 && is_string( $item['token'] ) && 1 === preg_match( '/^[0-9a-f]{32}$/D', $item['token'] )
                 && is_int( $item['product'] ) && $item['product'] > 0
                 && is_int( $item['variation'] ) && $item['variation'] >= 0
                 && is_int( $item['time'] ) && $item['time'] <= $now && $item['time'] > $now - self::TTL;
         } ) );
+        if ( count( $valid ) !== count( $saved ) ) $session->set( self::KEY, $valid );
+        return $valid;
     }
 
     public static function record( $cart_item_key, $product_id, $quantity, $variation_id = 0 ): void {
@@ -79,5 +81,24 @@ final class Cart_Trigger {
             }
         }
         return false;
+    }
+
+    /** A signed, rotating proof lets an already-open popup revalidate without replaying its receipt. */
+    public static function refresh_proof( int $popup_id, int $product_id, string $receipt ): string {
+        $session = self::session( true );
+        if ( ! $session || ! $popup_id || ! $product_id || ! preg_match( '/^[0-9a-f]{32}$/D', $receipt ) ) return '';
+        $expires = time() + 300;
+        $message = implode( '|', array( $popup_id, $product_id, $receipt, $expires, $session->get_customer_id() ) );
+        return $expires . '.' . hash_hmac( 'sha256', $message, wp_salt( 'auth' ) );
+    }
+
+    public static function verifies_refresh( int $popup_id, int $product_id, string $receipt, string $proof ): bool {
+        $session = self::session( true );
+        if ( ! $session || ! $popup_id || ! $product_id || ! preg_match( '/^[0-9a-f]{32}$/D', $receipt )
+            || ! preg_match( '/^([0-9]{10,12})\.([0-9a-f]{64})$/D', $proof, $matches ) ) return false;
+        $expires = (int) $matches[1];
+        if ( $expires < time() || $expires > time() + 300 ) return false;
+        $message = implode( '|', array( $popup_id, $product_id, $receipt, $expires, $session->get_customer_id() ) );
+        return hash_equals( hash_hmac( 'sha256', $message, wp_salt( 'auth' ) ), $matches[2] );
     }
 }

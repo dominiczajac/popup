@@ -29,7 +29,6 @@ export function mount({ candidates, viewer, canOpen, device, request, open }) {
         try {
             const url = new URL(viewer, location.href);
             if (url.origin !== location.origin) return;
-            url.searchParams.set('cart_receipts', '1');
             const response = await request(url, { credentials: 'same-origin', headers: { 'X-Tickloom-Cart': '1' } });
             if (!response.ok) return;
             const data = await response.json();

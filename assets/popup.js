@@ -418,8 +418,8 @@
 
     function finishAutomatic(active) {
         close(active.opened);
-        if (active.source === 'cart_add') cartTrigger?.retry();
-        else if (active.source !== 'delay') tryAutomatic(active.source);
+        cartTrigger?.retry();
+        if (active.source !== 'cart_add' && active.source !== 'delay') tryAutomatic(active.source);
         scheduleAutomatic();
     }
 
@@ -536,7 +536,10 @@
                 url.searchParams.set('trigger', active.source);
                 if (active.source === 'delay') url.searchParams.set('elapsed', Math.min(86400, Math.floor(start / 1000)));
                 if (active.source === 'scroll') url.searchParams.set('distance', active.distance);
-                if (active.source === 'cart_add') url.searchParams.set('cart_receipt', active.cartReceipt);
+                if (active.source === 'cart_add') {
+                    url.searchParams.set('cart_receipt', active.cartReceipt);
+                    if (active.cartAuthorization) url.searchParams.set('cart_refresh', active.cartAuthorization);
+                }
             }
             if (root.dataset.page) url.searchParams.set('page_context', root.dataset.page);
             const resolve = async () => {
@@ -582,6 +585,10 @@
             }
             if (data.state !== 'active' || !Number.isSafeInteger(data.revision) || data.revision < 1
                 || !validPresentation(data.presentation)) throw new Error();
+            if (active.source === 'cart_add') {
+                if (!/^[0-9]{10,12}\.[0-9a-f]{64}$/.test(data.cartRefresh || '')) throw new Error();
+                active.cartAuthorization = data.cartRefresh;
+            }
             active.form = data.externalForm;
             const lead = data.lead;
             active.lead = lead && text(lead.html, 4800) && signedToken.test(lead.token) ? lead : null;

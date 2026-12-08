@@ -30,7 +30,7 @@ const trigger = mount({
         calls++;
         assert.equal(options.credentials, 'same-origin');
         assert.equal(options.headers['X-Tickloom-Cart'], '1');
-        assert.equal(url.searchParams.get('cart_receipts'), '1');
+        assert.equal(url.searchParams.has('cart_receipts'), false);
         return { ok: true, json: async () => ({ nonce: 'valid-nonce', cartReceipts: receipts }) };
     },
     open: (id, receipt) => { seen.push([id, receipt.product, receipt.variation]); opened = true; return true; },
