@@ -3,7 +3,7 @@ Tags: popup, exit intent, popup builder, email optin, lightbox
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.9.0
+Stable tag: 0.10.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ WordPress permissions protect campaign editing. Counters, frequency limits and e
 4. Save and test a matching page on the devices you target. Pause a popup in Schedule without deleting it.
 
 == Frequently Asked Questions ==
+
+= Can shoppers apply a WooCommerce discount from a popup? =
+
+In Integrations, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. Opening the popup does not change the cart. WooCommerce checks expiry, contents and other restrictions and the popup reports the result.
 
 = How do I send popup events to GA4? =
 Open **Settings**, enable the optional data layer, and clear affected page caches. The popup pushes `tickloom_popup_view`, `tickloom_popup_click`, `tickloom_popup_close`, and `tickloom_popup_subscribe` after a successful built-in form submission. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`, without the email address. In Google Tag Manager, create Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
@@ -123,6 +127,10 @@ Yes. Activate it separately on each site rather than network-wide.
 4. See a popup live on a WordPress page.
 
 == Changelog ==
+
+= 0.10.0 =
+* Let a shopper apply a published WooCommerce coupon from a popup and see the result.
+* Save the selected cart trigger product from the popup editor.
 
 = 0.9.0 =
 * Open a relevant popup after WooCommerce confirms a selected product was added to the cart, including classic and block add-to-cart paths.

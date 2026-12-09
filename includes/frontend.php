@@ -289,6 +289,12 @@ final class Frontend {
                 }
             }
             $data['presentation'] = Config::presentation( $config );
+            if ( 'lightbox' === ( $query['view'] ?? '' ) && ! empty( $config['woo_coupon_id'] ) ) {
+                $coupon = Woo_Coupon::offer( $config['woo_coupon_id'] );
+                if ( $coupon ) {
+                    $data['presentation']['wooCoupon'] = $coupon;
+                }
+            }
             $form = 'lightbox' === ( $query['view'] ?? '' ) ? Forms::offer( $id, $config ) : array();
             if ( $form ) {
                 $data['externalForm'] = $form;
