@@ -50,7 +50,9 @@ export function mount(holder, offer, buttonClass, onClick) {
                 output.textContent = offer.applied;
                 try {
                     window.wp?.data?.dispatch('wc/store/cart')?.invalidateResolutionForStoreSelector?.('getCartData');
-                    window.jQuery?.(document.body).trigger('wc_fragment_refresh').trigger('update_checkout');
+                    const classic = window.jQuery?.(document.body);
+                    classic?.trigger('wc_fragment_refresh').trigger('update_checkout');
+                    if (document.querySelector('.woocommerce-cart-form')) classic?.trigger('wc_update_cart');
                 } catch { /* The cart is already updated. */ }
                 document.body.dispatchEvent(new Event('tickloom:cart-changed', { bubbles: true }));
             } else {
