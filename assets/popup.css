@@ -66,7 +66,7 @@
     height: var(--tickloom-popup-height);
     max-width: calc(100% - 2rem);
 }
-.tickloom-popup-dialog[data-size="auto"][data-image] {
+.tickloom-popup-dialog:where([data-size="auto"][data-image]) {
     --tickloom-popup-fit-width: min(var(--tickloom-popup-image-width), calc(var(--tickloom-popup-image-height) * var(--tickloom-popup-image-ratio)));
     width: calc(var(--tickloom-popup-fit-width) + 2 * var(--tickloom-popup-padding-inline) + 2px);
     max-width: calc(100% - 2rem);
