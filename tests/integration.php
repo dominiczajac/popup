@@ -21,6 +21,10 @@ $check = static function ( bool $ok, string $label ) use ( &$checks ): void {
     }
     $checks[] = $label;
 };
+$ordinary_signup = Config::from_form( array( 'collect_email' => '1', 'lead_consent' => 'Send the newsletter.' ), array() );
+$check( Leads::available( $ordinary_signup, time() )
+    && ! Leads::available( array_replace( $ordinary_signup, array( 'shared_timer' => true, 'countdown_id' => 'unavailable' ) ), time() ),
+    'Without a live companion deadline, only the ordinary signup remains available' );
 $reject = static function ( callable $call, string $label ) use ( $check ): void {
     try {
         $call();

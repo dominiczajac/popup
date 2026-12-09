@@ -97,8 +97,8 @@ final class Leads {
         if ( empty( $config['collect_email'] ) || 'active' !== Schedule::state( $config, $now ) ) {
             return false;
         }
-        $deadline = Countdown::deadline( $config['countdown_id'] ?? '' );
-        return ! $deadline || $deadline > $now;
+        $deadline = Countdown::offer_deadline( $config );
+        return null === $deadline || $deadline > $now;
     }
 
     private static function signature( int $id, array $config, int $slot, string $nonce, string $webhook ): string {
