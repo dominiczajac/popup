@@ -42,6 +42,11 @@ final class Countdown {
         return '' === $id ? 0 : self::timestamp( $id, self::timers()[ $id ] ?? null );
     }
 
+    public static function shared_deadline( string $id ): int {
+        return is_callable( array( '\\Email_Countdown_Timer_Campaign', 'deadline' ) )
+            ? \Email_Countdown_Timer_Campaign::deadline( $id ) : 0;
+    }
+
     public static function choices( string $selected ): array {
         $choices = array();
         foreach ( self::timers() as $id => $timer ) {

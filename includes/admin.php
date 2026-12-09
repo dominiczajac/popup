@@ -158,7 +158,7 @@ final class Admin {
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
                 'viewer_role', 'countries', 'cart_controls', 'cart_required', 'cart_product', 'cart_add_product', 'woo_coupon_id', 'mobile_exit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
-                'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
+                'close_after', 'countdown_id', 'shared_timer', 'opening_controls', 'open_after', 'scroll_after',
                 'exit_intent', 'view_limit', 'view_period' ),
             Targeting::UTM_KEYS,
             Forms::FIELDS,
@@ -520,7 +520,12 @@ final class Admin {
                         }
                         self::select( 'countdown_id', __( 'Close at the end of this Tickloom timer', 'tickloom-popups' ), $timer_id, $timers );
                         ?>
-                        <p class="description"><?php esc_html_e( 'A linked timer closes the popup at its deadline and prevents later openings. If a delay is also set, the earlier event closes it. An unavailable timer is ignored until it is available again.', 'tickloom-popups' ); ?></p>
+                        <p class="description"><?php esc_html_e( 'A linked timer closes the popup at its deadline and prevents later openings. If a delay is also set, the earlier event closes it.', 'tickloom-popups' ); ?></p>
+                        <?php if ( is_callable( array( '\\Email_Countdown_Timer_Campaign', 'deadline' ) ) || '1' === $value( 'shared_timer' ) ) : ?>
+                            <input type="hidden" name="shared_timer" value="">
+                            <?php self::checkbox( 'shared_timer', __( 'Require the shared campaign deadline', 'tickloom-popups' ), $value( 'shared_timer' ) ); ?>
+                            <p class="description"><?php esc_html_e( 'Use a fixed deadline. With this enabled, the offer stays hidden if the timer is archived, removed or unavailable.', 'tickloom-popups' ); ?></p>
+                        <?php endif; ?>
                         <?php if ( ! Countdown::available() ) : ?>
                             <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
                         <?php endif; ?>

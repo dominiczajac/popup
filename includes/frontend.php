@@ -223,8 +223,9 @@ final class Frontend {
                 $data['dismiss'] = true;
                 return new \WP_REST_Response( $data );
             }
-            $deadline = Countdown::deadline( $config['countdown_id'] ?? '' );
-            if ( $deadline && $deadline <= $now ) {
+            $shared = ! empty( $config['shared_timer'] );
+            $deadline = $shared ? Countdown::shared_deadline( $config['countdown_id'] ) : Countdown::deadline( $config['countdown_id'] ?? '' );
+            if ( ( $shared || $deadline ) && $deadline <= $now ) {
                 $data['dismiss'] = true;
                 return new \WP_REST_Response( $data );
             }
@@ -295,6 +296,10 @@ final class Frontend {
                 }
             }
             $data['presentation'] = Config::presentation( $config );
+            if ( $shared ) {
+                // Include the live deadline in the presentation signature so embedded timers reload after edits.
+                $data['presentation']['sharedEnd'] = $deadline;
+            }
             if ( 'lightbox' === ( $query['view'] ?? '' ) && ! empty( $config['woo_coupon_id'] ) ) {
                 $coupon = Woo_Coupon::offer( $config['woo_coupon_id'] );
                 if ( $coupon ) {

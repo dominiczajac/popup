@@ -38,6 +38,7 @@ final class Config {
     public const VIEW_PERIODS = array( 'day' => 86400, 'week' => 604800, 'month' => 2592000 );
     private const ADDED_DEFAULTS = array(
         'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0, 'woo_coupon_id' => 0, 'display_style' => 'modal',
+        'shared_timer' => false,
         'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
         'border_radius' => self::DIMENSIONS['border_radius'][2],
         'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
@@ -216,6 +217,12 @@ final class Config {
             && ( ! Woo_Coupon::available() || ! Woo_Coupon::valid_id( $coupon ) || ! current_user_can( 'edit_post', $coupon ) ) ) {
             throw new InvalidArgumentException( esc_html__( 'Choose a published WooCommerce coupon you can edit.', 'tickloom-popups' ) );
         }
+        $timer = Countdown::from_form( $input, $previous );
+        $shared = '1' === self::choice( $input, 'shared_timer', array( '', '1' ), empty( $previous['shared_timer'] ) ? '' : '1' );
+        if ( $shared && ( '' === $timer || ( ( empty( $previous['shared_timer'] ) || $timer !== ( $previous['countdown_id'] ?? '' ) )
+            && ! Countdown::shared_deadline( $timer ) ) ) ) {
+            throw new InvalidArgumentException( esc_html__( 'Choose an active fixed Tickloom timer for the shared deadline.', 'tickloom-popups' ) );
+        }
         return array(
             'schema_version' => self::SCHEMA,
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
@@ -251,7 +258,8 @@ final class Config {
                 ! isset( $input['opening_controls'] ) && ! empty( $previous['exit_intent'] ) ? '1' : '' ),
             'mobile_exit' => '1' === self::choice( $input, 'mobile_exit', array( '', '1' ),
                 ! isset( $input['opening_controls'] ) && ! empty( $previous['mobile_exit'] ) ? '1' : '' ),
-            'countdown_id' => Countdown::from_form( $input, $previous ),
+            'countdown_id' => $timer,
+            'shared_timer' => $shared,
             'targeting' => Targeting::from_form( $input, $previous ),
             'schedule' => Schedule::from_form( $input, $previous['schedule']['timezone'] ?? wp_timezone_string() ),
         ) + $colors + $dimensions;
@@ -298,6 +306,7 @@ final class Config {
             || ! Custom_CSS::valid( $value['custom_css'] )
             || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
             || ! in_array( $value['display_style'], array( 'modal', 'panel' ), true )
+            || ! is_bool( $value['shared_timer'] )
             || ! in_array( $value['backdrop_effect'], self::BACKDROP_EFFECTS, true )
             || ! in_array( $value['close_x'], self::CLOSE_X, true ) || ! in_array( $value['close_y'], self::CLOSE_Y, true )
             || ! is_bool( $value['background_close'] ) || ! is_bool( $value['esc_close'] )

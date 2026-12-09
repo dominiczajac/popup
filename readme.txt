@@ -46,6 +46,10 @@ WordPress permissions protect campaign editing. Counters, frequency limits and e
 
 == Frequently Asked Questions ==
 
+= Can the popup and a promo bar share one deadline? =
+
+Use the **Shared campaign deadline** form in the editor of a saved fixed Countdown timer. Edit and activate the linked drafts separately. The popup uses the original date and stays unavailable when the timer expires, is archived, is deleted or Countdown is inactive. Popups without that requirement keep their existing behavior.
+
 = Can I show an offer without a modal? =
 
 In Appearance, choose **Compact corner panel**. It stays out of the way on larger screens, appears within the content on small screens and gives visitors a way to reopen a dismissed offer. The same schedule, targeting and optional measurement apply.
@@ -136,6 +140,7 @@ Yes. Activate it separately on each site rather than network-wide.
 * Let a shopper apply a published WooCommerce coupon from a popup and see the result.
 * Save the selected cart trigger product from the popup editor.
 * Add a compact, non-modal panel that visitors can dismiss and open again.
+* Use the original fixed Countdown deadline for companion campaign drafts.
 
 = 0.9.0 =
 * Open a relevant popup after WooCommerce confirms a selected product was added to the cart, including classic and block add-to-cart paths.

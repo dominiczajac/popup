@@ -27,6 +27,7 @@ require_once __DIR__ . '/includes/targeting.php';
 require_once __DIR__ . '/includes/cart-trigger.php';
 require_once __DIR__ . '/includes/woo-coupon.php';
 require_once __DIR__ . '/includes/countdown.php';
+require_once __DIR__ . '/includes/shared-campaign.php';
 require_once __DIR__ . '/includes/custom-css.php';
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/repository.php';
