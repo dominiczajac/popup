@@ -334,7 +334,7 @@
         message.innerHTML = offer.message;
         const image = message.querySelector('img[src][width][height]');
         dialog.toggleAttribute('data-image', Boolean(image));
-        dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !session.form && !message.textContent.trim());
+        dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !session.form && !offer.wooCoupon && !message.textContent.trim());
         if (image) {
             dialog.style.setProperty('--tickloom-popup-image-width', image.width + 'px');
             dialog.style.setProperty('--tickloom-popup-image-ratio', image.width / image.height);
@@ -351,6 +351,15 @@
         }
         message.addEventListener('click', countClick);
         message.addEventListener('auxclick', event => { if (event.button === 1) countClick(event); });
+        if (offer.wooCoupon?.module) {
+            const module = new URL(offer.wooCoupon.module, location.href);
+            if (module.origin === location.origin) {
+                const holder = el('div', 'tickloom-popup-coupon');
+                body.append(holder);
+                import(module.href).then(api => api.mount(holder, offer.wooCoupon, 'tickloom-popup-action',
+                    () => { if (session?.opened) record(session, 'click'); })).catch(() => {});
+            }
+        }
         if (lead) body.append(subscriptionForm(session, lead.html));
         if (session.form && root.dataset.formModule) {
             const holder = el('div', 'tickloom-form-host');

@@ -156,7 +156,7 @@ final class Admin {
             array( 'id', 'revision', 'name', 'status', 'message_html', 'lead_controls', 'collect_email', 'lead_consent',
                 'statistics_controls', 'measure_popup', 'message_variant', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'weekly_from', 'weekly_to', 'weekly_day_1', 'weekly_day_2', 'weekly_day_3', 'weekly_day_4', 'weekly_day_5', 'weekly_day_6', 'weekly_day_7', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
-                'viewer_role', 'countries', 'cart_controls', 'cart_required', 'cart_product', 'mobile_exit',
+                'viewer_role', 'countries', 'cart_controls', 'cart_required', 'cart_product', 'cart_add_product', 'woo_coupon_id', 'mobile_exit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
                 'close_after', 'countdown_id', 'opening_controls', 'open_after', 'scroll_after',
                 'exit_intent', 'view_limit', 'view_period' ),
@@ -525,6 +525,19 @@ final class Admin {
                             <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
                         <?php endif; ?>
                     </section>
+                <?php if ( Woo_Coupon::available() || (int) $value( 'woo_coupon_id', '0' ) > 0 ) : ?>
+                    <section class="tickloom-popup-admin-card"><h2><?php esc_html_e( 'WooCommerce discount', 'tickloom-popups' ); ?></h2>
+                        <?php
+                        $coupon_id = (int) $value( 'woo_coupon_id', '0' );
+                        $coupons = array( 0 => __( 'No discount button', 'tickloom-popups' ) ) + Woo_Coupon::choices( $coupon_id );
+                        if ( $coupon_id > 0 && ! isset( $coupons[ $coupon_id ] ) ) {
+                            $coupons[ $coupon_id ] = __( 'Current coupon is unavailable', 'tickloom-popups' );
+                        }
+                        self::select( 'woo_coupon_id', __( 'WooCommerce coupon', 'tickloom-popups' ), (string) $coupon_id, $coupons );
+                        ?>
+                        <p class="description"><?php esc_html_e( 'Choose a public promotion coupon from the first 100 published coupons you can edit. Visitors must click Apply discount. WooCommerce checks eligibility and applies the coupon to their cart.', 'tickloom-popups' ); ?></p>
+                    </section>
+                <?php endif; ?>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php esc_html_e( 'Email subscriptions', 'tickloom-popups' ); ?></h2>
                     <input type="hidden" name="lead_controls" value="1">

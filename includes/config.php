@@ -37,7 +37,7 @@ final class Config {
     public const VIEW_LIMIT = 100;
     public const VIEW_PERIODS = array( 'day' => 86400, 'week' => 604800, 'month' => 2592000 );
     private const ADDED_DEFAULTS = array(
-        'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0,
+        'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0, 'woo_coupon_id' => 0,
         'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
         'border_radius' => self::DIMENSIONS['border_radius'][2],
         'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
@@ -211,6 +211,11 @@ final class Config {
         if ( $collect && '' === $consent ) {
             throw new InvalidArgumentException( esc_html__( 'Enter a consent statement to collect email addresses.', 'tickloom-popups' ) );
         }
+        $coupon = self::integer( $input, 'woo_coupon_id', 0, 9007199254740991, 0, $previous['woo_coupon_id'] ?? null );
+        if ( $coupon && $coupon !== ( $previous['woo_coupon_id'] ?? 0 )
+            && ( ! Woo_Coupon::available() || ! Woo_Coupon::valid_id( $coupon ) || ! current_user_can( 'edit_post', $coupon ) ) ) {
+            throw new InvalidArgumentException( esc_html__( 'Choose a published WooCommerce coupon you can edit.', 'tickloom-popups' ) );
+        }
         return array(
             'schema_version' => self::SCHEMA,
             'config_revision' => ( $previous['config_revision'] ?? 0 ) + 1,
@@ -238,6 +243,7 @@ final class Config {
             'open_after' => self::integer( $input, 'open_after', 0, self::OPEN_LIMIT, 0, $previous['open_after'] ?? null ),
             'scroll_after' => self::integer( $input, 'scroll_after', 0, self::SCROLL_LIMIT, 0, $previous['scroll_after'] ?? null ),
             'cart_add_product' => self::integer( $input, 'cart_add_product', 0, 9007199254740991, 0, $previous['cart_add_product'] ?? null ),
+            'woo_coupon_id' => $coupon,
             'view_limit' => self::integer( $input, 'view_limit', 0, self::VIEW_LIMIT, 0, $previous['view_limit'] ?? null ),
             'view_period' => self::choice( $input, 'view_period', array_keys( self::VIEW_PERIODS ), $previous['view_period'] ?? 'week' ),
             'exit_intent' => '1' === self::choice( $input, 'exit_intent', array( '', '1' ),
@@ -297,6 +303,7 @@ final class Config {
             || ! is_int( $value['open_after'] ) || $value['open_after'] < 0 || $value['open_after'] > self::OPEN_LIMIT
             || ! is_int( $value['scroll_after'] ) || $value['scroll_after'] < 0 || $value['scroll_after'] > self::SCROLL_LIMIT
             || ! is_int( $value['cart_add_product'] ) || $value['cart_add_product'] < 0 || $value['cart_add_product'] > 9007199254740991
+            || ! is_int( $value['woo_coupon_id'] ) || $value['woo_coupon_id'] < 0 || $value['woo_coupon_id'] > 9007199254740991
             || ! is_bool( $value['exit_intent'] )
             || ! is_int( $value['view_limit'] ) || $value['view_limit'] < 0 || $value['view_limit'] > self::VIEW_LIMIT
             || ! in_array( $value['view_period'], array_keys( self::VIEW_PERIODS ), true )
