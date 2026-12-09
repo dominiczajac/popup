@@ -88,6 +88,7 @@ final class Frontend {
             'error' => __( 'The popup could not be loaded. Try again or close this window.', 'tickloom-popups' ),
             'close' => __( 'Close', 'tickloom-popups' ),
             'retry' => __( 'Try again', 'tickloom-popups' ),
+            'reopen' => __( 'Open offer again', 'tickloom-popups' ),
             'subscribed' => __( 'Thank you for subscribing.', 'tickloom-popups' ),
             'subscribeError' => __( 'Could not save your subscription. Please try again.', 'tickloom-popups' ),
         );
@@ -139,6 +140,7 @@ final class Frontend {
                 'request_token' => array( 'required' => true, 'type' => 'string', 'pattern' => '^[0-9a-f]{32}$', 'maxLength' => 32 ),
                 'device' => array( 'type' => 'string', 'enum' => Targeting::DEVICES ),
                 'view' => array( 'type' => 'string', 'enum' => array( 'lightbox' ) ),
+                'panel_support' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'measure' => array( 'type' => 'string', 'enum' => array( '1' ) ),
                 'variant' => array( 'type' => 'string', 'enum' => array( 'a', 'b' ) ),
                 'trigger' => array( 'type' => 'string', 'enum' => array( 'delay', 'exit', 'mobile_exit', 'scroll', 'cart_add' ) ),
@@ -203,6 +205,10 @@ final class Frontend {
             'validUntil' => $now + 60,
         );
         if ( $config ) {
+            if ( 'panel' === $config['display_style'] && '1' !== ( $query['panel_support'] ?? '' ) ) {
+                $data['dismiss'] = true;
+                return new \WP_REST_Response( $data );
+            }
             $device = is_string( $query['device'] ?? null ) ? $query['device'] : '';
             $page = is_string( $query['page_context'] ?? null ) && strlen( $query['page_context'] ) <= 3100 ? $query['page_context'] : '';
             $enabled = match ( $query['trigger'] ?? '' ) {

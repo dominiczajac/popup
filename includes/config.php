@@ -37,7 +37,7 @@ final class Config {
     public const VIEW_LIMIT = 100;
     public const VIEW_PERIODS = array( 'day' => 86400, 'week' => 604800, 'month' => 2592000 );
     private const ADDED_DEFAULTS = array(
-        'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0, 'woo_coupon_id' => 0,
+        'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0, 'woo_coupon_id' => 0, 'display_style' => 'modal',
         'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
         'border_radius' => self::DIMENSIONS['border_radius'][2],
         'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
@@ -231,6 +231,7 @@ final class Config {
                 ? Custom_CSS::parse( self::field( $input, 'custom_css', Custom_CSS::LIMIT ) )
                 : ( $previous['custom_css'] ?? array() ),
             'size_mode' => self::choice( $input, 'size_mode', array( 'auto', 'fixed' ), $previous['size_mode'] ?? 'auto' ),
+            'display_style' => self::choice( $input, 'display_style', array( 'modal', 'panel' ), $previous['display_style'] ?? 'modal' ),
             'backdrop_effect' => self::choice( $input, 'backdrop_effect', self::BACKDROP_EFFECTS, $previous['backdrop_effect'] ?? 'color' ),
             'close_label' => sanitize_text_field( self::field( $input, 'close_label', self::CLOSE_LABEL_LIMIT, $previous['close_label'] ?? '' ) ),
             'hide_close' => '1' === self::choice( $input, 'hide_close', array( '', '1' ),
@@ -296,6 +297,7 @@ final class Config {
             || ! is_bool( $value['paused'] ?? null ) || ! Schedule::valid( $value['schedule'] ?? null )
             || ! Custom_CSS::valid( $value['custom_css'] )
             || ! in_array( $value['size_mode'] ?? null, array( 'auto', 'fixed' ), true )
+            || ! in_array( $value['display_style'], array( 'modal', 'panel' ), true )
             || ! in_array( $value['backdrop_effect'], self::BACKDROP_EFFECTS, true )
             || ! in_array( $value['close_x'], self::CLOSE_X, true ) || ! in_array( $value['close_y'], self::CLOSE_Y, true )
             || ! is_bool( $value['background_close'] ) || ! is_bool( $value['esc_close'] )
@@ -389,6 +391,9 @@ final class Config {
         );
         if ( ! empty( $value['view_limit'] ) ) {
             $presentation['frequency'] = array( 'limit' => $value['view_limit'], 'seconds' => self::VIEW_PERIODS[ $value['view_period'] ] );
+        }
+        if ( 'panel' === $value['display_style'] ) {
+            $presentation['displayStyle'] = 'panel';
         }
         if ( $value['custom_css'] ) {
             $styles = $value['custom_css'];

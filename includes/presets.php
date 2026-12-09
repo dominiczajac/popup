@@ -16,7 +16,7 @@ final class Presets {
     private const LIMIT = 30;
 
     public static function fields(): array {
-        return array_merge( array( 'message_html', 'custom_css', 'size_mode', 'backdrop_effect', 'close_label', 'hide_close', 'close_x', 'close_y' ),
+        return array_merge( array( 'message_html', 'custom_css', 'size_mode', 'display_style', 'backdrop_effect', 'close_label', 'hide_close', 'close_x', 'close_y' ),
             array_keys( Config::COLORS ), array_keys( Config::DIMENSIONS ) );
     }
 

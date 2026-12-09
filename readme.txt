@@ -27,7 +27,7 @@ Invite signups, highlight a relevant deal or remind shoppers what is in their ca
 
 = Lightweight and under your control =
 
-The deferred script and stylesheet total about 10 KiB gzipped, before images or integrations. Your site serves popup content when needed. Keep full-page caching on and measure Core Web Vitals with your own theme, assets and triggers.
+The deferred script and stylesheet total about 12 KiB gzipped, before images or integrations. Your site serves popup content when needed. Keep full-page caching on and measure Core Web Vitals with your own theme, assets and triggers.
 
 WordPress permissions protect campaign editing. Counters, frequency limits and email collection are optional. See the FAQ for browser storage, subscriptions and integrations.
 
@@ -45,6 +45,10 @@ WordPress permissions protect campaign editing. Counters, frequency limits and e
 4. Save and test a matching page on the devices you target. Pause a popup in Schedule without deleting it.
 
 == Frequently Asked Questions ==
+
+= Can I show an offer without a modal? =
+
+In Appearance, choose **Compact corner panel**. It stays out of the way on larger screens, appears within the content on small screens and gives visitors a way to reopen a dismissed offer. The same schedule, targeting and optional measurement apply.
 
 = Can shoppers apply a WooCommerce discount from a popup? =
 
@@ -131,6 +135,7 @@ Yes. Activate it separately on each site rather than network-wide.
 = 0.10.0 =
 * Let a shopper apply a published WooCommerce coupon from a popup and see the result.
 * Save the selected cart trigger product from the popup editor.
+* Add a compact, non-modal panel that visitors can dismiss and open again.
 
 = 0.9.0 =
 * Open a relevant popup after WooCommerce confirms a selected product was added to the cart, including classic and block add-to-cart paths.
