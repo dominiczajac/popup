@@ -461,6 +461,7 @@ final class Admin {
                     'tickloom-panel-schedule' => __( 'Schedule', 'tickloom-popups' ),
                     'tickloom-panel-integrations' => __( 'Integrations', 'tickloom-popups' ),
                     'tickloom-panel-results' => __( 'Statistics', 'tickloom-popups' ),
+                    'tickloom-panel-woocommerce' => __( 'WooCommerce', 'tickloom-popups' ),
                 ) ); ?>
                 <div id="tickloom-panel-general" data-tickloom-panel>
                 <section class="tickloom-popup-admin-card">
@@ -487,10 +488,6 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Scroll distance is measured from the top of the page. Enter 0 to disable either trigger.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) ); ?>
                     <?php self::checkbox( 'mobile_exit', __( 'Open on mobile exit intent', 'tickloom-popups' ), $value( 'mobile_exit' ) ); ?>
-                    <?php if ( function_exists( 'WC' ) || (int) $value( 'cart_add_product', '0' ) > 0 ) : ?>
-                        <?php self::number( 'cart_add_product', __( 'Open after adding WooCommerce product or variation ID', 'tickloom-popups' ), $value, 9007199254740991 ); ?>
-                        <p class="description"><?php esc_html_e( 'Enter 0 to disable. A parent product ID matches that product and its variations; a variation ID matches only that variation. The popup opens only after WooCommerce confirms the add. Add a link to the accessory in Content.', 'tickloom-popups' ); ?></p>
-                    <?php endif; ?>
                     <p class="description"><?php esc_html_e( 'Mobile exit intent uses a quick upward scroll after reading further down the page. It does not intercept the browser’s Back button.', 'tickloom-popups' ); ?></p>
                     <p class="description"><?php esc_html_e( 'Exit intent detects a mouse leaving through the top of the browser viewport. The first trigger to show a popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
                     <div class="tickloom-popup-fields">
@@ -530,19 +527,6 @@ final class Admin {
                             <p class="description"><?php esc_html_e( 'Activate Tickloom Countdown Timers to choose a timer.', 'tickloom-popups' ); ?></p>
                         <?php endif; ?>
                     </section>
-                <?php if ( Woo_Coupon::available() || (int) $value( 'woo_coupon_id', '0' ) > 0 ) : ?>
-                    <section class="tickloom-popup-admin-card"><h2><?php esc_html_e( 'WooCommerce discount', 'tickloom-popups' ); ?></h2>
-                        <?php
-                        $coupon_id = (int) $value( 'woo_coupon_id', '0' );
-                        $coupons = array( 0 => __( 'No discount button', 'tickloom-popups' ) ) + Woo_Coupon::choices( $coupon_id );
-                        if ( $coupon_id > 0 && ! isset( $coupons[ $coupon_id ] ) ) {
-                            $coupons[ $coupon_id ] = __( 'Current coupon is unavailable', 'tickloom-popups' );
-                        }
-                        self::select( 'woo_coupon_id', __( 'WooCommerce coupon', 'tickloom-popups' ), (string) $coupon_id, $coupons );
-                        ?>
-                        <p class="description"><?php esc_html_e( 'Choose a public promotion coupon from the first 100 published coupons you can edit. Visitors must click Apply discount. WooCommerce checks eligibility and applies the coupon to their cart.', 'tickloom-popups' ); ?></p>
-                    </section>
-                <?php endif; ?>
                 <section class="tickloom-popup-admin-card">
                     <h2><?php esc_html_e( 'Email subscriptions', 'tickloom-popups' ); ?></h2>
                     <input type="hidden" name="lead_controls" value="1">
@@ -565,6 +549,9 @@ final class Admin {
                         <?php self::statistics_summary( $id, $config ); ?>
                     <?php endif; ?>
                 </section>
+                </div>
+                <div id="tickloom-panel-woocommerce" data-tickloom-panel>
+                    <?php self::woocommerce( $config, $value ); ?>
                 </div>
                 <div class="tickloom-popup-preset-actions">
                     <button class="button button-primary" type="submit"><?php esc_html_e( 'Save popup', 'tickloom-popups' ); ?></button>
@@ -814,17 +801,49 @@ final class Admin {
             }
             self::select( 'viewer_role', __( 'WordPress audience', 'tickloom-popups' ), self::$submitted['viewer_role'] ?? ( $settings['viewer_role'] ?? '' ), $roles );
             ?>
-            <?php if ( class_exists( '\WC_Geolocation' ) || ! empty( $settings['countries'] ) ) : ?>
-                <?php self::field( 'countries', __( 'Countries', 'tickloom-popups' ), self::$submitted['countries'] ?? implode( ', ', $settings['countries'] ?? array() ), 160 ); ?>
-                <p class="description"><?php esc_html_e( 'Optional two-letter country codes, separated by commas. Uses your store’s configured local geolocation or proxy headers. Visitors with an unknown country do not match.', 'tickloom-popups' ); ?></p>
+        </section>
+        <?php
+    }
+
+    private static function woocommerce( array $config, callable $value ): void {
+        $settings = Targeting::settings( $config );
+        $active = function_exists( 'WC' );
+        ?>
+        <section class="tickloom-popup-admin-card">
+            <h2><?php esc_html_e( 'WooCommerce', 'tickloom-popups' ); ?></h2>
+            <?php if ( ! $active ) : ?>
+                <p class="description"><?php esc_html_e( 'Activate WooCommerce to use cart rules, geolocation and discount buttons.', 'tickloom-popups' ); ?></p>
             <?php endif; ?>
-            <?php if ( function_exists( 'WC' ) || ! empty( $settings['cart_required'] ) || ! empty( $settings['cart_product'] ) ) : ?>
+            <?php if ( $active || (int) $value( 'cart_add_product', '0' ) > 0 ) : ?>
+                <h3><?php esc_html_e( 'Add-to-cart trigger', 'tickloom-popups' ); ?></h3>
+                <?php self::number( 'cart_add_product', __( 'Open after adding WooCommerce product or variation ID', 'tickloom-popups' ), $value, 9007199254740991 ); ?>
+                <p class="description"><?php esc_html_e( 'Enter 0 to disable. A parent product ID matches that product and its variations; a variation ID matches only that variation. The popup opens only after WooCommerce confirms the add. Add a link to the accessory in Content.', 'tickloom-popups' ); ?></p>
+            <?php endif; ?>
+            <?php if ( $active || ! empty( $settings['cart_required'] ) || ! empty( $settings['cart_product'] ) ) : ?>
+                <h3><?php esc_html_e( 'Cart rules', 'tickloom-popups' ); ?></h3>
                 <input type="hidden" name="cart_controls" value="1">
                 <?php self::checkbox( 'cart_required', __( 'Only show with items in the WooCommerce cart', 'tickloom-popups' ),
                     self::$submitted['cart_required'] ?? ( ! isset( self::$submitted['cart_controls'] ) && ! empty( $settings['cart_required'] ) ? '1' : '' ) ); ?>
                 <?php self::field( 'cart_product', __( 'Cart product or variation ID', 'tickloom-popups' ),
                     self::$submitted['cart_product'] ?? (string) ( $settings['cart_product'] ?? 0 ), 16, 'number' ); ?>
                 <p class="description"><?php esc_html_e( 'Use a specific product for an upsell. Combine the non-empty cart rule with exit intent to show a reminder before a visitor leaves. Use 0 for any product.', 'tickloom-popups' ); ?></p>
+            <?php endif; ?>
+            <?php if ( class_exists( '\WC_Geolocation' ) || ! empty( $settings['countries'] ) ) : ?>
+                <h3><?php esc_html_e( 'Geolocation', 'tickloom-popups' ); ?></h3>
+                <?php self::field( 'countries', __( 'Countries', 'tickloom-popups' ), self::$submitted['countries'] ?? implode( ', ', $settings['countries'] ?? array() ), 160 ); ?>
+                <p class="description"><?php esc_html_e( 'Optional two-letter country codes, separated by commas. Uses your store’s configured local geolocation or proxy headers. Visitors with an unknown country do not match.', 'tickloom-popups' ); ?></p>
+            <?php endif; ?>
+            <?php if ( Woo_Coupon::available() || (int) $value( 'woo_coupon_id', '0' ) > 0 ) : ?>
+                <h3><?php esc_html_e( 'Discount button', 'tickloom-popups' ); ?></h3>
+                <?php
+                $coupon_id = (int) $value( 'woo_coupon_id', '0' );
+                $coupons = array( 0 => __( 'No discount button', 'tickloom-popups' ) ) + Woo_Coupon::choices( $coupon_id );
+                if ( $coupon_id > 0 && ! isset( $coupons[ $coupon_id ] ) ) {
+                    $coupons[ $coupon_id ] = __( 'Current coupon is unavailable', 'tickloom-popups' );
+                }
+                self::select( 'woo_coupon_id', __( 'WooCommerce coupon', 'tickloom-popups' ), (string) $coupon_id, $coupons );
+                ?>
+                <p class="description"><?php esc_html_e( 'Choose a public promotion coupon from the first 100 published coupons you can edit. Visitors must click Apply discount. WooCommerce checks eligibility and applies the coupon to their cart.', 'tickloom-popups' ); ?></p>
             <?php endif; ?>
         </section>
         <?php
