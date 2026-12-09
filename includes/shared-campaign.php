@@ -47,10 +47,24 @@ final class Shared_Campaign {
         return ! empty( $config['shared_timer'] ) && '' !== $timer && $timer === ( $config['countdown_id'] ?? '' );
     }
 
+    /** Legacy URL contract for prior Promo Bars versions, which did not send page context. */
     public static function offer_url( int $id, string $timer ): string {
         $config = Repository::published( $id );
         return self::matches( $config, $timer ) && 'active' === Schedule::state( $config, time() )
             ? home_url( '/#tickloom-popup-' . $id ) : '';
+    }
+
+    /** A companion can hide an ineligible link. The popup resolver still decides whether to open it. */
+    public static function offer_on_page( int $id, string $timer, string $page, array $utm ): bool {
+        if ( ! Config::id( $id ) || '' === $page || strlen( $page ) > 3100 ) {
+            return false;
+        }
+        $config = Repository::published( $id );
+        $now = time();
+        return self::matches( $config, $timer ) && Countdown::shared_deadline( $timer ) > $now
+            && 'active' === Schedule::state( $config, $now )
+            && Targeting::allows_page( Targeting::settings( $config ), $page )
+            && Targeting::matches_utm( $config['utm'] ?? array(), $utm );
     }
 
     public static function edit_url( int $id ): string {
