@@ -6,6 +6,7 @@ use Tickloom\Popups\Presets;
 use Tickloom\Popups\Public_Events;
 use Tickloom\Popups\Repository;
 use Tickloom\Popups\Schedule;
+use Tickloom\Popups\Shared_Campaign;
 use Tickloom\Popups\Statistics;
 use Tickloom\Popups\Targeting;
 
@@ -181,6 +182,8 @@ $call = static function ( int $id, bool $old_client = false, array $params = arr
 try {
     $ids[] = $id = Repository::save( 0, 0, 'PRIVATE-POPUP-NAME', 'draft', $input );
     $check( ! isset( $call( $id )['presentation'] ), 'A draft has no public presentation' );
+    $check( ! Shared_Campaign::offer_on_page( $id, 'fixture-deadline', 'fixture-context', array() ),
+        'The companion cannot offer an unpublished popup' );
     $check( ! isset( $call( $id + 900000 )['presentation'] ), 'A missing record has no public presentation' );
     $check( ! isset( $call( 1 )['presentation'] ), 'An unrelated post has no public presentation' );
     $reject( static fn() => Repository::save( $id, 1, 'PRIVATE-POPUP-NAME', 'publish', array( 'size_mode' => 'invalid' ) ), 'Invalid publication fails before changes' );
@@ -196,6 +199,8 @@ try {
     remove_action( 'updated_post_meta', $observe, 10 );
     $published = $call( $id );
     $check( $observed && 'active' === $published['state'], 'A reader during publication sees a draft until the complete document is saved' );
+    $check( ! Shared_Campaign::offer_on_page( $id, 'fixture-deadline', 'fixture-context', array() ),
+        'An ordinary published popup is not a shared offer for a different timer' );
     $check( ! str_contains( wp_json_encode( $published ), 'PRIVATE-POPUP-NAME' ) && str_contains( $published['presentation']['message'], '<h2>Łódź &amp; oferta</h2>' ) && ! isset( $published['presentation']['coupon'] ), 'Only public fields enter the resolver' );
     $check( str_contains( $published['presentation']['message'], '[tickloom_test]' ) && ! str_contains( $published['presentation']['message'], 'FIXTURE EXECUTED' ), 'Message remains a narrow HTML fragment without shortcode execution' );
     $reject( static fn() => Repository::save( $id, 1, 'Another editor', 'draft', $input ), 'A stale editor cannot overwrite the published record' );
