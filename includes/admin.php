@@ -154,7 +154,7 @@ final class Admin {
     private static function form_input(): array {
         return self::input( array_merge(
             array( 'id', 'revision', 'name', 'status', 'message_html', 'lead_controls', 'collect_email', 'lead_consent',
-                'statistics_controls', 'measure_popup', 'message_variant', 'custom_css', 'size_mode', 'backdrop_effect', 'schedule', 'weekly_from', 'weekly_to', 'weekly_day_1', 'weekly_day_2', 'weekly_day_3', 'weekly_day_4', 'weekly_day_5', 'weekly_day_6', 'weekly_day_7', 'start', 'end', 'start_fold', 'end_fold', 'paused',
+                'statistics_controls', 'measure_popup', 'message_variant', 'custom_css', 'size_mode', 'display_style', 'backdrop_effect', 'schedule', 'weekly_from', 'weekly_to', 'weekly_day_1', 'weekly_day_2', 'weekly_day_3', 'weekly_day_4', 'weekly_day_5', 'weekly_day_6', 'weekly_day_7', 'start', 'end', 'start_fold', 'end_fold', 'paused',
                 'targeting_controls', 'device_mobile', 'device_tablet', 'device_desktop', 'display_scope', 'include_rules', 'exclude_rules', 'remove_legacy_page_limit',
                 'viewer_role', 'countries', 'cart_controls', 'cart_required', 'cart_product', 'cart_add_product', 'woo_coupon_id', 'mobile_exit',
                 'closing_controls', 'close_label', 'hide_close', 'dismissal_controls', 'background_close', 'esc_close', 'close_x', 'close_y',
@@ -664,6 +664,11 @@ final class Admin {
         ?>
         <section class="tickloom-popup-admin-card">
             <h2><?php esc_html_e( 'Appearance', 'tickloom-popups' ); ?></h2>
+            <?php self::select( 'display_style', __( 'Display style', 'tickloom-popups' ), $value( 'display_style', 'modal' ), array(
+                'modal' => __( 'Centered popup', 'tickloom-popups' ),
+                'panel' => __( 'Compact corner panel', 'tickloom-popups' ),
+            ) ); ?>
+            <p class="description"><?php esc_html_e( 'A compact panel keeps the page usable and has a close button. On small screens it appears in the content so it does not cover navigation. Visitors can open it again after closing it.', 'tickloom-popups' ); ?></p>
             <h3><?php esc_html_e( 'Colors', 'tickloom-popups' ); ?></h3>
             <div class="tickloom-popup-fields">
                 <?php

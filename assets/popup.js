@@ -15,6 +15,7 @@
     });
     const tablet = matchMedia('(min-width: 768px)');
     const desktop = matchMedia('(min-width: 1024px)');
+    const inlinePanel = matchMedia('(max-width: 600px)');
     const devices = ['mobile', 'tablet', 'desktop'];
     const currentDevice = () => desktop.matches ? 'desktop' : tablet.matches ? 'tablet' : 'mobile';
     const candidates = JSON.parse(root.dataset.automatic || '[]');
@@ -28,6 +29,7 @@
     let automaticDone = false;
     let automaticTimer;
     let dialog, heading, body, controls, closeButton, progress;
+    let reopen, reopenId = 0, panelView;
     let session = null;
     let pending = null;
     let refreshTimer, expiryTimer, closingTimer;
@@ -55,17 +57,40 @@
         pending = null;
     }
 
-    function close(restoreFocus = true) {
+    const isPanel = () => dialog?.dataset.presentation === 'panel';
+
+    function placePanel() {
+        // Keep a single mount across breakpoints so iframe forms survive a rotation.
+        const main = isPanel() || reopenId
+            ? document.querySelector('main, [role="main"]') : null;
+        const parent = main || document.body;
+        if (dialog.parentNode !== parent) {
+            if (main) main.prepend(dialog);
+            else parent.append(dialog);
+        }
+        if (reopen.parentNode !== parent) dialog.after(reopen);
+    }
+
+    function close(restoreFocus = true, byVisitor = false) {
         if (!session) return;
         if (session.opened && session.measured) record(session, 'close');
-        const { trigger } = session;
+        const focusedWithin = dialog.contains(document.activeElement);
+        const compact = isPanel();
+        let { trigger } = session;
+        if (byVisitor && compact && session.opened && !preview) {
+            reopenId = session.id;
+            reopen.hidden = false;
+            trigger = reopen;
+        }
+        panelView?.disconnect();
+        panelView = null;
         session = null;
         stop();
         clearTimeout(closingTimer);
         progress.hidden = true;
         if (dialog.open) dialog.close();
         body.replaceChildren();
-        if (!restoreFocus) return;
+        if (!restoreFocus || (compact && !focusedWithin && !byVisitor)) return;
         if (trigger?.isConnected && !dialog.contains(trigger)) {
             trigger.focus({ preventScroll: true });
         }
@@ -88,14 +113,21 @@
         heading = el('h2', 'tickloom-popup-heading');
         heading.id = 'tickloom-popup-heading';
         heading.tabIndex = -1;
-        closeButton = button(labels.close, () => close(), 'tickloom-popup-close');
+        closeButton = button(labels.close, () => close(true, true), 'tickloom-popup-close');
+        reopen = button(labels.reopen || 'Open offer again', () => {
+            if (reopenId) open(reopenId, reopen);
+        }, 'tickloom-popup-reopen');
+        reopen.hidden = true;
+        dialog.id = 'tickloom-popup-dialog';
+        reopen.setAttribute('aria-controls', dialog.id);
         controls = el('div', 'tickloom-popup-controls');
         controls.append(closeButton);
         body = el('div', 'tickloom-popup-body');
         body.tabIndex = -1;
         dialog.append(controls, heading, body);
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && dialog.open && session?.escClose === false) {
+            if (event.key === 'Escape' && dialog.open && session?.escClose === false
+                && (!isPanel() || dialog.contains(event.target))) {
                 event.preventDefault();
                 event.stopPropagation();
             }
@@ -103,6 +135,13 @@
         dialog.addEventListener('cancel', event => {
             event.preventDefault();
             if (session?.escClose !== false) close();
+        });
+        dialog.addEventListener('keydown', event => {
+            if (isPanel() && event.key === 'Escape' && session?.escClose !== false) {
+                event.preventDefault();
+                event.stopPropagation();
+                close(true, true);
+            }
         });
         dialog.addEventListener('close', () => { if (!dialog.open && session?.opened) close(); });
         const outside = event => {
@@ -116,11 +155,11 @@
             if (session?.backgroundClose !== false && backdrop && outside(event)) close();
             backdrop = false;
         });
-        document.body.append(progress, dialog);
+        document.body.append(progress, dialog, reopen);
     }
 
     function conflictingModal() {
-        return [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')]
+        return [...document.querySelectorAll('dialog[open]:not([data-presentation="panel"]), [role="dialog"][aria-modal="true"]')]
             .some(node => node !== dialog && node.getClientRects().length);
     }
 
@@ -135,11 +174,17 @@
         if (dialog.open) return true;
         if (!conflictingModal()) {
             try {
-                dialog.showModal();
+                if (isPanel()) {
+                    // Set non-modal open state without the dialog opening step stealing focus.
+                    dialog.setAttribute('open', '');
+                } else dialog.showModal();
                 session.opened = true;
                 automaticDone = true;
                 removeEventListener('scroll', onScroll);
-                focusContent();
+                if (!isPanel() || !session.source) {
+                    if (isPanel() && inlinePanel.matches) dialog.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                    focusContent();
+                }
                 return true;
             } catch {
             }
@@ -284,7 +329,11 @@
     }
 
     function render(offer, revision) {
-        const hideClose = offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
+        const compact = offer.displayStyle === 'panel';
+        if (dialog.open && compact !== isPanel()) dialog.close();
+        dialog.dataset.presentation = compact ? 'panel' : 'modal';
+        placePanel();
+        const hideClose = !compact && offer.hideClose && (offer.escClose !== false || offer.closeAfter > 0 || Number.isFinite(session.countdownAt));
         const lead = session.lead;
         const signature = JSON.stringify([revision, offer, hideClose, lead?.html, !!session.form]);
         body.hidden = false;
@@ -301,7 +350,7 @@
         session.escClose = offer.escClose !== false;
         if (session.escClose) dialog.removeAttribute('closedby');
         else dialog.setAttribute('closedby', 'none');
-        session.backgroundClose = offer.backgroundClose !== false;
+        session.backgroundClose = !compact && offer.backgroundClose !== false;
         dialog.dataset.closeX = offer.closeX || 'right';
         dialog.dataset.closeY = offer.closeY || 'top';
         dialog.dataset.backdrop = offer.backdropEffect || 'color';
@@ -516,6 +565,25 @@
         }).catch(() => {});
     }
 
+    function measureView(active) {
+        if (active.measured) return;
+        const measure = () => {
+            if (session !== active || !dialog.open || document.hidden || active.measured) return;
+            active.measured = true;
+            record(active, 'view');
+        };
+        if (!isPanel() || !window.IntersectionObserver) measure();
+        else if (!panelView) {
+            panelView = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting)) {
+                    measure();
+                    if (active.measured) { panelView?.disconnect(); panelView = null; }
+                }
+            });
+            panelView.observe(dialog);
+        }
+    }
+
     async function refresh() {
         if (!session || pending || document.hidden || preview) return;
         clearTimeout(refreshTimer);
@@ -532,6 +600,7 @@
             url.searchParams.set('request_token', token);
             url.searchParams.set('device', currentDevice());
             url.searchParams.set('view', 'lightbox');
+            url.searchParams.set('panel_support', '1');
             url.searchParams.set('viewer_support', '1');
             url.searchParams.set('measure', '1');
             const query = new URLSearchParams(location.search);
@@ -646,10 +715,7 @@
                 if (!checkClosing()) return false;
                 render(data.presentation, data.revision);
                 const shown = show();
-                if (shown && !active.measured) {
-                    active.measured = true;
-                    record(active, 'view');
-                }
+                if (shown) measureView(active);
                 return shown;
             };
             const frequency = data.presentation.frequency;
@@ -683,6 +749,16 @@
         if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
+        if (session && isPanel() && session.id !== id) close(false);
+        const fromPanel = trigger === reopen;
+        if (reopenId) {
+            reopen.hidden = true;
+            reopenId = 0;
+        }
+        if (!dialog.open) {
+            dialog.dataset.presentation = fromPanel ? 'panel' : 'modal';
+            placePanel();
+        }
         stop();
         clearTimeout(closingTimer);
         clearTimeout(automaticTimer);
