@@ -224,8 +224,8 @@ final class Frontend {
                 return new \WP_REST_Response( $data );
             }
             $shared = ! empty( $config['shared_timer'] );
-            $deadline = $shared ? Countdown::shared_deadline( $config['countdown_id'] ) : Countdown::deadline( $config['countdown_id'] ?? '' );
-            if ( ( $shared || $deadline ) && $deadline <= $now ) {
+            $deadline = Countdown::offer_deadline( $config );
+            if ( null !== $deadline && $deadline <= $now ) {
                 $data['dismiss'] = true;
                 return new \WP_REST_Response( $data );
             }

@@ -47,6 +47,12 @@ final class Countdown {
             ? \Email_Countdown_Timer_Campaign::deadline( $id ) : 0;
     }
 
+    /** Null leaves an ordinary offer open; zero means a required campaign is unavailable. */
+    public static function offer_deadline( array $config ): ?int {
+        $id = $config['countdown_id'] ?? '';
+        return empty( $config['shared_timer'] ) ? ( self::deadline( $id ) ?: null ) : self::shared_deadline( $id );
+    }
+
     public static function choices( string $selected ): array {
         $choices = array();
         foreach ( self::timers() as $id => $timer ) {
