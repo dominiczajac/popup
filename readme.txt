@@ -56,7 +56,7 @@ In Appearance, choose **Compact corner panel**. It stays out of the way on large
 
 = Can shoppers apply a WooCommerce discount from a popup? =
 
-In Integrations, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. Opening the popup does not change the cart. WooCommerce checks expiry, contents and other restrictions and the popup reports the result.
+In the WooCommerce tab, pick an existing, published coupon you intend to promote publicly. The shopper clicks **Apply discount** to ask WooCommerce to apply it to their cart. Opening the popup does not change the cart. WooCommerce checks expiry, contents and other restrictions and the popup reports the result.
 
 = How do I send popup events to GA4? =
 Open **Settings**, enable the optional data layer, and clear affected page caches. The popup pushes `tickloom_popup_view`, `tickloom_popup_click`, `tickloom_popup_close`, and `tickloom_popup_subscribe` after a successful built-in form submission. Each event includes `tickloom_plugin`, `tickloom_id`, and `tickloom_variant`, without the email address. In Google Tag Manager, create Custom Event triggers for these exact names and Data Layer Variables for the three parameters, then map them to GA4 events. Require analytics consent in GTM before GA4 fires. Tickloom does not load Google Analytics or send data to Google by itself.
@@ -87,11 +87,11 @@ Yes. Exclude /wp-json/tickloom-popups/v1/popups/ and its equivalent rest_route U
 
 = Can I show an offer based on a WooCommerce cart? =
 
-Target a nonempty cart or an individual product or variation. Pair it with a relevant upsell, or use exit intent for an on-site reminder. This does not send abandoned-cart emails. Optional country rules use your site's existing local geolocation or proxy configuration. Unknown countries do not match.
+In the WooCommerce tab, target a nonempty cart or an individual product or variation. Pair it with a relevant upsell, or use exit intent for an on-site reminder. This does not send abandoned-cart emails. Optional country rules use your site's existing local geolocation or proxy configuration. Unknown countries do not match.
 
 = How do I show an accessory after a customer adds a WooCommerce product? =
 
-Create a popup and add a link to the accessory in Content. Under Opening, enter the main product ID in **Open after adding WooCommerce product or variation ID**, then save the popup. Add the main product on your site to test it. A parent product ID includes its variations; a variation ID matches only that variation. The popup opens only after WooCommerce confirms the add, and the same operation cannot open it twice. It still respects the schedule, page and device rules, and the automatic display limit. Clear affected page caches after creating or changing this campaign. No add-to-cart attempt, old cart contents or failed add opens it.
+Create a popup and add a link to the accessory in Content. In the WooCommerce tab, enter the main product ID in **Open after adding WooCommerce product or variation ID**, then save the popup. Add the main product on your site to test it. A parent product ID includes its variations; a variation ID matches only that variation. The popup opens only after WooCommerce confirms the add, and the same operation cannot open it twice. It still respects the schedule, page and device rules, and the automatic display limit. Clear affected page caches after creating or changing this campaign. No add-to-cart attempt, old cart contents or failed add opens it.
 
 = Can I embed a form I already use? =
 
@@ -137,6 +137,7 @@ Yes. Activate it separately on each site rather than network-wide.
 == Changelog ==
 
 = 0.10.0 =
+* Put cart, geolocation and discount settings in a dedicated WooCommerce tab.
 * Let a shopper apply a published WooCommerce coupon from a popup and see the result.
 * Save the selected cart trigger product from the popup editor.
 * Add a compact, non-modal panel that visitors can dismiss and open again.
