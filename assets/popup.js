@@ -60,7 +60,8 @@
     const isPanel = () => dialog?.dataset.presentation === 'panel';
 
     function placePanel() {
-        const main = (isPanel() || reopenId) && inlinePanel.matches
+        // Keep a single mount across breakpoints so iframe forms survive a rotation.
+        const main = isPanel() || reopenId
             ? document.querySelector('main, [role="main"]') : null;
         const parent = main || document.body;
         if (dialog.parentNode !== parent) {
@@ -833,7 +834,6 @@
             refresh();
         }
     }
-    inlinePanel.addEventListener('change', () => { if (dialog) placePanel(); });
     tablet.addEventListener('change', resize);
     desktop.addEventListener('change', resize);
     addEventListener('hashchange', fragment);
