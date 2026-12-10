@@ -97,18 +97,38 @@ final class Url_Rules {
     }
 
     public static function matches( array $rules, ?string $path, int $id, bool $excluding = false ): bool {
+        $folded_path = null;
         foreach ( $rules as list( $kind, $value ) ) {
+            if ( 'id' === $kind ) {
+                if ( $value === $id ) {
+                    return true;
+                }
+                continue;
+            }
+            if ( null === $path && $excluding ) {
+                // No reliable path is available to rule out an exclusion.
+                return true;
+            }
             if ( 'regex' === $kind ) {
                 $match = self::regex_matches( $value, $path );
                 // Uncertain exclusions should not expose an offer outside its intended pages.
                 if ( true === $match || ( $excluding && null === $match ) ) {
                     return true;
                 }
-            } elseif ( 'id' === $kind ? $value === $id : ( null !== $path &&
-                ( $value === $path || ( 'prefix' === $kind && ( '/' === $value || str_starts_with( $path, $value . '/' ) ) ) ) ) ) {
-                return true;
+            } elseif ( null !== $path ) {
+                // WordPress can resolve slugs through a case-insensitive database collation.
+                // Honor equivalent exclusions without expanding existing include rules.
+                $candidate = $excluding ? $folded_path ??= self::fold( $path ) : $path;
+                $value = $excluding ? self::fold( $value ) : $value;
+                if ( $value === $candidate || ( 'prefix' === $kind && ( '/' === $value || str_starts_with( $candidate, $value . '/' ) ) ) ) {
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    private static function fold( string $value ): string {
+        return function_exists( 'mb_strtolower' ) ? mb_strtolower( $value, 'UTF-8' ) : strtolower( $value );
     }
 }

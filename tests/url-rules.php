@@ -31,4 +31,9 @@ expect( true === Tickloom\Popups\Url_Rules::matches( [ [ 'regex', '(' ] ], '/sto
 expect( ! Tickloom\Popups\Url_Rules::matches( [ [ 'regex', '(' ] ], '/store', 1 ), 'invalid stored include is not a match' );
 expect( ! Tickloom\Popups\Url_Rules::matches( [ [ 'prefix', '/store/offer' ] ], '/store/offers', 1 ), 'prefix uses path segments' );
 expect( [ 'exact /książki', 'regex ^/sale/[a-z]+$' ] === Tickloom\Popups\Url_Rules::lines( "exact /książki\nregex ^/sale/[a-z]+$" ), 'split Unicode lines without splitting UTF-8 continuation bytes' );
+expect( Tickloom\Popups\Url_Rules::matches( [ [ 'exact', '/store/internal' ] ], null, 2, true ), 'unrecognized path cannot bypass an exact exclusion' );
+expect( Tickloom\Popups\Url_Rules::matches( [ [ 'prefix', '/store/internal' ] ], '/Store/Internal/offers', 2, true ), 'prefix exclusion applies to case aliases' );
+expect( ! Tickloom\Popups\Url_Rules::matches( [ [ 'exact', '/store/internal' ] ], '/Store/Internal', 2 ), 'existing includes do not widen to case variants' );
+expect( Tickloom\Popups\Url_Rules::matches( [ [ 'exact', '/store/internal' ], [ 'id', 82 ] ], null, 82 ), 'an exact rule without a path does not prevent an explicit ID match' );
+expect( null === $parse( 'regex ' . str_repeat( 'x', 241 ) ), 'reject an oversized pattern rather than matching it' );
 echo 'PASS ' . $tests . " URL rule checks\n";
