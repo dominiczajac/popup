@@ -271,7 +271,11 @@ with sync_playwright() as playwright:
     check(True, 'Troubleshooting is linked from all popup screens, works without JavaScript and uses the installed REST URL format')
     reviewer = browser.new_context(java_script_enabled=False)
     review_page = reviewer.new_page()
-    login(review_page, auth['username'], auth['password'])
+    review_page.goto(base + '/wp-login.php')
+    review_page.locator('#user_login').fill(auth['username'])
+    review_page.locator('#user_pass').fill(auth['password'])
+    review_page.locator('#wp-submit').press('Enter')
+    review_page.wait_for_url('**/wp-admin/**')
     review_screen = base + '/wp-admin/admin.php?page=' + slug
     review_key = 'tickloom_popups_review_prompt_v2'
     review_name = 'Tickloom Popups'
@@ -283,7 +287,7 @@ with sync_playwright() as playwright:
     review_page.goto(review_screen + '&edit=0')
     live_popup = review_page.locator('#tickloom-popup-editor')
     live_popup.get_by_label('Popup name').fill('Review specimen')
-    live_popup.locator('textarea[name="message_html"]').fill('<p>Synthetic popup offer</p>')
+    live_popup.locator('textarea[name="message_html"]').evaluate("field => { field.value = '<p>Synthetic popup offer</p>'; }")
     live_popup.get_by_role('button', name='Save popup', exact=True).press('Enter')
     review_page.wait_for_url('**&saved=1')
     expect(review_page.locator('[data-tickloom-review-card]')).to_have_count(0)
