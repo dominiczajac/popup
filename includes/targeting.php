@@ -8,6 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+require_once __DIR__ . '/url-rules.php';
+
 final class Targeting {
     public const UTM_KEYS = array( 'utm_source', 'utm_medium', 'utm_campaign' );
 
@@ -160,7 +162,7 @@ final class Targeting {
 
     public static function rules_text( array $rules ): string {
         return implode( "\n", array_map(
-            static fn( $rule ) => 'id' === $rule[0] ? (string) $rule[1] : $rule[0] . ' ' . str_replace( '%', '%25', $rule[1] ),
+            array( Url_Rules::class, 'text' ),
             $rules
         ) );
     }
@@ -168,20 +170,17 @@ final class Targeting {
     private static function rules( array $input, string $key ): array {
         $raw = Config::field( $input, $key, self::RULE_LIMIT );
         $rules = array();
-        foreach ( preg_split( '/\R/u', $raw ) as $line ) {
+        $regex = 0;
+        foreach ( preg_split( '/\R/', $raw ) as $line ) {
             $line = trim( $line );
             if ( '' === $line ) {
                 continue;
             }
-            $id = Config::id( $line );
-            if ( $id ) {
-                $rules[] = array( 'id', $id );
-                continue;
+            $rule = Url_Rules::line( $line, self::path(...) );
+            if ( null === $rule || ( 'id' === $rule[0] && ! Config::id( $rule[1] ) ) || ( 'regex' === $rule[0] && ++$regex > Url_Rules::MAX_REGEX ) ) {
+                throw new InvalidArgumentException( esc_html__( 'Use one same-site URL, post or page ID, exact path, prefix path, or valid regex followed by a pattern per line. Use up to 8 regex rules per list.', 'tickloom-popups' ) );
             }
-            if ( ! preg_match( '/^(exact|prefix)\s+(.+)$/D', $line, $match ) || null === ( $path = self::path( trim( $match[2] ) ) ) ) {
-                throw new InvalidArgumentException( esc_html__( 'Enter a post or page ID, or use exact or prefix followed by a path beginning with /.', 'tickloom-popups' ) );
-            }
-            $rules[] = array( $match[1], $path );
+            $rules[] = $rule;
         }
         if ( strlen( self::rules_text( $rules ) ) > self::RULE_LIMIT ) {
             throw new InvalidArgumentException( esc_html__( 'Keep each set of display rules within 8,192 bytes.', 'tickloom-popups' ) );
@@ -225,13 +224,18 @@ final class Targeting {
             if ( ! is_array( $settings[ $key ] ?? null ) || count( $settings[ $key ] ) > 4096 || array_values( $settings[ $key ] ) !== $settings[ $key ] ) {
                 return false;
             }
+            $regex = 0;
             foreach ( $settings[ $key ] as $rule ) {
                 if ( ! is_array( $rule ) || array( 0, 1 ) !== array_keys( $rule ) ) {
                     return false;
                 }
                 list( $kind, $value ) = $rule;
-                if ( 'id' === $kind ? ! is_int( $value ) || ! Config::id( $value ) :
-                    ! in_array( $kind, array( 'exact', 'prefix' ), true ) || ! is_string( $value ) || $value !== self::path( str_replace( '%', '%25', $value ) ) ) {
+                if ( ! match ( $kind ) {
+                    'id' => is_int( $value ) && (bool) Config::id( $value ),
+                    'regex' => ++$regex <= Url_Rules::MAX_REGEX && Url_Rules::regex_allowed( $value ),
+                    'exact', 'prefix' => is_string( $value ) && $value === self::path( str_replace( '%', '%25', $value ) ),
+                    default => false,
+                } ) {
                     return false;
                 }
             }
@@ -263,15 +267,6 @@ final class Targeting {
         return json_decode( $parts[1], true ) ?: array();
     }
 
-    private static function matches( array $rules, ?string $path, int $id ): bool {
-        foreach ( $rules as list( $kind, $value ) ) {
-            if ( 'id' === $kind ? $value === $id : ( null !== $path &&
-                ( $value === $path || ( 'prefix' === $kind && ( '/' === $value || str_starts_with( $path, $value . '/' ) ) ) ) ) ) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     public static function allows( array $config, string $device, string $token ): bool {
         $settings = self::settings( $config );
@@ -303,6 +298,6 @@ final class Targeting {
             'pages' => 'page' === $type,
             'homepage' => $home,
         };
-        return ! self::matches( $exclude, $path, $id ) && ( $matches_scope || self::matches( $include, $path, $id ) );
+        return ! Url_Rules::matches( $exclude, $path, $id, true ) && ( $matches_scope || Url_Rules::matches( $include, $path, $id ) );
     }
 }

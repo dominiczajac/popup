@@ -770,7 +770,7 @@ final class Admin {
                         ?></textarea>
                 </label></p>
             <?php endforeach; ?>
-            <p class="description" id="tickloom-popup-rules-help"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions take precedence.', 'tickloom-popups' ); ?></p>
+            <p class="description" id="tickloom-popup-rules-help"><?php esc_html_e( 'Use one rule per line. Examples: 123, exact /offers, prefix /shop, a full URL from this site, or regex ^/offers/[a-z-]+$. A URL is saved as an exact path, without tracking parameters or fragments. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions take precedence.', 'tickloom-popups' ); ?></p>
             <?php if ( null !== $settings['legacy_page_ids'] ) : ?>
                 <p class="description"><?php
                     echo esc_html( $settings['legacy_page_ids'] ? sprintf(
