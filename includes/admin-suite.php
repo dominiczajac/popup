@@ -119,8 +119,11 @@ final class Admin_Suite {
     private static function campaign_is_live( int $id, int $now ): bool {
         $post = Repository::get( $id );
         $config = 'publish' === ( $post->post_status ?? '' ) ? Repository::config( $id ) : array();
-        return $config && 'active' === Schedule::state( $config, $now )
-            && ( empty( $config['shared_timer'] ) || Countdown::shared_deadline( $config['countdown_id'] ) > $now );
+        if ( ! $config || 'active' !== Schedule::state( $config, $now ) ) {
+            return false;
+        }
+        $deadline = Countdown::offer_deadline( $config );
+        return null === $deadline || $deadline > $now;
     }
 
     /** Only the current administrator's preference is saved. The review form is never checked remotely. */
