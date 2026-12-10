@@ -38,9 +38,13 @@ final class Review_State {
         return $this->legacy_key . '_v2';
     }
 
-    /** Serialize every review write across all three plugins, even without persistent object caching. */
+    private static function sqlite(): bool {
+        return defined( 'DB_ENGINE' ) && 'sqlite' === DB_ENGINE;
+    }
+
+    /** Serialize automatic display decisions across all three plugins. */
     private static function locked( int $user, int $wait, callable $work ): mixed {
-        if ( $user <= 0 || ! defined( 'DB_NAME' ) || ( defined( 'DB_ENGINE' ) && 'sqlite' === DB_ENGINE ) ) {
+        if ( $user <= 0 || ! defined( 'DB_NAME' ) || self::sqlite() ) {
             return null;
         }
         global $wpdb;
@@ -169,7 +173,7 @@ final class Review_State {
 
     public function respond( string $choice ): bool {
         $user = get_current_user_id();
-        return true === self::locked( $user, 1, function ( int $now ) use ( $user, $choice ): bool {
+        $change = function ( int $now ) use ( $user, $choice ): bool {
             $key = $this->key();
             $state = self::read( $user, $key, true );
             if ( 'later' === $choice ) {
@@ -193,7 +197,13 @@ final class Review_State {
                 }
             }
             return true;
-        } );
+        };
+        // A declared SQLite site cannot render any automatic cards. Its manual, idempotent
+        // write/confirm actions need no lock against an automatic clock update.
+        if ( $user > 0 && self::sqlite() && 'later' !== $choice ) {
+            return $change( time() );
+        }
+        return true === self::locked( $user, 1, $change );
     }
 
     /** Only used by the existing, opt-in per-site uninstall cleanup. */
@@ -202,6 +212,9 @@ final class Review_State {
         $key = self::LEGACY[ $slug ];
         foreach ( array( $key, $key . '_v2' ) as $owned ) {
             delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . $owned, '', true );
+        }
+        if ( ! function_exists( 'get_plugins' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
         // Inactive companions still own shared preferences. Do not reset them on one plugin's removal.
         foreach ( get_plugins() as $file => $plugin ) {

@@ -17,6 +17,6 @@ An older version does not read the new clock, so its old global admin notice can
 
 ## Maintenance and verification
 
-`php tests/admin-review.php` checks the same state contract in each repository. Keep the three independent copies of `includes/admin-review-state.php` compatible (only the PHP class names differ). The server reserves a card under a shared, per-user/per-site MySQL or MariaDB session lock, then marks the plugin slot consumed immediately before rendering. If the lock cannot be acquired, no card is shown.
+`php tests/admin-review.php` checks the same state contract in each repository. Keep the three independent copies of `includes/admin-review-state.php` compatible (only the PHP class names differ). The server reserves a card under a shared, per-user/per-site MySQL or MariaDB session lock, then marks the plugin slot consumed immediately before rendering. If the lock cannot be acquired, no card is shown. On a site that declares SQLite, no automatic cards are rendered, but both manual actions remain available. The WordPress.org destination always opens after an explicit click, even if a database write cannot save the local opt-out.
 
 The footer uses native, nonce-protected WordPress form buttons styled as links. This works without JavaScript and prevents a link prefetch from muting a plugin or recording a declaration. With uninstall cleanup enabled, the plugin removes its own preferences. The last installed member removes the shared clock.

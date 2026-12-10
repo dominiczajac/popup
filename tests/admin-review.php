@@ -9,6 +9,8 @@ define( 'ABSPATH', __DIR__ . '/' );
 define( 'DAY_IN_SECONDS', 86400 );
 define( 'DB_NAME', 'review_contract' );
 define( 'ARRAY_A', 'ARRAY_A' );
+$sqlite = in_array( 'sqlite', $argv, true );
+if ( $sqlite ) { define( 'DB_ENGINE', 'sqlite' ); }
 $user = $site = 1;
 $meta = array();
 $writes = $checks = 0;
@@ -32,7 +34,7 @@ final class Review_Test_DB {
         return array( 'acquired' => '1', 'owner_id' => 42 );
     }
     public function get_var( array $query ): mixed {
-        expect( $this->held, 'an authoritative read or session check is locked' );
+        expect( $this->held || $GLOBALS['sqlite'], 'an authoritative read is locked unless no automatic card is possible' );
         if ( str_contains( $query[0], 'SELECT meta_value' ) ) {
             return get_user_meta( $query[1][0], $query[1][1], true );
         }
@@ -50,7 +52,7 @@ function get_user_meta( $user, $key, $single ) { return $GLOBALS['meta'][$user][
 function get_user_option( $key, $user ) { return get_user_meta( $user, $GLOBALS['wpdb']->get_blog_prefix() . $key, true ); }
 function update_user_option( $user, $key, $value ): bool {
     if ( $key === $GLOBALS['wpdb']->fail_key ) { return false; }
-    expect( $GLOBALS['wpdb']->held, 'a preference write is inside the suite lock' );
+    expect( $GLOBALS['wpdb']->held || $GLOBALS['sqlite'], 'automatic reservation and scheduling writes must be locked' );
     ++$GLOBALS['writes'];
     seed( $key, $value, $user );
     return true;
@@ -69,6 +71,15 @@ $a = new Tickloom\Popups\Review_State( $a_key );
 $b = new Tickloom\Popups\Review_State( $b_key );
 $c = new Tickloom\Popups\Review_State( $c_key );
 $old_use = array( 'used_at' => ago( 8 ) );
+if ( $sqlite ) {
+    seed( $a_key . '_v2', $old_use );
+    expect( 0 === $a->visit() && '' === value( $clock ), 'SQLite raises no automatic card' );
+    expect( $a->respond( 'rate' ) && 'muted' === value( $a_key . '_v2' )['preference'], 'manual review can still save the opt-out' );
+    expect( $a->respond( 'already' ) && true === value( $clock )['confirmed'], 'manual confirmation remains available on SQLite' );
+    expect( 0 === $a->visit() && ! isset( value( $clock )['last_shown'] ), 'manual actions do not consume the shared display clock' );
+    echo 'PASS ' . $checks . " SQLite review state assertions\n";
+    exit;
+}
 foreach ( array( $a, $b, $c ) as $plugin ) {
     expect( 0 === $plugin->visit() && $plugin->needs_use(), 'no request after install' );
 }

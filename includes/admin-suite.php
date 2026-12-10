@@ -139,14 +139,16 @@ final class Admin_Suite {
         if ( ! in_array( $choice, array( 'rate', 'later', 'already', 'dismiss' ), true ) ) {
             wp_die( esc_html__( 'Choose a review reminder action.', 'tickloom-popups' ), '', array( 'response' => 400 ) );
         }
-        if ( ! self::review_state()->respond( $choice ) ) {
-            wp_die( esc_html__( 'The review preference could not be saved. Please try again.', 'tickloom-popups' ), '', array( 'response' => 503, 'back_link' => true ) );
-        }
+        $saved = self::review_state()->respond( $choice );
         if ( 'rate' === $choice ) {
+            // Explicit navigation must remain available even if this host could not save the opt-out.
             header( 'Referrer-Policy: no-referrer' );
             // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Fixed official HTTPS review URL; no request value can change the host or slug.
             wp_redirect( 'https://wordpress.org/support/plugin/' . self::REVIEW_SLUG . '/reviews/#new-post', 303 );
             exit;
+        }
+        if ( ! $saved ) {
+            wp_die( esc_html__( 'The review preference could not be saved. Please try again.', 'tickloom-popups' ), '', array( 'response' => 503, 'back_link' => true ) );
         }
         wp_safe_redirect( add_query_arg( array( 'page' => self::REVIEW_MENU, 'tickloom-review-saved' => '1' ), admin_url( 'admin.php' ) ) . '#tickloom-review-links', 303 );
         exit;
