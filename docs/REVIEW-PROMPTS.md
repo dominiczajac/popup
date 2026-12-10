@@ -14,3 +14,9 @@ The three plugins share a site-specific WordPress user preference containing onl
 The new versions preserve legacy per-plugin `dismissed` and `dismissed:<timestamp>` values as permanent opt-outs. Any unexpired timestamp in a legacy preference, including a plain numeric value, continues to hold off the whole suite, but does not confirm a review. The legacy values are left unchanged.
 
 An older version does not read the new clock, so its old global admin notice can still appear during a mixed-version rollout. The new versions use the shared budget with one another and never elect an older plugin. Update all active Tickloom plugins together for the new limit to apply to every automatic card.
+
+## Maintenance and verification
+
+`php tests/admin-review.php` checks the same state contract in each repository. Keep the three independent copies of `includes/admin-review-state.php` compatible (only the PHP class names differ). The server reserves a card under a shared, per-user/per-site MySQL or MariaDB session lock, then marks the plugin slot consumed immediately before rendering. If the lock cannot be acquired, no card is shown.
+
+The footer uses native, nonce-protected WordPress form buttons styled as links. This works without JavaScript and prevents a link prefetch from muting a plugin or recording a declaration. With uninstall cleanup enabled, the plugin removes its own preferences. The last installed member removes the shared clock.

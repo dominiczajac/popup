@@ -14,7 +14,8 @@ function tickloom_popups_remove_site_data(): void {
         return;
     }
     global $wpdb;
-    delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'tickloom_popups_review_prompt', '', true );
+    require_once __DIR__ . '/includes/admin-review-state.php';
+    Review_State::clean( 'tickloom-popups' );
     foreach ( array( 'tickloom_popup_lead', 'tickloom_popup' ) as $type ) {
         register_post_type( $type, array( 'public' => false ) );
         $last = 0;
