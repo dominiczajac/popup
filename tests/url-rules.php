@@ -30,4 +30,5 @@ expect( null === $parse( 'regex ^(/store/' ), 'invalid regex is rejected during 
 expect( true === Tickloom\Popups\Url_Rules::matches( [ [ 'regex', '(' ] ], '/store', 1, true ), 'invalid stored exclusion fails closed' );
 expect( ! Tickloom\Popups\Url_Rules::matches( [ [ 'regex', '(' ] ], '/store', 1 ), 'invalid stored include is not a match' );
 expect( ! Tickloom\Popups\Url_Rules::matches( [ [ 'prefix', '/store/offer' ] ], '/store/offers', 1 ), 'prefix uses path segments' );
+expect( [ 'exact /książki', 'regex ^/sale/[a-z]+$' ] === Tickloom\Popups\Url_Rules::lines( "exact /książki\nregex ^/sale/[a-z]+$" ), 'split Unicode lines without splitting UTF-8 continuation bytes' );
 echo 'PASS ' . $tests . " URL rule checks\n";

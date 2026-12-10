@@ -171,7 +171,11 @@ final class Targeting {
         $raw = Config::field( $input, $key, self::RULE_LIMIT );
         $rules = array();
         $regex = 0;
-        foreach ( preg_split( '/\R/', $raw ) as $line ) {
+        $lines = Url_Rules::lines( $raw );
+        if ( null === $lines ) {
+            throw new InvalidArgumentException( esc_html__( 'Enter display rules as valid UTF-8 text.', 'tickloom-popups' ) );
+        }
+        foreach ( $lines as $line ) {
             $line = trim( $line );
             if ( '' === $line ) {
                 continue;
