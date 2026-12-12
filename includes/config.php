@@ -39,6 +39,7 @@ final class Config {
     private const ADDED_DEFAULTS = array(
         'open_after' => 0, 'scroll_after' => 0, 'cart_add_product' => 0, 'woo_coupon_id' => 0, 'display_style' => 'modal',
         'shared_timer' => false,
+        'hide_for_subscribers' => false,
         'exit_intent' => false, 'view_limit' => 0, 'view_period' => 'week',
         'border_radius' => self::DIMENSIONS['border_radius'][2],
         'backdrop_effect' => 'color', 'backdrop_blur' => self::DIMENSIONS['backdrop_blur'][2],
@@ -232,6 +233,8 @@ final class Config {
             'lead_consent' => $consent,
             'measure_popup' => $measure,
             'external_form' => Forms::input( $input, $previous['external_form'] ?? array() ),
+            'hide_for_subscribers' => isset( $input['subscriber_controls'] ) && Forms::signups_available()
+                ? '1' === self::choice( $input, 'hide_for_subscribers', array( '', '1' ), '' ) : ! empty( $previous['hide_for_subscribers'] ),
             'utm' => Targeting::utm_input( $input, $previous['utm'] ?? array() ),
             'message_variant' => $variant,
             'custom_css' => array_key_exists( 'custom_css', $input )
@@ -322,7 +325,7 @@ final class Config {
             || ( $value['close_after'] ?? 0 ) < 0 || ( $value['close_after'] ?? 0 ) > self::CLOSE_LIMIT ) {
             return false;
         }
-        if ( ! Forms::valid( $value['external_form'] ?? array() ) ) return false;
+        if ( ! Forms::valid( $value['external_form'] ?? array() ) || ! is_bool( $value['hide_for_subscribers'] ) ) return false;
         if ( isset( $value['utm'] ) && ( ! is_array( $value['utm'] ) || ! Targeting::matches_utm( $value['utm'], $value['utm'] ) ) ) {
             return false;
         }

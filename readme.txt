@@ -3,7 +3,7 @@ Tags: popup, exit intent, popup builder, email optin, lightbox
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPL-3.0-only
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -135,6 +135,10 @@ Yes. Activate it separately on each site rather than network-wide.
 4. See a popup live on a WordPress page.
 
 == Changelog ==
+
+= 0.12.0 =
+* Embed a published Tickloom Signups form and use its confirmation settings.
+* Optionally skip automatic opens for visitors who signed up in this browser.
 
 = 0.11.0 =
 * Target or exclude popup pages with same-site URLs and regular expressions, one per line.

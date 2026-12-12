@@ -1,5 +1,19 @@
 (() => {
     'use strict';
+
+    const formPicker = document.getElementById('tickloom-form-choice');
+    if (formPicker) {
+        const scope = formPicker.closest('.tickloom-form-settings');
+        const syncForm = () => {
+            const signups = formPicker.value.startsWith('signups:');
+            scope.querySelector('[data-tickloom-external-success]').hidden = signups;
+            const help = scope.querySelector('[data-tickloom-signups-success]');
+            if (help) help.hidden = !signups;
+        };
+        formPicker.addEventListener('change', syncForm);
+        syncForm();
+    }
+
     const editor = document.querySelector('#tickloom-popup-editor');
     if (!editor) return;
 

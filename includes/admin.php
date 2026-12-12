@@ -488,6 +488,10 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Scroll distance is measured from the top of the page. Enter 0 to disable either trigger.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) ); ?>
                     <?php self::checkbox( 'mobile_exit', __( 'Open on mobile exit intent', 'tickloom-popups' ), $value( 'mobile_exit' ) ); ?>
+                    <?php if ( Forms::signups_available() ) : ?>
+                        <input type="hidden" name="subscriber_controls" value="1">
+                        <?php self::checkbox( 'hide_for_subscribers', __( 'Skip automatic opening for subscribers in this browser', 'tickloom-popups' ), isset( self::$submitted['subscriber_controls'] ) ? ( self::$submitted['hide_for_subscribers'] ?? '' ) : ( ! empty( $config['hide_for_subscribers'] ) ? '1' : '' ) ); ?>
+                    <?php endif; ?>
                     <p class="description"><?php esc_html_e( 'Mobile exit intent uses a quick upward scroll after reading further down the page. It does not intercept the browser’s Back button.', 'tickloom-popups' ); ?></p>
                     <p class="description"><?php esc_html_e( 'Exit intent detects a mouse leaving through the top of the browser viewport. The first trigger to show a popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
                     <div class="tickloom-popup-fields">
