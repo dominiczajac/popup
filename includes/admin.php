@@ -294,7 +294,7 @@ final class Admin {
         </main>
         <?php
         Frontend::markup( Config::presentation( $config ) );
-        $embedded ? Design_Preview::print_scripts( array( SLUG ) ) : wp_print_scripts( array( SLUG ) );
+        $embedded ? Design_Preview::print_scripts( array( SLUG ) ) : wp_scripts()->do_items( array( SLUG ) );
         ?>
         </body></html>
         <?php

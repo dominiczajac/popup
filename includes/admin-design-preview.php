@@ -66,7 +66,8 @@ final class Design_Preview {
 	}
 
 	public static function print_scripts( array $handles = array() ): void {
-		wp_print_scripts( array_merge( $handles, array( self::HANDLE ) ) );
+		// The isolated document uses only the explicitly selected script handles.
+		wp_scripts()->do_items( array_merge( $handles, array( self::HANDLE ) ) );
 	}
 
 	public static function headers(): void {
