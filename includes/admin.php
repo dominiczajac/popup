@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/admin-suite.php';
+require_once __DIR__ . '/admin-design-preview.php';
 require_once __DIR__ . '/presets.php';
 
 final class Admin {
@@ -80,6 +81,7 @@ final class Admin {
                 wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
                 wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), $dependencies, VERSION, true );
                 wp_enqueue_script( SLUG . '-admin-presets', plugins_url( 'assets/admin-presets.js', FILE ), array( SLUG . '-admin' ), VERSION, true );
+                Design_Preview::assets();
                 wp_localize_script( SLUG . '-admin-presets', 'tickloomPopupPresetL10n', array(
                     'nameRequired' => __( 'Enter a preset name.', 'tickloom-popups' ),
                     'removeConfirm' => __( 'Remove this preset?', 'tickloom-popups' ),
@@ -265,21 +267,35 @@ final class Admin {
         } catch ( InvalidArgumentException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
         }
-        nocache_headers();
-        header( 'X-Robots-Tag: noindex' );
-        header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'" );
+        $embedded = 'embedded' === Design_Preview::choice( 'tickloom_preview_kind', array( 'tab', 'embedded' ) );
+        if ( $embedded ) {
+            Design_Preview::headers();
+            Design_Preview::assets();
+            if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) && ! empty( $config['message_variant'] ) ) {
+                $config['message_html'] = $config['message_variant'];
+            }
+        } else {
+            nocache_headers();
+            header( 'X-Robots-Tag: noindex' );
+            header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'" );
+        }
         Frontend::assets();
         ?>
         <!doctype html>
         <html <?php language_attributes(); ?>>
         <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved popup preview', 'tickloom-popups' ); ?></title>
-        <?php wp_print_styles( array( SLUG ) ); ?></head>
-        <body><main>
+        <?php $embedded ? Design_Preview::print_styles( array( SLUG ) ) : wp_print_styles( array( SLUG ) ); ?></head>
+        <body<?php if ( $embedded ) : ?> class="tickloom-preview-document" data-tickloom-preview-document<?php endif; ?>>
+        <?php if ( $embedded ) : ?><header class="tickloom-preview-document-header"><?php esc_html_e( 'Example site header', 'tickloom-popups' ); ?></header><?php endif; ?>
+        <main<?php if ( $embedded ) : ?> class="tickloom-preview-document-main"<?php endif; ?>>
             <h1><?php esc_html_e( 'Unsaved popup preview', 'tickloom-popups' ); ?></h1>
             <button type="button" class="tickloom-popup-action" data-tickloom-popup-preview><?php esc_html_e( 'Open preview', 'tickloom-popups' ); ?></button>
         </main>
-        <?php Frontend::markup( Config::presentation( $config ) ); wp_print_scripts( array( SLUG ) ); ?>
+        <?php
+        Frontend::markup( Config::presentation( $config ) );
+        $embedded ? Design_Preview::print_scripts( array( SLUG ) ) : wp_print_scripts( array( SLUG ) );
+        ?>
         </body></html>
         <?php
         exit;
@@ -568,7 +584,13 @@ final class Admin {
             </form>
             <aside>
                 <section class="tickloom-popup-admin-card">
-                    <h2><?php esc_html_e( 'Unsaved preview', 'tickloom-popups' ); ?></h2>
+                    <?php Design_Preview::panel( 'tickloom-popup-editor', array( array( 'action', 'tickloom_popups_preview' ), array( 'tickloom_preview_kind', 'embedded' ) ), array(
+                        'tickloom_preview_variant' => array( __( 'Variant', 'tickloom-popups' ), array(
+                            'a' => __( 'Variant A', 'tickloom-popups' ),
+                            'b' => __( 'Variant B', 'tickloom-popups' ),
+                        ) ),
+                    ) ); ?>
+                    <p class="description"><?php esc_html_e( 'The live preview opens on an example page and loads images from this site. Use the separate tab to check external images.', 'tickloom-popups' ); ?></p>
                     <button class="button" type="submit" form="tickloom-popup-editor" name="action" value="tickloom_popups_preview" formnovalidate
                         formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" formtarget="_blank"><?php esc_html_e( 'Preview unsaved popup (new tab)', 'tickloom-popups' ); ?></button>
                 </section>

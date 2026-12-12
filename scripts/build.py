@@ -15,6 +15,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-popups'
 FILES = {
+    'includes/admin-design-preview.php', 'assets/admin-preview.css', 'assets/admin-preview.js',
     'LICENSE', 'readme.txt', 'tickloom-popups.php', 'uninstall.php',
     'includes/admin.php', 'includes/admin-suite.php', 'includes/url-rules.php', 'includes/config.php', 'includes/countdown.php', 'includes/shared-campaign.php', 'includes/forms.php', 'assets/form-host.js', 'assets/form-frame.js', 'assets/form-frame.css', 'includes/frontend.php', 'includes/repository.php',
     'includes/presets.php', 'includes/schedule.php', 'includes/targeting.php', 'includes/cart-trigger.php', 'includes/woo-coupon.php', 'assets/woo-coupon.js', 'includes/custom-css.php', 'includes/public-events.php', 'includes/leads.php', 'includes/statistics.php', 'includes/troubleshooting.php',
