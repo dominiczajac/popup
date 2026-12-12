@@ -55,7 +55,9 @@ final class Admin {
                 self::save();
             }
             wp_enqueue_style( SLUG . '-admin', plugins_url( 'assets/admin.css', FILE ), array(), VERSION );
-            if ( null !== self::edit_id() ) {
+            $primary = null === self::edit_id();
+            Admin_Suite::enqueue_review( $primary );
+            if ( ! $primary ) {
                 $css_editor = wp_enqueue_code_editor( array(
                     'type' => 'text/css',
                     'codemirror' => array(
@@ -207,6 +209,7 @@ final class Admin {
             self::$error = $error->getMessage();
             return;
         }
+        Admin_Suite::note_publication( $id );
         wp_safe_redirect( self::url( array( 'edit' => $id, 'saved' => '1' ) ) );
         exit;
     }
@@ -249,7 +252,7 @@ final class Admin {
         } catch ( InvalidArgumentException | RuntimeException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
         }
-        wp_safe_redirect( self::url( $new_id ? array( 'edit' => $new_id ) : array() ) );
+        wp_safe_redirect( self::url( $new_id ? array( 'edit' => $new_id ) : array( 'updated' => '1' ) ) );
         exit;
     }
 
@@ -337,7 +340,9 @@ final class Admin {
             </header>
             <?php self::page_tabs( 'popups' ); ?>
             <?php if ( null === $id ) : ?>
+                <?php Admin_Suite::review(); ?>
                 <section class="tickloom-popup-admin-card"><h2><?php esc_html_e( 'Popups', 'tickloom-popups' ); ?></h2><?php self::listing(); ?></section>
+                <?php Admin_Suite::review_links(); ?>
             <?php else : ?>
                 <?php self::editor( $post ); ?>
             <?php endif; ?>

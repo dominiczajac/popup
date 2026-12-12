@@ -44,6 +44,8 @@ jobs:
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
           find assets -name '*.js' -print0 | xargs -0 -n1 node --check
           php tests/cart-trigger.php
+          php tests/admin-review.php
+          php tests/admin-review.php sqlite
           php tests/url-rules.php
           node tests/cart-trigger.cjs
           build_options=()
