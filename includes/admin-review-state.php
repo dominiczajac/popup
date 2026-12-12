@@ -84,6 +84,9 @@ final class Review_State {
     }
 
     public function needs_use(): bool {
+        if ( self::sqlite() ) {
+            return false;
+        }
         $user = get_current_user_id();
         $state = self::read( $user, $this->key() );
         return empty( $state['used_at'] ) && ! $this->muted( $state, $user );
