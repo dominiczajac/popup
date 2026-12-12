@@ -50,6 +50,7 @@
     function resize() {
         const width = Number(size.value);
         const height = width === 390 ? 640 : 480;
+        dialog.style.setProperty('--tickloom-preview-width', width + 'px');
         const scale = Math.min(1, stage.clientWidth / width);
         stage.style.setProperty('--tickloom-preview-height', (height * scale) + 'px');
         for (const frame of [active, pending?.frame]) {
