@@ -36,6 +36,13 @@
     let lastHash;
     let mobileSample;
 
+    function subscribedHere() {
+        try {
+            const marker = JSON.parse(localStorage.getItem('tickloom.subscriber'));
+            return marker?.v === 1 && Array.isArray(marker.forms) && marker.forms.some(id => Number.isSafeInteger(id) && id > 0);
+        } catch { return false; }
+    }
+
     function el(tag, className = '', value = '') {
         const node = document.createElement(tag);
         node.className = className;
@@ -423,7 +430,8 @@
     }
 
     function eligible(item, source) {
-        return !attempted[source].has(item.id) && item.devices.includes(currentDevice());
+        return !attempted[source].has(item.id) && item.devices.includes(currentDevice())
+            && !(item.hideForSubscribers === true && subscribedHere());
     }
 
     function scheduleAutomatic() {
@@ -746,9 +754,11 @@
     }
 
     function open(id, trigger, fallback = '', source = '', distance = 0, cartReceipt = null) {
+        if (source && candidates.some(item => item.id === id && item.hideForSubscribers === true) && subscribedHere()) return false;
         if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
+        if (id > 0) dialog.dataset.tickloomSource = 'popup:' + id;
         if (session && isPanel() && session.id !== id) close(false);
         const fromPanel = trigger === reopen;
         if (reopenId) {

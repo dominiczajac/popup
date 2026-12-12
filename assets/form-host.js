@@ -5,6 +5,19 @@ window.addEventListener('message', event => {
     if (!mounted || !mounted.frame.isConnected) return;
     const { frame, offer, close } = mounted;
     if (Number.isSafeInteger(event.data.height) && event.data.height >= 0) frame.height = Math.min(1600, Math.max(100, event.data.height));
+    if (offer.provider === 'signups') {
+        const detail = event.data.detail;
+        if (event.data.status !== 'signup' || detail?.formId !== offer.formId
+            || !['ok', 'pending_confirmation'].includes(detail.status)
+            || !['subscribed', 'pending_confirmation', 'already_subscribed'].includes(detail.code)) return;
+        const closeContainer = detail.closeContainer === true;
+        document.dispatchEvent(new CustomEvent('tickloom:signup', { detail: {
+            formId: offer.formId, status: detail.status, code: detail.code, source: offer.source, closeContainer,
+            message: typeof detail.message === 'string' ? detail.message.slice(0, 1000) : '', hasAction: detail.hasAction === true,
+        } }));
+        if (closeContainer) close();
+        return;
+    }
     if (event.data.status !== 'success') return;
     forms.delete(event.source);
     if (offer.action === 'close') close();

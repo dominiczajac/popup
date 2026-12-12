@@ -86,7 +86,8 @@ final class Repository {
                 $candidates[] = array( 'id' => (int) $id, 'after' => $config['open_after'],
                     'exit' => $config['exit_intent'], 'scroll' => $config['scroll_after'],
                     'cartAdd' => $config['cart_add_product'], 'devices' => $settings['devices'] )
-                    + ( ! empty( $config['mobile_exit'] ) ? array( 'mobileExit' => true ) : array() );
+                    + ( ! empty( $config['mobile_exit'] ) ? array( 'mobileExit' => true ) : array() )
+                    + ( ! empty( $config['hide_for_subscribers'] ) && Forms::signups_available() ? array( 'hideForSubscribers' => true ) : array() );
             }
         }
         return $candidates;
