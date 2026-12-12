@@ -15,8 +15,9 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = 'tickloom-popups'
 FILES = {
+    'includes/admin-design-preview.php', 'assets/admin-preview.css', 'assets/admin-preview.js',
     'LICENSE', 'readme.txt', 'tickloom-popups.php', 'uninstall.php',
-    'includes/admin.php', 'includes/admin-suite.php', 'includes/admin-review-state.php', 'includes/config.php', 'includes/countdown.php', 'includes/shared-campaign.php', 'includes/forms.php', 'assets/form-host.js', 'assets/form-frame.js', 'assets/form-frame.css', 'includes/frontend.php', 'includes/repository.php',
+    'includes/admin.php', 'includes/admin-suite.php', 'includes/admin-review-state.php', 'includes/url-rules.php', 'includes/config.php', 'includes/countdown.php', 'includes/shared-campaign.php', 'includes/forms.php', 'assets/form-host.js', 'assets/form-frame.js', 'assets/form-frame.css', 'includes/frontend.php', 'includes/repository.php',
     'includes/presets.php', 'includes/schedule.php', 'includes/targeting.php', 'includes/cart-trigger.php', 'includes/woo-coupon.php', 'assets/woo-coupon.js', 'includes/custom-css.php', 'includes/public-events.php', 'includes/leads.php', 'includes/statistics.php', 'includes/troubleshooting.php',
     'assets/admin.css', 'assets/admin-presets.js', 'assets/admin-review.js', 'assets/admin-review.css', 'assets/admin.js', 'assets/admin-tabs.js',
     'assets/companions/tickloom-countdown-timers.webp', 'assets/companions/tickloom-notification-promo-bars.webp', 'assets/block.js', 'assets/popup.css', 'assets/popup.js', 'assets/cart-trigger.js', 'assets/datalayer.js', 'blocks/popup-button/block.json',

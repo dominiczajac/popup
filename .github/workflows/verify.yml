@@ -46,6 +46,7 @@ jobs:
           php tests/cart-trigger.php
           php tests/admin-review.php
           php tests/admin-review.php sqlite
+          php tests/url-rules.php
           node tests/cart-trigger.cjs
           build_options=()
           installer=dist/tickloom-popups.zip

@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/admin-suite.php';
+require_once __DIR__ . '/admin-design-preview.php';
 require_once __DIR__ . '/presets.php';
 
 final class Admin {
@@ -82,6 +83,7 @@ final class Admin {
                 wp_enqueue_script( SLUG . '-admin-tabs', plugins_url( 'assets/admin-tabs.js', FILE ), array(), VERSION, true );
                 wp_enqueue_script( SLUG . '-admin', plugins_url( 'assets/admin.js', FILE ), $dependencies, VERSION, true );
                 wp_enqueue_script( SLUG . '-admin-presets', plugins_url( 'assets/admin-presets.js', FILE ), array( SLUG . '-admin' ), VERSION, true );
+                Design_Preview::assets();
                 wp_localize_script( SLUG . '-admin-presets', 'tickloomPopupPresetL10n', array(
                     'nameRequired' => __( 'Enter a preset name.', 'tickloom-popups' ),
                     'removeConfirm' => __( 'Remove this preset?', 'tickloom-popups' ),
@@ -268,21 +270,35 @@ final class Admin {
         } catch ( InvalidArgumentException $error ) {
             wp_die( esc_html( $error->getMessage() ), '', array( 'response' => 422, 'back_link' => true ) );
         }
-        nocache_headers();
-        header( 'X-Robots-Tag: noindex' );
-        header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'" );
+        $embedded = 'embedded' === Design_Preview::choice( 'tickloom_preview_kind', array( 'tab', 'embedded' ) );
+        if ( $embedded ) {
+            Design_Preview::headers();
+            Design_Preview::assets();
+            if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) && ! empty( $config['message_variant'] ) ) {
+                $config['message_html'] = $config['message_variant'];
+            }
+        } else {
+            nocache_headers();
+            header( 'X-Robots-Tag: noindex' );
+            header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'" );
+        }
         Frontend::assets();
         ?>
         <!doctype html>
         <html <?php language_attributes(); ?>>
         <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved popup preview', 'tickloom-popups' ); ?></title>
-        <?php wp_print_styles( array( SLUG ) ); ?></head>
-        <body><main>
+        <?php $embedded ? Design_Preview::print_styles( array( SLUG ) ) : wp_print_styles( array( SLUG ) ); ?></head>
+        <body<?php if ( $embedded ) : ?> class="tickloom-preview-document" data-tickloom-preview-document<?php endif; ?>>
+        <?php if ( $embedded ) : ?><header class="tickloom-preview-document-header"><?php esc_html_e( 'Example site header', 'tickloom-popups' ); ?></header><?php endif; ?>
+        <main<?php if ( $embedded ) : ?> class="tickloom-preview-document-main"<?php endif; ?>>
             <h1><?php esc_html_e( 'Unsaved popup preview', 'tickloom-popups' ); ?></h1>
             <button type="button" class="tickloom-popup-action" data-tickloom-popup-preview><?php esc_html_e( 'Open preview', 'tickloom-popups' ); ?></button>
         </main>
-        <?php Frontend::markup( Config::presentation( $config ) ); wp_print_scripts( array( SLUG ) ); ?>
+        <?php
+        Frontend::markup( Config::presentation( $config ) );
+        $embedded ? Design_Preview::print_scripts( array( SLUG ) ) : wp_scripts()->do_items( array( SLUG ) );
+        ?>
         </body></html>
         <?php
         exit;
@@ -493,6 +509,10 @@ final class Admin {
                     <p class="description"><?php esc_html_e( 'The delay starts when the page loads. Scroll distance is measured from the top of the page. Enter 0 to disable either trigger.', 'tickloom-popups' ); ?></p>
                     <?php self::checkbox( 'exit_intent', __( 'Open on exit intent', 'tickloom-popups' ), $value( 'exit_intent' ) ); ?>
                     <?php self::checkbox( 'mobile_exit', __( 'Open on mobile exit intent', 'tickloom-popups' ), $value( 'mobile_exit' ) ); ?>
+                    <?php if ( Forms::signups_available() ) : ?>
+                        <input type="hidden" name="subscriber_controls" value="1">
+                        <?php self::checkbox( 'hide_for_subscribers', __( 'Skip automatic opening for subscribers in this browser', 'tickloom-popups' ), isset( self::$submitted['subscriber_controls'] ) ? ( self::$submitted['hide_for_subscribers'] ?? '' ) : ( ! empty( $config['hide_for_subscribers'] ) ? '1' : '' ) ); ?>
+                    <?php endif; ?>
                     <p class="description"><?php esc_html_e( 'Mobile exit intent uses a quick upward scroll after reading further down the page. It does not intercept the browser’s Back button.', 'tickloom-popups' ); ?></p>
                     <p class="description"><?php esc_html_e( 'Exit intent detects a mouse leaving through the top of the browser viewport. The first trigger to show a popup wins. Automatic opening is limited to once per page visit.', 'tickloom-popups' ); ?></p>
                     <div class="tickloom-popup-fields">
@@ -569,7 +589,13 @@ final class Admin {
             </form>
             <aside>
                 <section class="tickloom-popup-admin-card">
-                    <h2><?php esc_html_e( 'Unsaved preview', 'tickloom-popups' ); ?></h2>
+                    <?php Design_Preview::panel( 'tickloom-popup-editor', array( array( 'action', 'tickloom_popups_preview' ), array( 'tickloom_preview_kind', 'embedded' ) ), array(
+                        'tickloom_preview_variant' => array( __( 'Variant', 'tickloom-popups' ), array(
+                            'a' => __( 'Variant A', 'tickloom-popups' ),
+                            'b' => __( 'Variant B', 'tickloom-popups' ),
+                        ) ),
+                    ) ); ?>
+                    <p class="description"><?php esc_html_e( 'The live preview opens on an example page and loads images from this site. Use the separate tab to check external images.', 'tickloom-popups' ); ?></p>
                     <button class="button" type="submit" form="tickloom-popup-editor" name="action" value="tickloom_popups_preview" formnovalidate
                         formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" formtarget="_blank"><?php esc_html_e( 'Preview unsaved popup (new tab)', 'tickloom-popups' ); ?></button>
                 </section>
@@ -775,7 +801,7 @@ final class Admin {
                         ?></textarea>
                 </label></p>
             <?php endforeach; ?>
-            <p class="description" id="tickloom-popup-rules-help"><?php esc_html_e( 'Use one rule per line, for example 123, exact /offers, or prefix /shop. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions take precedence.', 'tickloom-popups' ); ?></p>
+            <p class="description" id="tickloom-popup-rules-help"><?php esc_html_e( 'Use one rule per line. Examples: 123, exact /offers, prefix /shop, a full URL from this site, or regex ^/offers/[a-z-]+$. A URL is saved as an exact path, without tracking parameters or fragments. Includes add exceptions to the selected scope. With Entire site selected, includes limit display to matching entries. Exclusions take precedence.', 'tickloom-popups' ); ?></p>
             <?php if ( null !== $settings['legacy_page_ids'] ) : ?>
                 <p class="description"><?php
                     echo esc_html( $settings['legacy_page_ids'] ? sprintf(

@@ -36,6 +36,13 @@
     let lastHash;
     let mobileSample;
 
+    function subscribedHere() {
+        try {
+            const marker = JSON.parse(localStorage.getItem('tickloom.subscriber'));
+            return marker?.v === 1 && Array.isArray(marker.forms) && marker.forms.some(id => Number.isSafeInteger(id) && id > 0);
+        } catch { return false; }
+    }
+
     function el(tag, className = '', value = '') {
         const node = document.createElement(tag);
         node.className = className;
@@ -285,49 +292,6 @@
         }
     }
 
-    function subscriptionForm(active, markup) {
-        const template = el('template');
-        template.innerHTML = markup;
-        const form = template.content.firstElementChild;
-        const { email, consent, website } = form.elements;
-        const submit = form.querySelector('button');
-        const output = form.querySelector('[role=status]');
-        if (active.subscribed) {
-            output.textContent = labels.subscribed;
-            return output;
-        }
-        form.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (session !== active || !active.lead || submit.disabled) return;
-            submit.disabled = true;
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 8000);
-            try {
-                const headers = { 'Content-Type': 'application/json' };
-                if (active.viewerNonce) headers['X-WP-Nonce'] = active.viewerNonce;
-                const response = await request(endpoint(active.id, 'subscribe'), {
-                    method: 'POST', credentials: active.viewerNonce ? 'same-origin' : 'omit',
-                    headers, signal: controller.signal,
-                    body: JSON.stringify({ email: email.value, consent: consent.checked, website: website.value,
-                        token: active.lead.token, statistics: active.statistics })
-                });
-                if (!response.ok || (await response.json()).accepted !== true) throw new Error();
-                active.subscribed = true;
-                record(active, 'subscribe');
-                output.textContent = labels.subscribed;
-                form.replaceWith(output);
-                output.tabIndex = -1;
-                output.focus({ preventScroll: true });
-            } catch {
-                output.textContent = labels.subscribeError;
-                submit.disabled = false;
-            } finally {
-                clearTimeout(timeout);
-            }
-        });
-        return form;
-    }
-
     function render(offer, revision) {
         const compact = offer.displayStyle === 'panel';
         if (dialog.open && compact !== isPanel()) dialog.close();
@@ -409,7 +373,15 @@
                     () => { if (session?.opened) record(session, 'click'); })).catch(() => {});
             }
         }
-        if (lead) body.append(subscriptionForm(session, lead.html));
+        if (lead && root.dataset.formModule) {
+            const active = session;
+            const holder = el('div');
+            body.append(holder);
+            import(root.dataset.formModule).then(module => module.mountSubscription(holder, active, {
+                url: endpoint(active.id, 'subscribe'), labels, request, isActive: () => session === active,
+                onSubscribe: () => record(active, 'subscribe'),
+            })).catch(() => {});
+        }
         if (session.form && root.dataset.formModule) {
             const holder = el('div', 'tickloom-form-host');
             body.append(holder);
@@ -423,7 +395,8 @@
     }
 
     function eligible(item, source) {
-        return !attempted[source].has(item.id) && item.devices.includes(currentDevice());
+        return !attempted[source].has(item.id) && item.devices.includes(currentDevice())
+            && !(item.hideForSubscribers === true && subscribedHere());
     }
 
     function scheduleAutomatic() {
@@ -746,9 +719,11 @@
     }
 
     function open(id, trigger, fallback = '', source = '', distance = 0, cartReceipt = null) {
+        if (source && candidates.some(item => item.id === id && item.hideForSubscribers === true) && subscribedHere()) return false;
         if (session?.id === id && (!session.source || session.opened || source)) return true;
         if (conflictingModal()) return false;
         if (!dialog) setup();
+        if (id > 0) dialog.dataset.tickloomSource = 'popup:' + id;
         if (session && isPanel() && session.id !== id) close(false);
         const fromPanel = trigger === reopen;
         if (reopenId) {
