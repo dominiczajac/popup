@@ -68,7 +68,7 @@
         if (!document.hidden) waiting = snapshot();
         pending = null;
         clearTimeout(request.timeout);
-        if (ready && (!waiting || waiting.key === request.key)) {
+        if (ready && (!active || !waiting || waiting.key === request.key)) {
             active?.remove();
             active = request.frame;
             active.classList.remove('tickloom-preview-pending');
@@ -96,11 +96,9 @@
         frame.setAttribute('referrerpolicy', 'no-referrer');
         frame.setAttribute('aria-hidden', 'true');
         frame.tabIndex = -1;
-        stage.append(frame);
         pending = {frame, key: waiting.key, timeout: setTimeout(() => finish(false), 9000)};
         stage.setAttribute('aria-busy', 'true');
         status.textContent = pane.dataset.loading;
-        resize();
 
         const post = document.createElement('form');
         post.hidden = true;
@@ -113,9 +111,14 @@
             item.value = value;
             post.append(item);
         }
-        document.body.append(post);
-        HTMLFormElement.prototype.submit.call(post);
-        post.remove();
+        frame.addEventListener('load', () => {
+            if (pending?.frame !== frame) return;
+            document.body.append(post);
+            HTMLFormElement.prototype.submit.call(post);
+            post.remove();
+        }, {once: true});
+        stage.append(frame);
+        resize();
     }
 
     window.addEventListener('message', event => {
