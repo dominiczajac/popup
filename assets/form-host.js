@@ -46,3 +46,48 @@ export function mount(container, offer, close) {
     container.append(frame);
     forms.set(frame.contentWindow, { frame, offer, close });
 }
+
+export function mountSubscription(holder, active, { url, labels, isActive, request, onSubscribe }) {
+    if (!holder.isConnected) return;
+    const template = document.createElement('template');
+    template.innerHTML = active.lead.html;
+    const form = template.content.firstElementChild;
+    const { email, consent, website } = form.elements;
+    const submit = form.querySelector('button');
+    const output = form.querySelector('[role=status]');
+    if (active.subscribed) {
+        output.textContent = labels.subscribed;
+        holder.append(output);
+        return;
+    }
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!isActive() || !active.lead || submit.disabled) return;
+        submit.disabled = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (active.viewerNonce) headers['X-WP-Nonce'] = active.viewerNonce;
+            const response = await request(url, {
+                method: 'POST', credentials: active.viewerNonce ? 'same-origin' : 'omit',
+                headers, signal: controller.signal,
+                body: JSON.stringify({ email: email.value, consent: consent.checked, website: website.value,
+                    token: active.lead.token, statistics: active.statistics })
+            });
+            if (!response.ok || (await response.json()).accepted !== true) throw new Error();
+            active.subscribed = true;
+            onSubscribe();
+            output.textContent = labels.subscribed;
+            form.replaceWith(output);
+            output.tabIndex = -1;
+            output.focus({ preventScroll: true });
+        } catch {
+            output.textContent = labels.subscribeError;
+            submit.disabled = false;
+        } finally {
+            clearTimeout(timeout);
+        }
+    });
+    holder.append(form);
+}
