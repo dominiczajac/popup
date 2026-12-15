@@ -24,7 +24,7 @@ final class Design_Preview {
 	 * A sandboxed editor is an opaque ancestor, so the public clock's embedding
 	 * policy cannot be used here. Pass only local clock sprites to the preview.
 	 */
-	public static function clock( string $id ): array {
+	public static function clock( string $id, string $nonce ): array {
 		if ( ! defined( 'EMAIL_COUNTDOWN_TIMER_FILE' ) || ! is_callable( array( '\Email_Countdown_Timer_Frame', 'payload' ) ) ) {
 			return array();
 		}
@@ -38,6 +38,7 @@ final class Design_Preview {
 			$data = \Email_Countdown_Timer_Frame::payload( $id, $timer, $now, true );
 			$data['updateWithReducedMotion'] = true;
 			$data['serverNow'] = $now;
+			$data['nonce'] = $nonce;
 			if ( 'sent' === ( $timer['schedule_mode'] ?? '' ) ) {
 				$data['notBefore'] = $data['deadline'] - (int) $timer['duration_minutes'] * MINUTE_IN_SECONDS;
 			}
@@ -98,12 +99,15 @@ final class Design_Preview {
 		wp_scripts()->do_items( array_merge( $handles, array( self::HANDLE ) ) );
 	}
 
-	public static function headers(): void {
+	public static function headers(): string {
+		// WebKit cannot match 'self' in a nested, opaque srcdoc frame.
+		$nonce = bin2hex( random_bytes( 18 ) );
 		nocache_headers();
 		header( 'Content-Type: text/html; charset=UTF-8' );
 		header( 'X-Robots-Tag: noindex' );
 		header( 'Referrer-Policy: no-referrer' );
-		header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts" );
+		header( "Content-Security-Policy: default-src 'none'; script-src 'self' 'nonce-$nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts" );
+		return $nonce;
 	}
 
 	public static function choice( string $name, array $allowed ): string {

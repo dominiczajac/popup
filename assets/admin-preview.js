@@ -28,6 +28,7 @@
             json.type = 'application/json';
             json.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
             const script = doc.createElement('script');
+            script.setAttribute('nonce', data.nonce);
             script.src = data.script;
             doc.body.append(style, fallback, canvas, json, script);
             frame.removeAttribute('src');

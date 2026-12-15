@@ -269,7 +269,7 @@ final class Admin {
         }
         $embedded = 'embedded' === Design_Preview::choice( 'tickloom_preview_kind', array( 'tab', 'embedded' ) );
         if ( $embedded ) {
-            Design_Preview::headers();
+            $clock_nonce = Design_Preview::headers();
             Design_Preview::assets();
             if ( 'b' === Design_Preview::choice( 'tickloom_preview_variant', array( 'a', 'b' ) ) && ! empty( $config['message_variant'] ) ) {
                 $config['message_html'] = $config['message_variant'];
@@ -287,7 +287,7 @@ final class Admin {
                 $src = (string) $tags->get_attribute( 'src' );
                 wp_parse_str( (string) wp_parse_url( $src, PHP_URL_QUERY ), $query );
                 if ( is_string( $query['ecd'] ?? null ) ) {
-                    $clocks[ $src ] ??= Design_Preview::clock( $query['ecd'] );
+                    $clocks[ $src ] ??= Design_Preview::clock( $query['ecd'], $clock_nonce );
                 }
             }
         }
