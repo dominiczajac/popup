@@ -137,6 +137,7 @@ Yes. Activate it separately on each site rather than network-wide.
 == Changelog ==
 
 = 0.12.0 =
+* Preview unsaved edits with a ticking countdown, find variant results under A/B Test and open or install Signups from the sidebar.
 * Embed a published Tickloom Signups form and use its confirmation settings.
 * Optionally skip automatic opens for visitors who signed up in this browser.
 
