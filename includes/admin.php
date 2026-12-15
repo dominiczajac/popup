@@ -279,6 +279,18 @@ final class Admin {
             header( 'X-Robots-Tag: noindex' );
             header( "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'" );
         }
+        $presentation = Config::presentation( $config );
+        $clocks = array();
+        if ( $embedded && str_contains( $presentation['message'], '<iframe' ) ) {
+            $tags = new \WP_HTML_Tag_Processor( $presentation['message'] );
+            while ( count( $clocks ) < 8 && $tags->next_tag( array( 'tag_name' => 'iframe', 'class_name' => 'tickloom-popup-timer' ) ) ) {
+                $src = (string) $tags->get_attribute( 'src' );
+                wp_parse_str( (string) wp_parse_url( $src, PHP_URL_QUERY ), $query );
+                if ( is_string( $query['ecd'] ?? null ) ) {
+                    $clocks[ $src ] ??= Design_Preview::clock( $query['ecd'] );
+                }
+            }
+        }
         Frontend::assets();
         ?>
         <!doctype html>
@@ -286,14 +298,14 @@ final class Admin {
         <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?php esc_html_e( 'Unsaved popup preview', 'tickloom-popups' ); ?></title>
         <?php $embedded ? Design_Preview::print_styles( array( SLUG ) ) : wp_print_styles( array( SLUG ) ); ?></head>
-        <body<?php if ( $embedded ) : ?> class="tickloom-preview-document" data-tickloom-preview-document<?php endif; ?>>
+        <body<?php if ( $embedded ) : ?> class="tickloom-preview-document" data-tickloom-preview-document data-preview-clocks="<?php echo esc_attr( wp_json_encode( $clocks ) ); ?>"<?php endif; ?>>
         <?php if ( $embedded ) : ?><header class="tickloom-preview-document-header"><?php esc_html_e( 'Example site header', 'tickloom-popups' ); ?></header><?php endif; ?>
         <main<?php if ( $embedded ) : ?> class="tickloom-preview-document-main"<?php endif; ?>>
             <h1><?php esc_html_e( 'Unsaved popup preview', 'tickloom-popups' ); ?></h1>
             <button type="button" class="tickloom-popup-action" data-tickloom-popup-preview><?php esc_html_e( 'Open preview', 'tickloom-popups' ); ?></button>
         </main>
         <?php
-        Frontend::markup( Config::presentation( $config ) );
+        Frontend::markup( $presentation );
         $embedded ? Design_Preview::print_scripts( array( SLUG ) ) : wp_scripts()->do_items( array( SLUG ) );
         ?>
         </body></html>
@@ -476,7 +488,7 @@ final class Admin {
                     'tickloom-panel-rules' => __( 'Display rules', 'tickloom-popups' ),
                     'tickloom-panel-schedule' => __( 'Schedule', 'tickloom-popups' ),
                     'tickloom-panel-integrations' => __( 'Integrations', 'tickloom-popups' ),
-                    'tickloom-panel-results' => __( 'Statistics', 'tickloom-popups' ),
+                    'tickloom-panel-results' => __( 'A/B Test', 'tickloom-popups' ),
                     'tickloom-panel-woocommerce' => __( 'WooCommerce', 'tickloom-popups' ),
                 ) ); ?>
                 <div id="tickloom-panel-general" data-tickloom-panel>

@@ -161,6 +161,7 @@ with sync_playwright() as playwright:
     appearance = tabbed.get_by_role('tab', name='Appearance', exact=True)
     expect(general).to_have_attribute('aria-selected', 'true')
     expect(tabbed.locator('#tickloom-panel-appearance')).to_be_hidden()
+    expect(tabbed.get_by_role('tab', name='A/B Test', exact=True)).to_be_visible()
     woo_tab = tabbed.get_by_role('tab', name='WooCommerce', exact=True)
     woo_tab.click()
     woo_panel = tabbed.get_by_role('tabpanel', name='WooCommerce', exact=True)
@@ -909,6 +910,9 @@ with sync_playwright() as playwright:
         admin.goto(embedded_save.headers['location'])
         admin.locator('#tickloom_popup_message-html').click()
         admin.locator('#tickloom_popup_message').fill('<h2>Timer preview</h2><p>[ecd_timer id="popups-fixture-clock"]</p>')
+        clock = admin.frame_locator('[data-preview-stage] > iframe:not(.tickloom-preview-pending)').frame_locator('iframe.tickloom-popup-timer').locator('#ect-frame-canvas')
+        expect(clock).to_be_visible(timeout=15000)
+        expect(clock).not_to_have_attribute('data-remaining', clock.get_attribute('data-remaining'), timeout=5000)
         with admin.context.expect_page() as timer_preview:
             admin.get_by_role('button', name='Preview unsaved popup (new tab)').click()
         draft_timer = timer_preview.value

@@ -18,3 +18,5 @@
 .tickloom-preview-document-main h1 { margin: 0 0 .75rem; font-size: 1.35rem; }
 .tickloom-preview-document-main img:not([hidden]), .tickloom-preview-document-main canvas:not([hidden]) { display: block; max-width: 100%; height: auto; margin: auto; }
 .tickloom-preview-document-main .ecd-website__timer { min-width: 0; }
+
+.tickloom-preview-toolbar [data-preview-refresh][hidden] { display: none; }

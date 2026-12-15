@@ -20,6 +20,34 @@ final class Design_Preview {
 		wp_enqueue_script( self::HANDLE, plugins_url( 'assets/admin-preview.js', FILE ), array(), VERSION, true );
 	}
 
+	/**
+	 * A sandboxed editor is an opaque ancestor, so the public clock's embedding
+	 * policy cannot be used here. Pass only local clock sprites to the preview.
+	 */
+	public static function clock( string $id ): array {
+		if ( ! defined( 'EMAIL_COUNTDOWN_TIMER_FILE' ) || ! is_callable( array( '\Email_Countdown_Timer_Frame', 'payload' ) ) ) {
+			return array();
+		}
+		$timers = get_option( 'easy_countdown_timers', array() );
+		$timer  = $timers[ $id ] ?? null;
+		if ( ! is_array( $timer ) || ! empty( $timer['archived'] ) ) {
+			return array();
+		}
+		try {
+			$now  = time();
+			$data = \Email_Countdown_Timer_Frame::payload( $id, $timer, $now, true );
+			$data['updateWithReducedMotion'] = true;
+			$data['serverNow'] = $now;
+			if ( 'sent' === ( $timer['schedule_mode'] ?? '' ) ) {
+				$data['notBefore'] = $data['deadline'] - (int) $timer['duration_minutes'] * MINUTE_IN_SECONDS;
+			}
+			$data['script'] = add_query_arg( 'ver', EMAIL_COUNTDOWN_TIMER_VERSION, plugins_url( 'assets/frame.js', EMAIL_COUNTDOWN_TIMER_FILE ) );
+			return $data;
+		} catch ( \Throwable $error ) {
+			return array();
+		}
+	}
+
 	public static function panel( string $editor, array $post, array $options = array(), string $fields = '' ): void {
 		?>
 		<section class="tickloom-live-preview" data-tickloom-live-preview data-editor="<?php echo esc_attr( $editor ); ?>"

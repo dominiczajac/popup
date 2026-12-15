@@ -3,6 +3,36 @@
     'use strict';
     const type = 'tickloom-admin-preview';
     if (document.body.hasAttribute('data-tickloom-preview-document')) {
+        const clocks = JSON.parse(document.body.dataset.previewClocks || '{}');
+        // Keep the child sandboxed. Construct DOM nodes so clock data is never parsed as HTML.
+        document.addEventListener('tickloom:preview-clock', event => {
+            const frame = event.detail;
+            const data = clocks[frame.getAttribute('src')];
+            if (!data?.script || new URL(data.script).origin !== location.origin) return;
+            const doc = document.implementation.createHTMLDocument();
+            doc.body.style.margin = '0';
+            const fallback = doc.createElement('img');
+            fallback.id = 'ect-frame-fallback';
+            fallback.src = data.fallback;
+            fallback.alt = frame.title;
+            const canvas = doc.createElement('canvas');
+            canvas.id = 'ect-frame-canvas';
+            canvas.hidden = true;
+            canvas.width = data.w;
+            canvas.height = data.h;
+            canvas.setAttribute('aria-label', frame.title);
+            const style = doc.createElement('style');
+            style.textContent = 'img, canvas {width:100%;height:auto;vertical-align:top}';
+            const json = doc.createElement('script');
+            json.id = 'ect-frame-data';
+            json.type = 'application/json';
+            json.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+            const script = doc.createElement('script');
+            script.src = data.script;
+            doc.body.append(style, fallback, canvas, json, script);
+            frame.removeAttribute('src');
+            frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+        });
         document.addEventListener('click', event => {
             if (event.target.closest('a[href]')) event.preventDefault();
         }, true);
@@ -29,7 +59,10 @@
     const overrides = JSON.parse(pane.dataset.previewPost);
     const names = new Set((pane.dataset.previewFields || '').split(' ').filter(Boolean));
     let active, pending, lastAttempt, waiting, timer;
+    const refresh = pane.querySelector('[data-preview-refresh]');
     let sequence = 0;
+    let retry;
+    refresh.hidden = true;
 
     function snapshot() {
         const values = new FormData(editor);
@@ -80,14 +113,25 @@
         stage.removeAttribute('aria-busy');
         status.textContent = ready ? pane.dataset.ready : pane.dataset.error;
         resize();
+        refresh.hidden = ready;
         if (waiting?.key !== request.key) requestPreview();
+        else if (!ready && !request.retried) {
+            // Recover from a transient failure without looping on invalid input.
+            retry = setTimeout(() => {
+                if (document.hidden) lastAttempt = null;
+                else requestPreview(true, true);
+            }, 1200);
+        }
     }
 
-    function requestPreview(force = false) {
+    function requestPreview(force = false, retried = false) {
         if (document.hidden) return;
         waiting = snapshot();
         if (pending || (!force && waiting.key === lastAttempt)) return;
+        clearTimeout(retry);
+        retried = retried && waiting.key === lastAttempt;
         lastAttempt = waiting.key;
+        refresh.hidden = true;
         const frame = document.createElement('iframe');
         frame.name = 'tickloom-design-preview-' + ++sequence;
         frame.title = pane.dataset.frameTitle;
@@ -96,7 +140,7 @@
         frame.setAttribute('referrerpolicy', 'no-referrer');
         frame.setAttribute('aria-hidden', 'true');
         frame.tabIndex = -1;
-        pending = {frame, key: waiting.key, timeout: setTimeout(() => finish(false), 9000)};
+        pending = {frame, retried, key: waiting.key, timeout: setTimeout(() => finish(false), 9000)};
         stage.setAttribute('aria-busy', 'true');
         status.textContent = pane.dataset.loading;
 
@@ -130,11 +174,17 @@
         clearTimeout(timer);
         timer = setTimeout(requestPreview, 300);
     };
+    // TinyMCE edits happen inside a separate document.
+    const watch = visual => {
+        if (editor.contains(visual.getElement())) visual.on('input change undo redo SetContent', schedule);
+    };
+    window.tinymce?.editors?.forEach(watch);
+    window.tinymce?.on('AddEditor', event => watch(event.editor));
     editor.addEventListener('input', schedule);
     editor.addEventListener('change', schedule);
     controls.forEach(control => control.addEventListener('change', schedule));
     size.addEventListener('change', resize);
-    pane.querySelector('[data-preview-refresh]').addEventListener('click', () => requestPreview(true));
+    refresh.addEventListener('click', () => requestPreview(true));
     expand.addEventListener('click', () => {
         dialog.removeAttribute('open');
         dialog.showModal();
@@ -153,5 +203,8 @@
         if (!document.hidden && !pending && snapshot().key !== lastAttempt) schedule();
     }, 850);
     document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) requestPreview(true);
+    });
     requestPreview();
 })();
