@@ -345,6 +345,12 @@
         applyCustomCss(offer.customCss);
         const message = el('div', 'tickloom-popup-message');
         message.innerHTML = offer.message;
+        if (preview && document.body.hasAttribute('data-tickloom-preview-document')) {
+            message.querySelectorAll('iframe.tickloom-popup-timer').forEach(frame => {
+                frame.loading = 'eager';
+                document.dispatchEvent(new CustomEvent('tickloom:preview-clock', {detail: frame}));
+            });
+        }
         const image = message.querySelector('img[src][width][height]');
         dialog.toggleAttribute('data-image', Boolean(image));
         dialog.toggleAttribute('data-image-only', Boolean(image) && !lead && !session.form && !offer.wooCoupon && !message.textContent.trim());

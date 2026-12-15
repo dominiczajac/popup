@@ -1219,3 +1219,6 @@ msgstr ""
 " następnego sprawdzenia limitu. Daty otwarć nie są wysyłane do serwera. "
 "Tickloom Popups nie przypisuje identyfikatorów odwiedzającym. Dostawca "
 "hostingu może przechowywać standardowe logi dostępu."
+
+msgid "A/B Test"
+msgstr "Test A/B"

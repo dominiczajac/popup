@@ -35,7 +35,8 @@ WordPress permissions protect campaign editing. Counters, frequency limits and e
 
 * Use [Tickloom Notification & Promo Bars](https://wordpress.org/plugins/tickloom-notification-promo-bars/) to open the details from a bar's button.
 * Use [Tickloom Countdown Timers](https://wordpress.org/plugins/tickloom-countdown-timers/) for a clear, self-hosted deadline on your site or in email.
-* Both companions are optional.
+* Embed a published [Tickloom Signups](https://wordpress.org/plugins/tickloom-signups/) form to grow your mailing list.
+* All three companions are optional.
 
 == Installation ==
 
@@ -103,7 +104,7 @@ Enable Email subscriptions under Integrations and write the consent statement vi
 
 = How do I tell which popup message works better? =
 
-In Statistics, turn on aggregate measurement and add variant B to compare another message, image or link against the original. The variant stays consistent for the current browser tab. Totals count events, not unique people. Editing either message starts a new set of counts.
+In A/B Test, turn on aggregate measurement and add variant B to compare another message, image or link against the original. The variant stays consistent for the current browser tab. Totals count events, not unique people. Editing either message starts a new set of counts.
 
 = Can I show a countdown inside a popup or open it from a promo bar? =
 
@@ -137,6 +138,7 @@ Yes. Activate it separately on each site rather than network-wide.
 == Changelog ==
 
 = 0.12.0 =
+* Preview unsaved edits with a ticking countdown, find variant results under A/B Test and open or install Signups from the sidebar.
 * Embed a published Tickloom Signups form and use its confirmation settings.
 * Optionally skip automatic opens for visitors who signed up in this browser.
 

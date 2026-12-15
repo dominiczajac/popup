@@ -24,6 +24,8 @@ final class Admin_Suite {
             'tickloom-countdown-timers' => array( 'Tickloom Countdown Timers', 'email-countdown-timer.php', 'tickloom-timers', 'manage_options' ),
             'tickloom-notification-promo-bars' => array( 'Tickloom Notification & Promo Bars', 'tickloom-notification-promo-bars.php', 'tickloom-notification-promo-bars', 'manage_tickloom_bars' ),
             'tickloom-popups' => array( 'Tickloom Popups', 'tickloom-popups.php', 'tickloom-popups', 'manage_tickloom_popups' ),
+            'tickloom-signups' => array( 'Tickloom Signups', 'tickloom-signups.php', 'tickloom-signups',
+                is_callable( array( '\Tickloom\Signups\Settings', 'capability' ) ) ? \Tickloom\Signups\Settings::capability() : 'manage_options' ),
         );
         unset( $plugins['tickloom-popups'] );
         ?>
