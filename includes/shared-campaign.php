@@ -8,13 +8,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Optional capability-checked companion API for the Countdown editor. */
 final class Shared_Campaign {
+    public const UNICODE_DRAFT_NAMES = true;
+
     public static function can_create(): bool {
         return current_user_can( CAPABILITY ) && current_user_can( 'manage_options' );
     }
 
     public static function draft( string $timer, string $name ): int {
         $name = sanitize_text_field( $name );
-        if ( ! self::can_create() || Countdown::shared_deadline( $timer ) <= time() || '' === $name || strlen( $name ) > 160 ) {
+        if ( ! self::can_create() || Countdown::shared_deadline( $timer ) <= time() || ! preg_match( '/\A.{1,160}\z/us', $name ) ) {
             throw new \InvalidArgumentException();
         }
         return Repository::save( 0, 0, $name, 'draft', array(
